@@ -30,3 +30,16 @@ test('what-if display separate from baseline and raw preserved',()=>{assert.matc
 
 test('projected result distinguishes policy deny from no grant and unknown',()=>{const f=ctx.module.exports.projectedSeverity;assert.equal(f('POLICY_DENY_CANDIDATE'),'independent');assert.equal(f('NO_SUPPORTED_GRANT_CANDIDATE'),'warning');assert.equal(f('UNKNOWN'),'warning');assert.equal(f('CONDITIONAL_ACCESS_CANDIDATE'),'allow');});
 test('projected panel keeps original title and raw result',()=>{assert.match(html,/원본 '\+label/);assert.match(html,/renderProjected\(box,w.integrated_comparison\)/);assert.match(html,/가상 변경 후 통합 접근 판정 \(AFTER\)/);assert.match(html,/p.denial_layers.join/);});
+
+// G5e.2: compare only a correlated existing projection; never infer authorization.
+const {integratedPair,unresolvedDelta}=ctx.module.exports;
+const projected=(after='POLICY_DENY_CANDIDATE')=>({integrated_status:'CONDITIONAL_ACCESS_CANDIDATE',iam_what_if:{status:'COMPARED',baseline_integrated_status:'CONDITIONAL_ACCESS_CANDIDATE',after_integrated_status:after,integrated_comparison:{status:after,reason:'MATCHING_POLICY_DENY',network_reused:true}}});
+test('G5e2 no overlay yields no comparison',()=>assert.equal(integratedPair({}),null));
+test('G5e2 before and after codes retained without mutating result',()=>{const x=projected(),snapshot=JSON.stringify(x),p=integratedPair(x);assert.equal(p.before,x.integrated_status);assert.equal(p.after,'POLICY_DENY_CANDIDATE');assert(p.comparable);assert.equal(JSON.stringify(x),snapshot);});
+test('G5e2 missing comparison is not a denial or allow',()=>{const x=projected();delete x.iam_what_if.integrated_comparison;assert.equal(integratedPair(x).after,null);});
+test('G5e2 mismatched baseline rejects comparison',()=>{const x=projected();x.iam_what_if.baseline_integrated_status='UNKNOWN';assert(!integratedPair(x).comparable);});
+test('G5e2 mismatched after status rejects comparison',()=>{const x=projected();x.iam_what_if.after_integrated_status='UNKNOWN';assert(!integratedPair(x).comparable);});
+test('G5e2 missing fixed network reuse rejects comparison',()=>{const x=projected();x.iam_what_if.integrated_comparison.network_reused=false;assert(!integratedPair(x).comparable);});
+test('G5e2 unknown and no grant remain distinct from explicit deny',()=>{for(const code of ['UNKNOWN','NO_SUPPORTED_GRANT_CANDIDATE'])assert.equal(ctx.module.exports.projectedSeverity(integratedPair(projected(code)).after),'warning');});
+test('G5e2 unresolved codes partition without changing source',()=>{const a=['a','b'],b=['b','c'];const d=unresolvedDelta(a,b);assert.equal(JSON.stringify(d),JSON.stringify({common:['b'],added:['c'],resolved:['a']}));assert.deepEqual(a,['a','b']);});
+test('G5e2 top comparison is wired before original verdict and raw remains',()=>{assert.match(html,/box.replaceChildren\(\);renderIntegratedPair\(box,out.result,out.diagnostics_ko\);for/);assert.match(html,/\$\('raw'\).textContent=JSON.stringify\(out.result,null,2\)/);});

@@ -67,3 +67,55 @@ test('missing attachment reference remains unresolved',()=>{const m={...base,eff
 test('exports retain exact bytes and omit missing roles',()=>{const b=Buffer.from(' {"a":1}\n','utf8').toString('base64');const x=exportEntries(editedResult,{inventory:{name:'arbitrary.json',content_base64:b}});assert.equal(x.length,2);assert.equal(x[1].base64,b);assert.equal(x[1].name,'cloudpath-iam-inventory.json');});
 test('overlay export is submitted bytes, not reconstructed model',()=>{const b=Buffer.from('{"operations":[]}\n').toString('base64');const x=exportEntries(editedResult,{overlay:{content_base64:b}});assert.equal(x[1].base64,b);assert.equal(x[1].name,'cloudpath-iam-overlay.json');});
 test('stale exports cleared and rendering only after context check',()=>{assert.match(script,/output'\)\.hidden=true;savedExports=\[\]/);assert.match(script,/render\(validateLayer\(out,layer\)\);renderExports\(out,files\)/);assert.match(script,/!savedExports\.includes\(entry\)\|\|\$\('output'\)\.hidden/);});
+
+// G5e.1: document content, metadata, and unsaved draft are separate.
+const {documentDirty,policyPreview}=sandbox.module.exports;
+const policy=source.policies[0], originalText=JSON.stringify(policy.document,null,2);
+const denyDoc=JSON.parse(originalText);denyDoc.Statement[0].Effect='Deny';
+const denyText=JSON.stringify(denyDoc,null,2);
+test('G5e1 unchanged policy is not a metadata-only overlay',()=>assert.throws(()=>makeEdit(base,'policy',{policy:p,document:originalText}),/변경 없음/));
+test('G5e1 object keys and whitespace do not count as document changes',()=>{const text=JSON.stringify({Statement:policy.document.Statement,Version:policy.document.Version});assert.equal(policyPreview('policy',policy,text).status,'UNCHANGED');assert.throws(()=>makeEdit(base,'policy',{policy:p,document:text}),/변경 없음/);});
+test('G5e1 changed policy previews document and observed version reset separately',()=>{const r=policyPreview('policy',policy,denyText);assert.equal(r.status,'CHANGED');assert.deepEqual(plain(r.fields),['Statement']);assert.deepEqual(plain(r.metadata),['default_version','document_version']);});
+test('G5e1 preview does not mutate policy',()=>{const snapshot=JSON.stringify(policy);policyPreview('policy',policy,denyText);assert.equal(JSON.stringify(policy),snapshot);});
+for(const text of ['{','null','[]','"text"'])test('G5e1 invalid document '+text,()=>assert.equal(policyPreview('policy',policy,text).status,'INVALID'));
+test('G5e1 new policy preview does not invent metadata',()=>{const r=policyPreview('newPolicy',null,denyText);assert.equal(r.status,'NEW');assert.deepEqual(plain(r.metadata),[]);});
+test('G5e1 AWS managed policy preview rejects editing',()=>assert.equal(policyPreview('policy',{...policy,ref:'arn:aws:iam::aws:policy/example'},denyText).status,'INVALID'));
+test('G5e1 absent policy rejects editing',()=>assert.equal(policyPreview('policy',null,denyText).status,'INVALID'));
+test('G5e1 attachment work is not a document edit',()=>assert.equal(policyPreview('attach',policy,denyText),null));
+test('G5e1 invalid and format-only drafts remain protected until explicitly discarded',()=>{assert.equal(documentDirty('policy','{',originalText),true);assert.equal(documentDirty('policy',JSON.stringify(policy.document),originalText),true);assert.equal(documentDirty('policy',originalText,originalText),false);assert.equal(documentDirty('attach','{',originalText),false);});
+// Small DOM harness exercises actual event handlers; not a real browser.
+function editorHarness(){
+ class El{constructor(tag='div'){this.tag=tag;this.children=[];this.value='';this.files=[];this.hidden=false;this.disabled=false;this.textContent='';}append(...xs){this.children.push(...xs);if(this.tag==='select'&&!this.value&&xs[0]?.tag==='option')this.value=xs[0].value;}replaceChildren(...xs){this.children=[];if(this.tag==='select')this.value='';this.append(...xs);}addEventListener(){}click(){if(!this.disabled)return this.onclick?.();}}
+ const ids=new Map(),get=id=>{if(!ids.has(id))ids.set(id,new El(['policy','principal','editKind'].includes(id)?'select':'div'));return ids.get(id);};get('editKind').value='identity';get('layer').value='OBSERVED';
+ let approve=false;const ctx={module:{exports:{}},document:{getElementById:get,createElement:t=>new El(t)},window:{confirm:()=>approve}};
+ // expose only test entry points by injecting before the existing DOM closure ends
+ const instrumented=script.replace(/\n}\s*$/,`\nglobalThis.harness={showEditor,dirty,ops:()=>ops,active:()=>activeOverlay};\n}`);
+ vm.runInNewContext(instrumented,{...ctx,module:{exports:{}},globalThis:ctx});
+ const second={...policy,ref:'arn:aws:iam::123456789012:policy/second'};
+ const two={...base,effective:{...base.effective,policies:[...base.effective.policies,{record:second,origin:'OBSERVED'}]}};
+ ctx.harness.showEditor({before:two});get('editKind').value='policy';get('editKind').onchange();
+ return {get,h:ctx.harness,approve:v=>approve=v,second};
+}
+test('G5e1 policy dropdown cancel preserves exact unsaved JSON',()=>{const {get,second}=editorHarness();get('policyDocument').value=denyText;get('policyDocument').oninput();get('policy').value=second.ref;get('policy').onchange();assert.equal(get('policy').value,p);assert.equal(get('policyDocument').value,denyText);});
+test('G5e1 approved switch loads selected policy',()=>{const {get,second,approve}=editorHarness();get('policyDocument').value=denyText;get('policyDocument').oninput();approve(true);get('policy').value=second.ref;get('policy').onchange();assert.equal(get('policy').value,second.ref);assert.equal(get('policyDocument').value,originalText);});
+test('G5e1 operation switch cancel preserves malformed text',()=>{const {get}=editorHarness();get('policyDocument').value='{';get('policyDocument').oninput();get('editKind').value='newPolicy';get('editKind').onchange();assert.equal(get('editKind').value,'policy');assert.equal(get('policyDocument').value,'{');});
+test('G5e1 new policy stays blank rather than copying selected old policy',()=>{const {get}=editorHarness();get('editKind').value='newPolicy';get('editKind').onchange();assert.equal(get('policyDocument').value,'');});
+test('G5e1 stage confirm cancel preserves draft then approved stage queues only one overlay',()=>{const {get,h,approve}=editorHarness();get('policyDocument').value=denyText;get('policyDocument').oninput();get('stageEdit').click();assert.equal(h.ops().length,0);assert.equal(get('policyDocument').value,denyText);approve(true);get('stageEdit').click();assert.equal(h.ops().length,1);assert.equal(h.ops()[0].record.document.Statement[0].Effect,'Deny');assert.equal(get('stageEdit').disabled,true);assert.equal(get('applyEdit').disabled,false);});
+test('G5e1 dirty draft blocks lookup and invalidates in-flight generation',async()=>{const {get,h}=editorHarness();get('run').disabled=true;get('policyDocument').value=denyText;get('policyDocument').oninput();assert.equal(get('run').disabled,false);assert.equal(get('output').hidden,true);await get('run').onclick();assert.match(get('editMessage').textContent,/미등록/);assert.equal(h.active(),null);});
+test('G5e1 restore requires explicit approval',()=>{const {get,approve}=editorHarness();get('policyDocument').value=denyText;get('policyDocument').oninput();get('restoreDocument').click();assert.equal(get('policyDocument').value,denyText);approve(true);get('restoreDocument').click();assert.equal(get('policyDocument').value,originalText);});
+test('G5e1 ordinary lookup cannot ignore staged operations',async()=>{const {get,approve}=editorHarness();get('policyDocument').value=denyText;get('policyDocument').oninput();approve(true);get('stageEdit').click();await get('run').onclick();assert.match(get('editMessage').textContent,/대기 중/);});
+test('G5e1 unresolved original document can be supplied without claiming observed metadata',()=>{const r=policyPreview('policy',{...policy,document:null},denyText);assert.equal(r.status,'CHANGED');assert.deepEqual(plain(r.fields),['Statement','Version']);});
+
+// G5e.2: explicit value deltas and issue identity.
+const {fieldDelta,shortRef,keyLabel,issueDelta}=sandbox.module.exports;
+test('G5e2 nested Effect, Action and Resource exact values',()=>{const a={Statement:[{Effect:'Allow',Action:'s3:GetObject',Resource:'a'}]},b={Statement:[{Effect:'Deny',Action:'s3:ListBucket',Resource:'b'}]};const old=JSON.stringify(a);const d=plain(fieldDelta(a,b));assert.deepEqual(d.changes.map(x=>x.path),['/Statement/0/Action','/Statement/0/Effect','/Statement/0/Resource']);assert.equal(d.changes[1].before,'Allow');assert.equal(d.changes[1].after,'Deny');assert.equal(JSON.stringify(a),old);});
+test('G5e2 keys reordered do not change',()=>assert.deepEqual(plain(fieldDelta({a:1,b:2},{b:2,a:1})),{changes:[],truncated:false}));
+test('G5e2 array order is positional',()=>assert.deepEqual(plain(fieldDelta(['a','b'],['b','a'])).changes.map(x=>x.path),['/0','/1']));
+test('G5e2 missing field differs from explicit null',()=>{const v=fieldDelta({a:null},{b:null}).changes;assert.equal(v[0].beforePresent,true);assert.equal(v[0].afterPresent,false);assert.equal(v[1].afterPresent,true);assert.equal(v[1].beforePresent,false);});
+test('G5e2 JSON pointer escapes special keys and handles literal markup',()=>{const v=fieldDelta({'a/b~c':'<img>'},{'a/b~c':'<script>'}).changes[0];assert.equal(v.path,'/a~1b~0c');assert.equal(v.after,'<script>');});
+test('G5e2 version metadata is distinct from document effect',()=>assert.deepEqual(plain(fieldDelta({default_version:'v2',document:{Effect:'Allow'}},{default_version:null,document:{Effect:'Deny'}})).changes.map(x=>x.path),['/default_version','/document/Effect']));
+test('G5e2 row cap is explicit',()=>{const d=fieldDelta([1,2,3],[4,5,6],2);assert.equal(d.changes.length,2);assert.equal(d.truncated,true);});
+test('G5e2 short labels preserve full key outside label',()=>{assert.equal(shortRef(p),'demo-read');assert.equal(keyLabel([role,'IDENTITY_POLICY',p]),'demo-app → IDENTITY_POLICY → demo-read');assert.match(script,/전체 식별자 \(ARN \/ Key\)/);assert.match(script,/e.value=v;e.title=v/);});
+test('G5e2 issues distinguish same code on different references',()=>{const i=(key)=>({code:'UNKNOWN',key,severity:'UNKNOWN'});const d=issueDelta([i('a'),i('b')],[i('b'),i('c')]);assert.equal(d.common[0].key,'b');assert.equal(d.added[0].key,'c');assert.equal(d.resolved[0].key,'a');});
+test('G5e2 issues preserve duplicate multiplicity',()=>{const x={code:'X',key:'a',severity:'UNKNOWN'};const d=issueDelta([x,x],[x]);assert.equal(d.common.length,1);assert.equal(d.resolved.length,1);});
+test('G5e2 actual editor preview shows precise change and preserves JSON',()=>{const {get}=editorHarness();get('policyDocument').value=denyText;get('policyDocument').oninput();const all=e=>[e.textContent,...e.children.flatMap(all)];const texts=all(get('policyPreview'));assert(texts.includes('/Statement/0/Effect'));assert(texts.includes('"Allow"'));assert(texts.includes('"Deny"'));assert.equal(get('policyDocument').value,denyText);});

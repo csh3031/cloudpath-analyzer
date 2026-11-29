@@ -530,8 +530,8 @@
       "unified_external_evidence_web_panel",
       "file_drop_zones"
     ],
-    "verified_tests": 2613,
-    "verification_basis": "user_environment_full_pytest_2026_11_29_phase_7_G5b",
+    "verified_tests": 2657,
+    "verification_basis": "user_environment_export_regression_2026_11_29_phase_7_G5d2b",
     "next": [
       "7-G5-S0_design_only",
       "7-G5c",
@@ -548,10 +548,10 @@
       "verified_final_ui_theme",
       "broader_aws_inventory_integrated_analysis_and_live_validation"
     ],
-    "verified_phase": "7-G5b_core",
-    "latest_script_provided_phase": "7-G5b",
-    "latest_full_test_target": 2613,
-    "latest_full_test_target_verified": true,
+    "verified_phase": "7-G5e.1_core_partial",
+    "latest_script_provided_phase": "7-G5e.2",
+    "latest_full_test_target": 2657,
+    "latest_full_test_target_verified": false,
     "verification_notes": [
       "Historical: Phase 6-1-3 initial and first fix rolled back after 283 PASS / 1 FAIL; later visual output reported.",
       "Phase 6-1-4 baseline: user environment 288 passed in 2.12s; archive commit 09f1184118232c44b7cb469439f08f379b8a55be matches environment log.",
@@ -560,7 +560,9 @@
       "User 463 passed 2026-11-26; CP-6.2-UI-001 unresolved intermittent upload/refresh inconsistency.",
       "User 482, 504, 533 and 555 passed; 555 in 4.81s 2026-11-27. CLI comparison outputs and unified evidence screen confirmed.",
       "D target 558, browser layout persistence/drop and real AWS export acceptance pending. Phase 7 entry does not mean release acceptance.",
-      "G5b core verified by user; security contract design only, no actual AWS or full browser validation."
+      "G5b core verified by user; security contract design only, no actual AWS or full browser validation.",
+      "G5d.2b handoff and export: user 2657 Python / 109 JS / 5 topology (included in Python) / 522 files; core browser 5/5. G5e.1 target 2657 Python / 131 JS / 5 topology / 522 files; user regression and browser acceptance pending.",
+      "G5e.1 user regression 2657 Python / 131 JS / 5 topology / 522 files, core browser 5/6; TEST03 confirm/cancel and immediate invalidation/export removal and other incomplete substeps retained. G5e.2 target 2657 Python / 151 JS / 5 topology / 522 files; user acceptance pending."
     ],
     "baseline_commit": "09f1184118232c44b7cb469439f08f379b8a55be",
     "baseline_archive_sha256": "83eba76197df0525df524bf72b8239e5af3cebd2192920924f0a3aea3c639644",
