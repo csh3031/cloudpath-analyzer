@@ -1,0 +1,1 @@
+{"schema": "cloudpath-s3-kms-v1", "authorization_input_identity": "sha256-s3-authz-v1:41b0be96436f327a43e5d1efefb62bd45719c970b7e03b5e67e2ca541c4ac86d", "object": {"resource": "arn:aws:s3:::cloudpath-demo-bucket/reports/demo.json", "metadata_complete": true, "encryption_mode": "SSE_S3", "region": "ap-northeast-2", "bucket_key_enabled": null, "key_arn": null}, "key": null}

@@ -1,0 +1,1 @@
+{"schema": "cloudpath-s3-access-binding-v1", "network_result_identity": "sha256-s3-network-result-v1:c109ff6721bc5901f5452a5cfeba46c2c96e6245d1bbdf923116eccda2ec3505", "authorization_input_identity": "sha256-s3-authz-v1:41b0be96436f327a43e5d1efefb62bd45719c970b7e03b5e67e2ca541c4ac86d", "collected_at": "2026-11-25T11:00:00+00:00", "same_hypothetical_request": true}

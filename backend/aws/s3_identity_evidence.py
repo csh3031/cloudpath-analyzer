@@ -78,6 +78,10 @@ def analyze_s3_identity(authorization_raw, identity_raw=None, *, cross_account=F
     if identity_raw is None:
         return stop('IAM_IDENTITY_EVIDENCE_MISSING')
     e=_load(identity_raw)
+    if isinstance(e,dict) and e.get("schema")=="cloudpath-s3-inventory-identity-v1":
+        from .s3_inventory_identity import correlate_inventory_identity
+        result["identity_input_identity"]="sha256-s3-inventory-identity-v1:"+hashlib.sha256(identity_raw).hexdigest()
+        return correlate_inventory_identity(authorization_raw,auth,e,result,cross_account=cross_account)
     _fields(e,FIELDS)
     if e['schema']!='cloudpath-s3-identity-v1':
         raise ValueError('Invalid identity evidence schema')

@@ -46,6 +46,13 @@ def _eval(docs, request, context):
     return {'status':r['status'], 'reason':'ASSERTED_POLICY_EVALUATED', 'evaluation':r}
 
 
+def _inventory_boundary_matches(registered, submitted):
+    return registered is not None and all((registered['ref']==submitted['arn'],
+        registered['policy_id']==submitted['policy_id_before'],
+        registered['default_version']==submitted['default_version_before'],
+        registered['document']==submitted['document']))
+
+
 def analyze_iam_permission_limits(authorization_raw, identity_raw=None, limits_raw=None, *, cross_account=False):
     """Assess direct identity grant path for the same hypothetical S3 request.
 
@@ -93,6 +100,8 @@ def analyze_iam_permission_limits(authorization_raw, identity_raw=None, limits_r
         br = {'status':'NOT_APPLICABLE','reason':'ASSERTED_ABSENT'} if p['permissions_boundary_arn'] is None and a['assertions']['no_permissions_boundary'] else _unknown('BOUNDARY_PRESENCE_CONFLICT')
     elif not _managed(b['policy'],account) or b['policy']['arn'] != p['permissions_boundary_arn'] or a['assertions']['no_permissions_boundary']:
         br = _unknown('BOUNDARY_ATTACHMENT_OR_VERSION_UNCONFIRMED')
+    elif identity.get("inventory_context") is not None and not _inventory_boundary_matches(identity["inventory_context"]["boundary_policy"], b["policy"]):
+        br = _unknown("BOUNDARY_INVENTORY_DOCUMENT_MISMATCH")
     else:
         br = _eval([b['policy']['document']],request,context)
     if not s['complete'] or s['state'] == 'UNKNOWN' or s['session_kind'] == 'UNKNOWN':
