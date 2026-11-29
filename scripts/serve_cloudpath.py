@@ -267,6 +267,10 @@ def create_server(app, port=8001):
                 return self.reply(200, (ROOT/'frontend/static/workload_viewer.html').read_bytes(), 'text/html; charset=utf-8')
             if urlsplit(self.path).path == '/endpoints':
                 return self.reply(200, (ROOT/'frontend/static/endpoint_viewer.html').read_bytes(), 'text/html; charset=utf-8')
+            if urlsplit(self.path).path == '/iam':
+                return self.reply(200, (ROOT/'frontend/static/iam_viewer.html').read_bytes(), 'text/html; charset=utf-8')
+            if urlsplit(self.path).path == '/s3':
+                return self.reply(200, (ROOT/'frontend/static/s3_viewer.html').read_bytes(), 'text/html; charset=utf-8')
             if urlsplit(self.path).path == '/rds':
                 return self.reply(200, (ROOT/'frontend/static/rds_viewer.html').read_bytes(), 'text/html; charset=utf-8')
             if urlsplit(self.path).path == '/api/context':
@@ -277,11 +281,11 @@ def create_server(app, port=8001):
             if not self.host_ok() or self.headers.get('Origin') != 'http://' + self.headers.get('Host','') or not secrets.compare_digest(self.headers.get('X-CloudPath-Token',''),app.token):
                 return self.reply(403, {'error':'Local origin/token required'})
             path = urlsplit(self.path).path
-            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint'):
+            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam'):
                 return self.reply(404, {'error':'Not found'})
             try:
                 length = int(self.headers.get('Content-Length','0'))
-                limit = MAX_BODY if path in ('/api/upload','/api/aws-evidence','/api/aws-peering','/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint') else 16384
+                limit = MAX_BODY if path in ('/api/upload','/api/aws-evidence','/api/aws-peering','/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam') else 16384
                 if not 0 < length <= limit or self.headers.get_content_type() != 'application/json' or self.headers.get('Transfer-Encoding'):
                     raise ValueError('JSON body required within size limit')
                 body = json.loads(self.rfile.read(length))
@@ -311,6 +315,12 @@ def create_server(app, port=8001):
                 elif path == '/api/aws-endpoint':
                     from backend.aws.vpc_endpoint_web import analyze_endpoint_upload
                     result = analyze_endpoint_upload(body, app.identity)
+                elif path == '/api/aws-iam':
+                    from backend.aws.iam_web import analyze_iam_upload
+                    result = analyze_iam_upload(body, app.identity)
+                elif path == '/api/aws-s3':
+                    from backend.aws.s3_web import analyze_s3_upload
+                    result = analyze_s3_upload(body, app.identity)
                 elif path == '/api/aws-rds':
                     from backend.aws.rds_web import analyze_rds_upload
                     result = analyze_rds_upload(body, app.identity)
@@ -321,6 +331,10 @@ def create_server(app, port=8001):
             except (ValueError, TypeError, UnicodeError, TimeoutError) as exc:
                 if path == '/api/upload':
                     return self.reply(400, {'error':str(exc) if isinstance(exc, ValueError) else 'Invalid upload'})
+                if path == '/api/aws-iam':
+                    return self.reply(400, {'error':'IAM 입력 오류: JSON 형식, 파일 역할, 크기, 현재 입력 지문, 원본·Overlay·관계의 일치 여부 및 조회 대상을 확인하세요.'})
+                if path == '/api/aws-s3':
+                    return self.reply(400, {'error':'S3 입력 오류: JSON 형식, 파일 역할, 크기, 현재 입력 지문 및 네트워크 설정을 확인하세요.'})
                 if path == '/api/aws-evidence':
                     return self.reply(400, {'error':'Invalid evidence format, size, current input or TCP scenario; verify file roles.'})
                 return self.reply(400, {'error':'Invalid request, input identity, endpoint, port or assumption'})

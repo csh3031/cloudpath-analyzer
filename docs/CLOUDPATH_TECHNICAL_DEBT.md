@@ -26,6 +26,8 @@
 | CP-DEBT-016 | 사용자 친화적 자연어 진단 및 증거 연결 | PARTIAL | 모든 V1 분석 화면에서 최초 차단/미확정과 독립 검사, 조건부 응답, 관련 리소스 및 근거, 미지원 사유를 설명; 판정 코드·원본 JSON 보존; 외부 AI 없이 재현 가능; 미등록 사유는 명시하고 출시 전 범위 검수 | 7-D6r/7-H/8-B |
 | CP-DEBT-015 | Docker 기반 로컬 설치·배포 | OPEN | Dockerfile/Compose/ignore, non-root, localhost port, 최소 권한, 자원 제한, 의존성 고정 및 이미지 스캔, 데이터 보호, clean-host pull/start/stop/restart, 브라우저 E2E, 버전 태그와 digest 검수 | 8-D~E |
 
+| CP-DEBT-017 | Analyzer 외부 통신 차단 및 독립 Collector 최소 권한·자동 수집 보안 미검증 | OPEN | SEC-001~016, 승인된 읽기 전용 예외, 계정 격리, 원본/Manifest 자동 생성, 오프라인/native/Docker egress 및 권한 검수, 실제 AWS 검증 전 모의 보안 게이트 | G5-S0/H2~H4/8-A~E |
+
 ## 공개 운영 확장 게이트 (V1 로컬 출시와 분리)
 
 CP-DEBT-PUBLIC-001 — DEFERRED: 인증·인가, TLS, 테넌트 격리, 운영 서버, 안전한 자격증명 관리, 업로드 보관/삭제 정책, 운영 모니터링 및 동시 사용자 부하. 공개 또는 다중 사용자 운영을 시작하기 전 별도 승인 및 검수. 로컬 서버를 그대로 외부에 공개하지 않는다.
@@ -106,3 +108,44 @@ CP-DEBT-PUBLIC-001 — DEFERRED: 인증·인가, TLS, 테넌트 격리, 운영 �
 - 2026-11-29 / 7-G3e.4: CP-DEBT-013 remains PARTIAL. Bounded SSE-KMS decrypt composition re-evaluates correlated boundary/session and subject SCP/key-owner RCP for the separate action/key; require direct IAM decrypt allow, bucket-owner key account, endpoint region, no grants and no Bucket Key cache. Bucket-owned ACL-enabled resources supported, including a narrow cross-account account ACL alternative with independent direct IAM grant and complete policies, no matching deny, and public-access guardrails. Unsupported resource-only KMS, third-account key/objects, public ACL grants, cache, KMS grants, group/workload/runtime binding, raw adapters, UI and actual AWS validation remain open. User-confirmed G3e.3 baseline 2402; 46 focused new tests and 635 related tests passed locally; full regression target 2448 pending user verification. No V1 requirement removed.
 
 - 2026-11-29 / 7-G3e.5: CP-DEBT-013 remains PARTIAL. Opt-in embedded normalized inventory/relationship/overlay identity evidence correlated to exact request, time window, effective document multiset and registered boundary metadata; IAM group grants, EC2/ECS/EKS application role selection with recomputed network selector matching, and isolated What-if evaluation. No proof of actual source credentials, workload role attachment or trust; normalized completeness and role links are assertions. Missing IDs, unsupported policies, conflicting documents, stale overlays and missing evidence remain unresolved. Raw collection/adapters, group/workload relation editing, wider IAM/STS/delegation, third-party keys/objects, KMS grants/cache, public policy classification, UI and actual AWS validation remain required. User-confirmed G3e.4 baseline 2448; 45 new focused tests, target 2493 pending user verification. No V1 requirement removed.
+
+- 2026-11-29 / 7-G4a (pending user acceptance): CP-DEBT-013 and CP-DEBT-016 remain PARTIAL. Add stateless S3 upload adapter and Korean presentation foundation with unchanged engine result and explicit fallback. G3e.5 user-confirmed baseline 2493; 25 new focused tests, 705 related tests passed in assistant environment. Full regression, HTTP/UI integration, broader Korean coverage, browser E2E and actual AWS validation remain pending. No V1 requirement removed.
+
+
+### Phase 7-G4b — S3 HTTP/UI
+
+Local `/s3` and `/api/aws-s3` reuse G4a and the existing Host/Origin/token/body gates. Original bytes, stateless analysis, input-generation invalidation, explicit JSON export. No AWS calls. CP-DEBT-013 remains PARTIAL; browser E2E and AWS validation pending; user regression pending.
+
+
+### Phase 7-G4c.1 — Clear prediction presentation
+
+G4b user regression confirmed 2529 Python, 33 JS diagnostics and 5 topology tests; normal browser upload, result and export confirmed. Display input-based prediction directly, keep conditions and scope, UNKNOWN and original codes; one limitation notice outside verdict rows. Bilingual role labels and input help, natural text instead of JSON wrappers. No analysis engine/schema/security changes, CP-DEBT-013 and CP-DEBT-016 remain PARTIAL; detailed evidence, negative browser cases, E2E and actual AWS validation pending. No V1 scope reduction.
+
+
+### Phase 7-G4c.2 — Scoped detail presentation
+
+User-confirmed G4c.1 regression: 2536 Python, 39 JS diagnostics, 5 topology tests. Add presentation-only structured details derived from existing result, separated request/response and independent checks, account scope and IAM grant path, policy layers, KMS and its independent limits, ACL/ownership/public access, original evidence paths with on-demand expansion. No result/engine or HTTP security contract changes. Missing results remain unassessed; unknown codes use fallback. Analysis notice remains separate. G4c.2 local focused 58 Python, related 738 Python, 43 JS diagnostics, 5 topology tests; full target 2551 pending user environment (python-hcl2 unavailable locally). Normal browser case from G4b confirmed; G4c.1/2 visual validation, negative browser cases and actual AWS remain pending. CP-DEBT-013 and CP-DEBT-016 remain PARTIAL. No V1 requirement removed.
+
+### G4c.3 시각적 보완 기록
+- CP-DEBT-013/016 PARTIAL 유지. 2551 PASS 사용자 기준선 유지; S3 UI 강조 및 JS 테스트 추가, 브라우저 시각적 재검수/실제 AWS 검증 미완료. 다른 진단 화면의 일관성 확대는 H4에서 검수한다.
+
+- 2026-11-29 / 7-G5a (pending user acceptance): CP-DEBT-013/016 remain PARTIAL; CP-DEBT-015 remains OPEN. Local IAM workspace adapter reuses existing registration and relationship validators, retains before/after and exact input hashes, separates configuration diff from authorization, and adds Korean unresolved reason mapping. No HTTP/UI, interactive editor/export, group/workload overlay edit, actual AWS validation or release completion claimed. G4c.3 remaining browser checks retained: scenario 03 red, scenario 04 yellow, input replacement and delayed response, invalid JSON, required-file absence, topology preservation. User baseline 2551 Python / 50 JS / 5 topology; 35 focused tests; full regression target 2586 pending user environment. Existing release gates unchanged.
+- 2026-11-29 / 7-G5b (pending user acceptance): G5a user full regression 2586 Python / 50 JS / 5 topology confirmed. Local stateless IAM HTTP and read-only upload/inspection screen added; G5c editing and G5d diff/export/S3 linkage remain. CP-DEBT-013/016 PARTIAL, CP-DEBT-015 OPEN unchanged. G4 residual browser checks remain separate (03 red, 04 yellow, replacement/delayed response, invalid JSON, required file absence, topology state); G5b browser manual checks and actual AWS validation pending. No release completion or AWS authorization inferred.
+
+- 2026-11-29 / 7-G5-S0: CP-DEBT-017 OPEN 신규 등록. 설계 문서 및 project_manifest.json 보강만 수행. CP-DEBT-006/008/014/015 OPEN, 013/016 PARTIAL 유지. G5b 사용자 회귀 2613 Python / 70 JS / 5 topology 및 합성 브라우저 4/4 확인. 실제 AWS 미실시. G4 잔여 검수(03 붉은 표시, 04 황색 표시, 입력 교체/지연 응답, 잘못된 JSON, 필수 파일 누락, 토폴로지 보존) 및 G5b 잔여 검수(PLANNED, 메인 진입, 잘못된 JSON, 원본 유형 불일치, 입력 교체/지연 응답, 토폴로지 보존) 유지. SEC-001~016 구현/검증 미완료; 기존 V1 요구사항 축소 없음.
+
+### G5c 추적 메모
+
+CP-DEBT-013/016 PARTIAL, 015/017 OPEN 유지. 가상 IAM 주체·관리형 정책 등록과 Attachment 편집 초안 구현은 실제 권한/런타임/수집 증명이나 보안 격리 구현 완료가 아님. Phase 8 보안 실측 설계 S8-01~09 (`docs/CLOUDPATH_PHASE8_SECURITY_ACCEPTANCE.md`) 추가; 실제 검수 NOT_PERFORMED. G4/G5b 잔여 브라우저 검수 및 G5c 신규 수동 검수 유지.
+
+### G5d.1 추적 메모
+
+CP-DEBT-013/016 PARTIAL, 015/017 OPEN 유지. 구성 변경 전후 비교, 관계 방향 목록, 검증된 입력 원본 바이트 및 결과의 명시적 로컬 다운로드를 추가한다. 실제 권한 변화 및 런타임 증명 아님. G5d.2 S3 가상 권한 영향 비교, G5e 자연어 진단 개선, G4/G5b 잔여 브라우저, G5d.1 브라우저 및 Phase 8 보안 실측/실제 AWS 검증 미완료. 기존 출시 요구사항 유지.
+
+### G5d.2a 추적 메모
+
+CP-DEBT-013/016 PARTIAL, 015/017 OPEN 유지. 기존 S3 원본 통합 증거와 동일한 요청에 대한 로컬 IAM Identity Policy 계층 비교만 추가. 가상 변경 후 전체 S3 권한 영향 통합 판정은 미완료(G5d.2b), 경계·교차 계정·조직·KMS 등 가상 변경 연계 미지원. 원본 수집 증거를 가상 상태로 재작성하지 않는다. G5d.2a 브라우저 검수, G5e, 이전 잔여 검수, Phase 8 보안 및 실제 AWS 검증 유지. 기존 보안 계약 및 출시 조건 변경 없음.
+
+### G5d.2b 추적 메모
+
+CP-DEBT-013/016 PARTIAL, 015/017 OPEN 유지. 같은 계정 기존 IAM 정책 문서/Attachment Overlay의 가상 통합 접근 후보 비교 추가. 원본 증거 및 네트워크 유지, 지원 범위 외 판정 UNKNOWN 또는 NOT_EVALUATED. 가상 거부·허용 경로 부재·고정 경로 차단 구분. 실제 AWS, 교차 계정 가상 비교, Boundary 변경, 런타임 Session 버전 추정, 기존 잔여 브라우저 검수 및 Phase 8 보안 실측 미완료. G5e 편집 UX 개선(문서 변경 없을 때 경고, 덮어쓰기 확인, 변경된 값 및 저장 전 요약 강조) 및 원본/가상 자연어 구분 강화 유지.

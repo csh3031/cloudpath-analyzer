@@ -2,11 +2,11 @@
   "project": {
     "name": "CloudPath Analyzer",
     "version": "0.1.0-dev",
-    "vision_revision": "1.3",
+    "vision_revision": "1.4",
     "status": "aws_v1_development",
     "type": "predeployment_and_aws_inventory_infrastructure_analysis",
     "primary_document": "PROJECT_VISION.md",
-    "vision_updated_on": "2026-11-25",
+    "vision_updated_on": "2026-11-29",
     "target_release": "1.0.0"
   },
   "mission": {
@@ -73,7 +73,10 @@
     "must_distinguish_input_provenance_and_observations": true,
     "read_only_aws_collection_required": true,
     "must_protect_sensitive_input": true,
-    "release_requires_full_acceptance_evidence": true
+    "release_requires_full_acceptance_evidence": true,
+    "analyzer_external_network_forbidden": true,
+    "collector_explicit_approval_and_least_privilege_required": true,
+    "offline_analysis_without_credentials_required": true
   },
   "mandatory_requirements": [
     {
@@ -167,6 +170,32 @@
         "release_qa",
         "documentation",
         "support_matrix"
+      ]
+    },
+    {
+      "id": "REQ-SEC-001",
+      "name": "analysis_only_network_boundary",
+      "classification": "must_have_v1_release_requirement",
+      "decision_status": "approved",
+      "implementation_status": "planned_unverified",
+      "description": "Analyzer 외부 통신 금지 및 실제 패킷/제어 금지; 독립 Collector 승인 최소 읽기 전용 예외. SEC-001~016 필수 검수.",
+      "required_in": [
+        "security",
+        "input_adapters",
+        "release_qa"
+      ]
+    },
+    {
+      "id": "REQ-INPUT-001",
+      "name": "automated_configuration_collection",
+      "classification": "must_have_v1_release_requirement",
+      "decision_status": "approved",
+      "implementation_status": "planned_unverified",
+      "description": "지원 범위 내 IaC IAM/관계 자동 추출 및 승인된 독립 Collector 자동 수집/정규화/Manifest 생성; 개별 JSON 복사 불필요.",
+      "required_in": [
+        "security",
+        "input_adapters",
+        "release_qa"
       ]
     }
   ],
@@ -456,7 +485,8 @@
       "frontend/static/topology_viewer.html",
       "scripts/export_topology.py"
     ],
-    "layout_state_separate_from_analysis": true
+    "layout_state_separate_from_analysis": true,
+    "collector_isolation_required": true
   },
   "implementation": {
     "completed": [
@@ -500,11 +530,15 @@
       "unified_external_evidence_web_panel",
       "file_drop_zones"
     ],
-    "verified_tests": 555,
-    "verification_basis": "user_environment_full_pytest_2026_11_27_phase_6_3_c_file_drop",
+    "verified_tests": 2613,
+    "verification_basis": "user_environment_full_pytest_2026_11_29_phase_7_G5b",
     "next": [
-      "phase_7_complex_aws_analysis",
-      "phase_8_web_hardening_release_qa"
+      "7-G5-S0_design_only",
+      "7-G5c",
+      "7-G5d",
+      "7-G5e",
+      "7-H1_to_H4",
+      "8-A_to_E"
     ],
     "not_yet_implemented": [
       "full_end_to_end_complex_aws_packet_path_analysis",
@@ -514,10 +548,10 @@
       "verified_final_ui_theme",
       "broader_aws_inventory_integrated_analysis_and_live_validation"
     ],
-    "verified_phase": "6-3_C_file_drop_automated_regression",
-    "latest_script_provided_phase": "6-3_D_acceptance",
-    "latest_full_test_target": 558,
-    "latest_full_test_target_verified": false,
+    "verified_phase": "7-G5b_core",
+    "latest_script_provided_phase": "7-G5b",
+    "latest_full_test_target": 2613,
+    "latest_full_test_target_verified": true,
     "verification_notes": [
       "Historical: Phase 6-1-3 initial and first fix rolled back after 283 PASS / 1 FAIL; later visual output reported.",
       "Phase 6-1-4 baseline: user environment 288 passed in 2.12s; archive commit 09f1184118232c44b7cb469439f08f379b8a55be matches environment log.",
@@ -525,7 +559,8 @@
       "User G follow-up: 435 passed in 2.61s; H target 443; browser E2E and live AWS remain pending.",
       "User 463 passed 2026-11-26; CP-6.2-UI-001 unresolved intermittent upload/refresh inconsistency.",
       "User 482, 504, 533 and 555 passed; 555 in 4.81s 2026-11-27. CLI comparison outputs and unified evidence screen confirmed.",
-      "D target 558, browser layout persistence/drop and real AWS export acceptance pending. Phase 7 entry does not mean release acceptance."
+      "D target 558, browser layout persistence/drop and real AWS export acceptance pending. Phase 7 entry does not mean release acceptance.",
+      "G5b core verified by user; security contract design only, no actual AWS or full browser validation."
     ],
     "baseline_commit": "09f1184118232c44b7cb469439f08f379b8a55be",
     "baseline_archive_sha256": "83eba76197df0525df524bf72b8239e5af3cebd2192920924f0a3aea3c639644",
@@ -553,6 +588,19 @@
       "browser_e2e_verified": false,
       "known_issue": "CP-6.2-UI-001",
       "guide": "docs/PHASE_6_3_ACCEPTANCE.md"
+    },
+    "current_verified_baseline": {
+      "phase": "7-G5b",
+      "python_pass": 2613,
+      "javascript_pass": 70,
+      "topology_pass": 5,
+      "topology_included_in_python": true,
+      "source_files": 515,
+      "browser_core_pass": 4,
+      "browser_core_total": 4,
+      "browser_full_verified": false,
+      "actual_aws_verified": false,
+      "git_remote_verified": false
     }
   },
   "roadmap": [
@@ -760,7 +808,17 @@
     {
       "phase": 7,
       "name": "complex_aws_infrastructure_and_policy_analysis",
-      "status": "next_after_phase_6_d_regression"
+      "status": "G5b_core_verified_G5_S0_design",
+      "next": [
+        "7-G5-S0",
+        "7-G5c",
+        "7-G5d",
+        "7-G5e",
+        "7-H1",
+        "7-H2",
+        "7-H3",
+        "7-H4"
+      ]
     },
     {
       "phase": 8,
@@ -781,7 +839,11 @@
     "on_premises_initial_integration": false,
     "multi_cloud_initial_implementation": false,
     "performance_bottleneck_prediction_without_observations": false,
-    "scope_note": "Configuration-related blocking and reachability are distinct from throughput, latency and resource performance bottlenecks."
+    "scope_note": "Configuration-related blocking and reachability are distinct from throughput, latency and resource performance bottlenecks.",
+    "actual_packet_transmission": false,
+    "aws_resource_mutation": false,
+    "analyzer_external_network": false,
+    "external_ai_telemetry_and_runtime_updates": false
   },
   "future_expansion": [
     "terraform_drift_comparison",
@@ -799,8 +861,9 @@
     "architecture": "docs/ARCHITECTURE.md",
     "decisions": "docs/DECISIONS.md",
     "roadmap": "docs/ROADMAP.md",
-    "note": "Vision revision 1.3 (2026-11-25); source/test baseline sync pending. UI research document existence not verified.",
-    "ui_research_proposed": "docs/UI_VISUALIZATION_RESEARCH.md"
+    "note": "Vision revision 1.3 (2026-11-25); source/test baseline sync pending. UI research document existence not verified. Superseded current vision: 1.4 (2026-11-29); prior note retained as historical.",
+    "ui_research_proposed": "docs/UI_VISUALIZATION_RESEARCH.md",
+    "security_architecture": "docs/CLOUDPATH_SECURITY_ARCHITECTURE.md"
   },
   "visualization_architecture": {
     "decision_status": "approved",
@@ -956,10 +1019,12 @@
       "전체 회귀 테스트 통과 및 브라우저 E2E, 실제 입력 통합 검증. 건너뛴 테스트 및 검증 한계를 명시하고 필수 검증을 미수행한 상태에서 출시 완료로 판정하지 않음.",
       "대표 소규모/복합/대형 샘플의 성능 측정과 합의된 목표 충족. 목표 및 측정 환경을 별도 기록.",
       "운영 형태에 맞는 보안 검수, 민감정보 유출 방지 및 읽기 전용 보장.",
-      "설치/운영/지원 범위/알려진 한계/검증 기록 문서화, Git 기준선 및 출시 버전 태그 지정."
+      "설치/운영/지원 범위/알려진 한계/검증 기록 문서화, Git 기준선 및 출시 버전 태그 지정.",
+      "SEC-001~016 보안 계약 검수; Analyzer 외부 통신 차단 및 오프라인 정상 분석, Collector 명시 승인/최소 권한/격리 실측.",
+      "지원 범위 IAM/서비스 관계 자동 수집 및 IaC 추출, 원본/Manifest 자동 생성; 누락은 UNKNOWN."
     ],
     "operating_model": {
-      "status": "undecided",
+      "status": "approved_local_single_user",
       "proposed": "local_or_trusted_single_user",
       "external_multi_user_requires": [
         "authentication_authorization",
@@ -968,10 +1033,11 @@
         "secret_management",
         "monitoring",
         "retention_deletion_policy"
-      ]
+      ],
+      "mode": "local_single_user",
+      "docker_required": true
     },
     "open_decisions": [
-      "deployment_model",
       "performance_targets_and_test_scale",
       "detailed_service_support_matrix",
       "ipv6_support",
@@ -983,6 +1049,119 @@
       "on_premises",
       "other_clouds",
       "hybrid_multicloud"
-    ]
+    ],
+    "security_contract_required": true
+  },
+  "security_contract": {
+    "revision": "1.0",
+    "phase": "7-G5-S0",
+    "decision_status": "approved_analysis_only_boundary",
+    "implementation_status": "design_only_unverified",
+    "document": "docs/CLOUDPATH_SECURITY_ARCHITECTURE.md",
+    "controls": {
+      "SEC-001": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-002": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-003": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-004": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-005": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-006": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-007": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-008": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-009": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-010": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-011": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-012": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-013": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-014": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-015": {
+        "required": true,
+        "status": "pending_verification"
+      },
+      "SEC-016": {
+        "required": true,
+        "status": "pending_verification"
+      }
+    },
+    "analyzer": {
+      "external_ingress": false,
+      "external_egress": false,
+      "local_ui_request_response": true,
+      "aws_credentials_access": false,
+      "offline_without_credentials": true,
+      "actual_packets": false,
+      "external_ai_cdn_telemetry_updates": false
+    },
+    "collector": {
+      "independent_security_boundary_required": true,
+      "default_enabled": false,
+      "explicit_approval_per_job": true,
+      "approved_account_region_scope_required": true,
+      "temporary_credentials_only": true,
+      "least_privilege": true,
+      "allowed_network": "necessary_official_aws_authentication_and_allowlisted_read_only_configuration_endpoints_and_required_dns_tls",
+      "writes_or_data_plane_requests": false,
+      "background_collection": false,
+      "credential_forwarding": false,
+      "snapshot_and_manifest_auto_generation": true,
+      "missing_evidence": "UNKNOWN"
+    },
+    "release_gate": {
+      "required": true,
+      "status": "OPEN",
+      "debt": "CP-DEBT-017",
+      "mock_security_before_live_aws": true,
+      "native_and_docker_egress_verification_required": true,
+      "acceptance_plan": "docs/CLOUDPATH_PHASE8_SECURITY_ACCEPTANCE.md",
+      "acceptance_status": "NOT_PERFORMED"
+    },
+    "automatic_input": {
+      "terraform_iam_and_service_binding": "7-H2",
+      "common_model_linkage": "7-H3",
+      "unified_input": "7-H4",
+      "aws_collector": "8-A",
+      "manual_json": "offline_optional_fallback"
+    }
   }
 }

@@ -78,6 +78,11 @@ def _layer(docs, complete, principal, key, context, key_policy):
 
 
 def analyze_s3_kms(authorization, encryption=None):
+    return _analyze_s3_kms(authorization, encryption)
+
+
+def _analyze_s3_kms(authorization, encryption, *, hypothetical_identity_documents=None):
+    """Internal projection: validate original evidence; substitute only identity documents."""
     original = analyze_s3_authorization(authorization)
     auth = json.loads(authorization, object_pairs_hook=_pairs)
     req = original['scenario']
@@ -121,7 +126,8 @@ def analyze_s3_kms(authorization, encryption=None):
     if k['manager']=='AWS' and cross: return out('POLICY_PATH_BLOCKED_CANDIDATE','AWS_MANAGED_KEY_CROSS_ACCOUNT_UNSUPPORTED')
     if k['manager']!='CUSTOMER': return out('UNKNOWN','KEY_MANAGER_UNSUPPORTED')
     context={'kms:ViaService':f's3.{match[1]}.amazonaws.com','kms:CallerAccount':account,'kms:EncryptionContext:aws:s3:arn':context_arn}
-    identity=_layer(auth['policies']['identity'],auth['complete']['identity'],principal,key,context,False)
+    docs = auth['policies']['identity'] if hypothetical_identity_documents is None else hypothetical_identity_documents
+    identity=_layer(docs,auth['complete']['identity'],principal,key,context,False)
     kp=_layer(k['policy'],k['policy_complete'] and bool(k['policy']),principal,key,context,True)
     result['layers']={'identity':identity,'key_policy':kp}
     if any(x['status']=='EXPLICIT_DENY' for x in (identity,kp)): return out('EXPLICIT_DENY_CANDIDATE','MATCHING_KMS_DENY')
