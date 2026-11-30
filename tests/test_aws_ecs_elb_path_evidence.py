@@ -26,7 +26,7 @@ def test_alb(inputs):
 def test_nlb_translate(inputs):
     r=run(inputs,'translate');t=r['targets'][0];assert t['backend_status']=='BLOCKED' and t['backend_reason']=='DESTINATION_SG_INGRESS';assert t['health_check_status']=='CONDITIONAL_CANDIDATE';assert t['backend']['source_ip']=='10.0.3.51';assert t['backend']['response_status']=='NOT_EVALUATED';assert all(z['evaluation_mode']=='INDEPENDENT_CHECK' for z in t['backend']['response'])
 def test_preserve(inputs):
-    t=run(inputs,'preserve')['targets'][0];assert t['backend'] is None and t['backend_source_ip_candidate']=='10.0.1.10' and t['backend_reason']=='NLB_PRESERVED_CLIENT_PATH_NOT_COMPOSED';assert t['health_check_status']=='CONDITIONAL_CANDIDATE'
+    t=run(inputs,'preserve')['targets'][0];assert t['backend']['source_ip']=='10.0.1.10' and t['backend_source_ip_candidate']=='10.0.1.10' and t['backend_status']=='BLOCKED' and t['backend_reason']=='DESTINATION_SG_INGRESS';assert t['health_check_status']=='CONDITIONAL_CANDIDATE'
 @pytest.mark.parametrize('key,value,reason',[('complete',False,'NODE_EVIDENCE_IDENTITY_OR_COMPLETENESS_UNCONFIRMED'),('load_balancer_arn','arn:aws:elasticloadbalancing:ap-northeast-2:000000000000:loadbalancer/net/demo-net/2222222222222222','NODE_EVIDENCE_IDENTITY_OR_COMPLETENESS_UNCONFIRMED'),('collected_at','2026-11-25T11:06:00+00:00','SNAPSHOT_TIME_GAP')])
 def test_wrapper(inputs,key,value,reason):
     inputs['alb'][key]=value;assert run(inputs)['reason']==reason
@@ -168,9 +168,9 @@ def test_h1e_external_client_scope(inputs,client):
 def test_h1e_internal_scope(inputs):
     assert external_run(inputs)['reason']=='EXTERNAL_IPV4_ALB_SCOPE_REQUIRED'
 
-def test_h1e_external_nlb_deferred(inputs):
+def test_h1f_external_nlb_missing_mapping(inputs):
     inputs['elb']['LoadBalancers'][1]['Scheme']='internet-facing'
-    assert external_run(inputs,mode='translate')['reason']=='EXTERNAL_IPV4_ALB_SCOPE_REQUIRED'
+    r=external_run(inputs,mode='translate');assert r['frontend']['request_status']=='UNKNOWN' and r['frontend']['first_request_stop']=='LB_PUBLIC_ADDRESS_MAPPING' and r['session_status']=='UNKNOWN'
 
 @pytest.mark.parametrize('case',['missing','detached','edge'])
 def test_h1e_igw_ingress_scope(inputs,case):
@@ -224,3 +224,80 @@ def test_h1e_mode_type(inputs):
 def test_h1e_external_loopback_rejected(inputs):
     external_alb(inputs)
     with pytest.raises(ValueError,match='unicast IPv4'):external_run(inputs,client_ip='127.0.0.1')
+
+# H1f: static NLB IPv4 preserved-client policy legs; no live path claim.
+def _h1f_allow(inputs, source='10.0.1.10/32', *, ref=False):
+    inv=inputs['inv']['inventory']
+    rule=dict(IpProtocol='tcp',FromPort=8080,ToPort=8080)
+    rule.update(UserIdGroupPairs=[dict(GroupId='sg-33333333')]) if ref else rule.update(IpRanges=[dict(CidrIp=source)])
+    inv['SecurityGroups'][0]['IpPermissions'].append(rule)
+    return inv
+
+def _h1f_external(inputs, *, with_sg=True):
+    inv=inputs['inv']['inventory']; inputs['elb']['LoadBalancers'][1]['Scheme']='internet-facing'
+    node=inv['NetworkInterfaces'][-1];node['Association']={'PublicIp':'12.0.0.51'};node['PrivateIpAddresses'][0]['Association']={'PublicIp':'12.0.0.51'}
+    if with_sg:inv['SecurityGroups'][-1]['IpPermissions']=[dict(IpProtocol='tcp',FromPort=443,ToPort=443,IpRanges=[dict(CidrIp='11.0.0.0/24')])]
+    else:inputs['elb']['LoadBalancers'][1]['SecurityGroups']=[];node['Groups']=[]
+    return inv
+
+@pytest.mark.parametrize('external',[False,True])
+@pytest.mark.parametrize('kind',['cidr','nlb_sg'])
+def test_h1f_preserved_source(inputs,external,kind):
+    if external:_h1f_external(inputs)
+    ip='11.0.0.10' if external else '10.0.1.10'
+    _h1f_allow(inputs,ip+'/32',ref=kind=='nlb_sg')
+    r=run(inputs,'preserve',external_client=external,client_ip=ip);t=r['targets'][0];b=t['backend']
+    assert r['frontend']['request_status']==r['frontend']['response_status']=='CONDITIONAL_CANDIDATE'
+    assert t['backend_status']==b['response_status']=='CONDITIONAL_CANDIDATE'
+    assert b['source_ip']==ip and b['forwarding_node_ip']=='10.0.3.51' and b['source_port_mapping']=='NOT_EVALUATED'
+    assert b['request'][-1]['reason']==('MATCHING_NLB_PRESERVED_CLIENT_SG_REFERENCE' if kind=='nlb_sg' else 'MATCHING_IPV4_SG_RULE')
+    if kind=='nlb_sg':assert b['request'][-1]['peer_private_ip']=='10.0.3.51' and b['request'][-1]['packet_source_ip']==ip
+    assert b['response'][2]['reason']=='NLB_MANAGED_REVERSE_LOCAL_CONFIGURATION_GUARD'
+    assert t['composition_status']==('EXTERNAL_TWO_LEGS_CONDITIONAL_CANDIDATE' if external else 'TWO_LEGS_CONDITIONAL_CANDIDATE')
+    assert t['health_check']['source_ip']=='10.0.3.51' and r['session_status']=='UNKNOWN' and not r['live_observation'] and r['target_selection']=='NOT_EVALUATED'
+
+@pytest.mark.parametrize('preserve',[False,True])
+@pytest.mark.parametrize('with_sg',[False,True])
+def test_h1f_external_modes(inputs,preserve,with_sg):
+    _h1f_external(inputs,with_sg=with_sg);_h1f_allow(inputs,'11.0.0.10/32' if preserve else '10.0.3.51/32')
+    r=external_run(inputs,mode='preserve' if preserve else 'translate');t=r['targets'][0];f=r['frontend']
+    assert f['scope']=='CONDITIONAL_EXTERNAL_CLIENT_TO_NLB_NODE' and f['destination_ip']=='12.0.0.51'
+    assert f['request_status']==f['response_status']=='CONDITIONAL_CANDIDATE'
+    assert f['request'][-1]['status']==('ALLOW_CANDIDATE' if with_sg else 'NOT_APPLICABLE')
+    assert t['backend']['source_ip']==('11.0.0.10' if preserve else '10.0.3.51') and t['backend_status']=='CONDITIONAL_CANDIDATE'
+    assert t['composition_status']=='EXTERNAL_TWO_LEGS_CONDITIONAL_CANDIDATE' and r['session_status']=='UNKNOWN'
+
+@pytest.mark.parametrize('reply',[False,True])
+def test_h1f_acl_preserved_address(inputs,reply):
+    inv=_h1f_allow(inputs);acl=inv['NetworkAcls'][0]
+    acl['Entries'].append(dict(RuleNumber=10,Protocol='6',RuleAction='deny',Egress=reply,CidrBlock='10.0.1.10/32',PortRange=dict(From=51000 if reply else 8080,To=51000 if reply else 8080)))
+    r=run(inputs,'preserve');b=r['targets'][0]['backend']
+    assert b['request_status']==('CONDITIONAL_CANDIDATE' if reply else 'BLOCKED')
+    if reply:assert b['response_status']=='BLOCKED' and b['conditional_first_response_stop']=='SOURCE_NACL_EGRESS'
+    else:assert b['first_request_stop']=='DESTINATION_NACL_INGRESS' and b['response_status']=='NOT_EVALUATED'
+    assert r['targets'][0]['composition_status']=='UNKNOWN'
+
+@pytest.mark.parametrize('complete',[True,False])
+def test_h1f_prefix_preserved_address(inputs,complete):
+    inv=inputs['inv']['inventory'];inv['SecurityGroups'][0]['IpPermissions']=[dict(IpProtocol='tcp',FromPort=8080,ToPort=8080,PrefixListIds=[dict(PrefixListId='pl-11111111')])]
+    prefix=read('ecs_prefix_list_evidence');prefix['inventory_identity']=_load(raw(inputs['inv']))[0];prefix['prefix_lists'][0].update(entries=['10.0.1.10/32'],complete=complete)
+    b=run(inputs,'preserve',prefix_list_raw=raw(prefix))['targets'][0]['backend'];assert b['request_status']==('CONDITIONAL_CANDIDATE' if complete else 'UNKNOWN')
+    assert b['request'][-1]['reason']==('MATCHING_IPV4_PREFIX_LIST_RULE' if complete else 'SG_RULE_UNRESOLVED')
+
+@pytest.mark.parametrize('missing',['mapping','igw'])
+def test_h1f_external_unknown_independent_backend(inputs,missing):
+    inv=_h1f_external(inputs);_h1f_allow(inputs,'11.0.0.10/32')
+    if missing=='mapping':inv['NetworkInterfaces'][-1].pop('Association')
+    else:inv['InternetGateways']=[]
+    r=external_run(inputs,mode='preserve');assert r['frontend']['request_status']=='UNKNOWN';assert r['targets'][0]['backend_status']=='CONDITIONAL_CANDIDATE';assert r['targets'][0]['composition_status']=='UNKNOWN'
+
+@pytest.mark.parametrize('mode',['proxy','zone'])
+def test_h1f_preserve_unsupported(inputs,mode):
+    _h1f_allow(inputs)
+    if mode=='proxy':next(a for a in inputs['preserve']['TargetGroupAttributes'] if a['Key']=='proxy_protocol_v2.enabled')['Value']='true'
+    else:inputs['preserve']['LoadBalancerAttributes'][0]['Value']='false'
+    t=run(inputs,'preserve')['targets'][0];assert t['backend'] is None and t['backend_reason']==('NLB_PROXY_PROTOCOL_SCOPE_UNSUPPORTED' if mode=='proxy' else 'CROSS_ZONE_ELIGIBILITY_UNCONFIRMED');assert t['health_check_status']=='CONDITIONAL_CANDIDATE'
+
+def test_h1f_node_address_not_client_address(inputs):
+    inv=inputs['inv']['inventory'];inv['SecurityGroups'][0]['IpPermissions']=[dict(IpProtocol='tcp',FromPort=8080,ToPort=8080,IpRanges=[dict(CidrIp='10.0.3.51/32')])]
+    p=run(inputs,'preserve')['targets'][0];n=run(inputs,'translate')['targets'][0];assert p['backend_status']=='BLOCKED' and n['backend_status']=='CONDITIONAL_CANDIDATE'

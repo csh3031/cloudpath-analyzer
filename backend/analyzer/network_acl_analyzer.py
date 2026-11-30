@@ -2,18 +2,16 @@
 No AWS calls, forwarding inference, or stateful response assumptions.
 """
 import re
+from backend.iac.resource_address import parse_reference, resource_kind
 from ipaddress import ip_network, ip_address
 from backend.models.diagnostics import PolicyCheck, PolicyObservation
 
 ACL_TYPES = {'aws_network_acl', 'aws_default_network_acl'}
 
-def kind(r): return r.id.split('.')[0]
+def kind(r): return resource_kind(r.id)
 def dynamic(a): return any(k in a for k in ('count', 'for_each', 'dynamic'))
 def ref(v, attr='id'):
-    if not isinstance(v, str): return None
-    if v.startswith('${') and v.endswith('}'): v = v[2:-1].strip()
-    m = re.fullmatch(r'(aws_[\w-]+\.[\w-]+)\.' + re.escape(attr), v)
-    return m.group(1) if m else None
+    return parse_reference(v, attribute=attr, aws_only=True)
 
 def number(v, lo, hi):
     return v if type(v) is int and lo <= v <= hi else None

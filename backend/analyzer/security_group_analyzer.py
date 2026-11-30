@@ -1,10 +1,9 @@
 """Static AWS SG policy evaluation; not packet forwarding or live AWS state."""
-import re
+from backend.iac.resource_address import parse_reference, resource_kind
 from ipaddress import ip_address, ip_network
 
 from backend.models.diagnostics import PolicyCheck, PolicyObservation
 
-REF = re.compile(r'(aws_[\w-]+\.[\w-]+)\.id\Z')
 MODERN = {'aws_vpc_security_group_ingress_rule': 'ingress',
           'aws_vpc_security_group_egress_rule': 'egress'}
 FIELDS = {'aws_instance': 'vpc_security_group_ids', 'aws_network_interface': 'security_groups',
@@ -14,14 +13,10 @@ FIELDS = {'aws_instance': 'vpc_security_group_ids', 'aws_network_interface': 'se
 
 
 def ref(value):
-    if isinstance(value, str) and value.startswith("${") and value.endswith("}"):
-        value = value[2:-1].strip()
-    m = REF.fullmatch(value) if isinstance(value, str) else None
-    return m.group(1) if m else None
-
+    return parse_reference(value, attribute='id', aws_only=True)
 
 def kind(r):
-    return r.id.split('.')[0]
+    return resource_kind(r.id)
 
 
 def dynamic(attrs):

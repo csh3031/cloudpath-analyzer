@@ -1,0 +1,690 @@
+"""Bounded project-local module expansion; no filesystem or provider execution."""
+import json
+import re
+from dataclasses import dataclass, replace
+from pathlib import PurePosixPath
+
+from backend.iac.resource_address import ROOT_ADDRESS
+from backend.iac.terraform_parser import (clean_value, resolve_root_documents, resources_from_document,
+    _MISSING, _var_value, _IDENT, _MAX_COLLECTION, _bounded, _Unresolved, _scalar, _allowed_value, _reference_steps, _Expression, _require)
+
+_CALL_OUTPUT = re.compile(r'module\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
+_LOCAL_PATH = re.compile(r'local\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
+_VAR_PATH = re.compile(r'var\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
+_RESOURCE_ID = re.compile(r'(aws_[A-Za-z0-9_]+\.[A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
+_LOCAL_REF = re.compile(r'\$\{\s*(' + ROOT_ADDRESS + r')\.([A-Za-z_][A-Za-z0-9_]*)\s*\}', re.ASCII)
+_UNKNOWN = '${cloudpath_unresolved.module_value}'
+_ID_FIELDS = {'vpc_id','subnet_id','route_table_id','network_acl_id','security_group_id',
+              'referenced_security_group_id','source_security_group_id','vpc_security_group_ids',
+              'security_groups','subnet_ids','gateway_id','nat_gateway_id','network_interface_id','instance_id',
+              'default_route_table_id','default_network_acl_id','transit_gateway_id','vpc_peering_connection_id'}
+
+
+@dataclass(frozen=True)
+class _Symbol:
+    # Only created by exact, in-scope resource lookup. Never from literal input.
+    reference: str
+
+
+def _tree(value, *, placeholder=False, depth=0, budget=None):
+    """Bound composite shape, including reused outputs, before copying."""
+    if budget is None: budget = [2048]
+    budget[0] -= 1
+    if depth > 12 or budget[0] < 0: raise _Unresolved()
+    if isinstance(value, _Symbol):
+        return 'cloudpath-symbolic-id' if placeholder else value
+    if type(value) is list:
+        if len(value) > _MAX_COLLECTION: raise _Unresolved()
+        return [_tree(v, placeholder=placeholder, depth=depth+1, budget=budget) for v in value]
+    if type(value) is dict:
+        if len(value) > _MAX_COLLECTION: raise _Unresolved()
+        result = {}
+        for k,v in value.items():
+            key = _scalar(k)
+            if type(key) is not str or key in result or key == '__is_block__': raise _Unresolved()
+            result[key] = _tree(v, placeholder=placeholder, depth=depth+1, budget=budget)
+        return result
+    return _bounded(value)
+
+
+def _has_symbol(value):
+    if isinstance(value, _Symbol): return True
+    if type(value) is dict: return any(_has_symbol(v) for v in value.values())
+    if type(value) is list: return any(_has_symbol(v) for v in value)
+    return False
+
+
+def _input_tree(spec, value):
+    # Surrogates are only for type checking and are never emitted as IDs.
+    try: candidate = _tree(value, placeholder=True)
+    except _Unresolved: return False
+    return (_var_value(spec, candidate) is not _MISSING and
+            ('default' not in spec or _var_value(spec, spec['default']) is not _MISSING))
+
+
+def local_directory(parent, raw):
+    """Resolve a literal relative source only within the virtual archive namespace."""
+    if type(raw) is not str or not raw.startswith(('./','../')) or len(raw) > 240 or not re.fullmatch(r'[A-Za-z0-9_./-]+',raw,re.ASCII) or '//' in raw:
+        return None
+    parts = [] if parent == '.' else parent.split('/')
+    for part in raw.split('/'):
+        if part in ('','.'): continue
+        if part == '..':
+            if not parts: return None
+            parts.pop()
+        else: parts.append(part)
+    return '/'.join(parts) or '.'
+
+
+def _blocks(docs, kind):
+    result = {}
+    for doc in docs:
+        for block in doc.get(kind, []):
+            if not isinstance(block,dict): raise ValueError('Invalid Module block')
+            for k,v in block.items():
+                if k == '__is_block__': continue
+                k = clean_value(k)
+                if not isinstance(k,str) or not _IDENT.fullmatch(k) or k in result or not isinstance(v,dict):
+                    raise ValueError('Invalid or duplicate Module declaration')
+                result[k] = v
+    return result
+
+
+
+def _empty_declaration(child, spec):
+    """Narrow static declaration subset, not Terraform/provider validation.
+
+    No synthetic instance is evaluated. Nonliteral arguments and unmodeled
+    declarations remain pending. The recursive audit checks nested sources separately.
+    """
+    reserved = {'source','version','providers','count','for_each','depends_on','lifecycle','locals'}
+    try:
+        defs = _blocks(child, 'variable')
+        outputs = _blocks(child, 'output')
+    except ValueError:
+        return 'Empty local Module duplicate or invalid declaration'
+    args = {k:v for k,v in spec.items() if k not in ('source','__is_block__','count','for_each')}
+    if set(args) - set(defs) or set(defs) & reserved:
+        return 'Empty local Module undeclared or reserved input'
+    if any(name not in args and 'default' not in d for name,d in defs.items()):
+        return 'Empty local Module required input missing'
+    if any(set(d)-{'variable','output','__is_block__'} for d in child):
+        return 'Empty local Module declaration validation pending'
+    # Only literal trees and exact supported non-sensitive type constraints.
+    # An iteration-dependent argument cannot be validated without an instance.
+    for name,d in defs.items():
+        if ('description' in d and type(_scalar(d['description'])) is not str or
+            'default' in d and _var_value(d,d['default']) is _MISSING or
+            _var_value(d,args.get(name,d.get('default',_MISSING))) is _MISSING):
+            return 'Empty local Module declaration validation pending'
+    for d in outputs.values():
+        if (set(d)-{'value','description','sensitive','__is_block__'} or
+            'value' not in d or d.get('sensitive',False) is not False or
+            'description' in d and type(_scalar(d['description'])) is not str):
+            return 'Empty local Module declaration validation pending'
+        try: _bounded(d['value'])
+        except _Unresolved: return 'Empty local Module declaration validation pending'
+    return None
+
+
+def _audit_empty_tree(child, spec, directory, ancestors, get_docs, budget):
+    """Check inactive declarations without invoking any resource or Module instance.
+
+    Resource labels are structurally checked, but provider schema and resource
+    expressions remain unverified. Only a resource-free static tree qualifies.
+    The budget counts declaration visits, including repeated uses of a source.
+    """
+    pending = 'Empty local Module declaration validation pending'
+    if len(ancestors) > 8:
+        return {pending, 'Empty local Module declaration depth limit'}
+    if budget[0] <= 0:
+        return {pending, 'Empty local Module declaration work limit'}
+    budget[0] -= 1
+    if not child or any(type(d) is not dict for d in child):
+        return {pending, 'Empty local Module invalid source declaration'}
+    issues = set()
+    for doc in child:
+        for kind in ('variable','output','module'):
+            if kind in doc and (type(doc[kind]) is not list or not doc[kind] or any(
+                    type(b) is not dict or not (set(b)-{'__is_block__'}) for b in doc[kind])):
+                issues.update((pending, 'Empty local Module duplicate or invalid declaration'))
+    # Only remove declarations that this audit handles independently.
+    static_docs = [{k:v for k,v in d.items() if k not in ('module','resource')} for d in child]
+    try:
+        issue = _empty_declaration(static_docs, spec)
+    except (TypeError, AttributeError):
+        issue = 'Empty local Module duplicate or invalid declaration'
+    if issue:
+        issues.update((pending, issue))
+    # Resource declarations are not expanded, even hypothetically. Validate
+    # their identity/shape only, not the AWS provider schema or expressions.
+    seen = set()
+    for doc in child:
+        if 'resource' not in doc:
+            continue
+        issues.update((pending, 'Empty local Module resource schema validation pending'))
+        blocks = doc['resource']
+        if type(blocks) is not list or not blocks:
+            issues.add('Empty local Module invalid resource declaration')
+            continue
+        for block in blocks:
+            if type(block) is not dict or not (set(block)-{'__is_block__'}):
+                issues.add('Empty local Module invalid resource declaration')
+                continue
+            for raw_type, instances in block.items():
+                if raw_type == '__is_block__': continue
+                typ = clean_value(raw_type)
+                if type(typ) is not str or not _IDENT.fullmatch(typ) or type(instances) is not dict or not (set(instances)-{'__is_block__'}):
+                    issues.add('Empty local Module invalid resource declaration')
+                    continue
+                for raw_name, attrs in instances.items():
+                    if raw_name == '__is_block__': continue
+                    name = clean_value(raw_name)
+                    if type(name) is not str or not _IDENT.fullmatch(name) or type(attrs) is not dict:
+                        issues.add('Empty local Module invalid resource declaration')
+                        continue
+                    if (typ,name) in seen:
+                        issues.add('Empty local Module duplicate resource declaration')
+                    seen.add((typ,name))
+                    if 'count' in attrs and 'for_each' in attrs:
+                        issues.add('Empty local Module conflicting resource repetition')
+    try:
+        nested = _blocks(child, 'module')
+    except (ValueError, TypeError, AttributeError):
+        return issues | {pending, 'Empty local Module duplicate or invalid declaration'}
+    if len(nested) > 64:
+        return issues | {pending, 'Empty local Module declaration work limit'}
+    for name, call in sorted(nested.items()):
+        if budget[0] <= 0:
+            issues.update((pending, 'Empty local Module declaration work limit'))
+            break
+        path = local_directory(directory, clean_value(call.get('source')))
+        if path is None:
+            issues.update((pending, 'Remote or non-local Module is unsupported in V1; no download'))
+            continue
+        if path == directory or path in ancestors:
+            issues.update((pending, 'Local Module source cycle'))
+            continue
+        if any(k in call for k in ('providers','depends_on','version','lifecycle')):
+            issues.update((pending, 'Unsupported local Module meta-arguments'))
+            continue
+        # Inactive descendants still require valid declarations. Restrict
+        # repetition to literal bounded shapes; never invent count/each values.
+        if 'count' in call:
+            n = call['count']
+            if 'for_each' in call or type(n) is not int or not 0 <= n <= _MAX_COLLECTION:
+                issues.update((pending, 'Unresolved local Module repetition'))
+                continue
+        if 'for_each' in call:
+            try: mapping = _bounded(call['for_each'])
+            except _Unresolved: mapping = _MISSING
+            if type(mapping) is not dict or not all(re.fullmatch(r'[A-Za-z0-9_-]{1,64}', k, re.ASCII) for k in mapping):
+                issues.update((pending, 'Unresolved local Module repetition'))
+                continue
+        if len(ancestors) >= 8:
+            issues.update((pending, 'Empty local Module declaration depth limit'))
+            continue
+        docs = get_docs(path)
+        if docs is None:
+            issues.update((pending, 'Local Module source missing from ZIP'))
+            continue
+        issues.update(_audit_empty_tree(docs, call, path, (*ancestors,directory), get_docs, budget))
+    return issues
+
+def expand_project_modules(root_docs, overrides, sources, root, parse):
+    """Return candidate scoped resources and fixed-code warnings. Session qualification is performed separately.
+
+    Root overrides are explicit; child tfvars are never read. Fixed and bounded repeated calls use separate scopes. Direct symbolic ID trees and non-sensitive bounded literal input values are supported.
+    """
+    resources, warnings, calls, count = [], set(), [], [0]
+    loaded = {}
+    total_bytes = [0]
+    tree_work = [50000]
+    empty_work = [64]  # inactive declaration visits, independently bounded
+    def get_docs(directory):
+        if directory not in loaded:
+            names = sorted(k for k in sources if str(PurePosixPath(k).parent) == directory and k.endswith('.tf'))
+            if not names: return None
+            if len(names) > 50: raise ValueError('Module source file limit: 50')
+            loaded[directory] = [parse(k, sources[k]) for k in names]
+        return loaded[directory]
+    def visit(docs, prefix, directory, chain, inputs, symbols):
+        if len(chain) > 8: raise ValueError('Local Module depth limit: 8')
+        if len(calls) > 64: raise ValueError('Local Module call limit: 64')
+        scope = []
+        resolved, n = resolve_root_documents(docs, inputs, expand_repetitions=True, _scope_export=scope)
+        count[0] += n
+        evaluate = scope[0]
+        own = [r for d in resolved for r in resources_from_document(d)]
+        own_ids = {r.id for r in own}
+        # resolve_root_documents has already validated duplicate local names.
+        local_defs = {clean_value(k):v for d in docs for b in d.get('locals', [])
+                      for k,v in b.items() if k != '__is_block__'}
+        local_cache, local_active = {}, set()
+        resource_counts = {}
+        for doc in docs:
+            for block in doc.get('resource', []):
+                for typ, instances in block.items():
+                    for name, spec in instances.items():
+                        if isinstance(spec, dict) and 'count' in spec and 'for_each' not in spec:
+                            n = evaluate(spec['count'])
+                            if type(n) is int and 0 < n <= _MAX_COLLECTION:
+                                address = clean_value(typ)+'.'+clean_value(name)
+                                if address not in own_ids and all(address+f'[{i}]' in own_ids for i in range(n)):
+                                    resource_counts[address] = n
+        declarations = _blocks(docs,'module')
+        done, active, plans = {}, set(), {}
+        if any(d.get(k) for d in docs for k in ('data','moved','removed','import','ephemeral','check','action')):
+            warnings.add('Unsupported block in local Module project')
+        # A child provider declaration or alias can change account/region and
+        # must never inherit the root's modeled network identity silently.
+        provider_blocks = [{clean_value(k):clean_value(v) for k,v in b.items()} if isinstance(b,dict) else b for d in docs for b in d.get('provider', [])]
+        if provider_blocks and (prefix or len(provider_blocks)!=1 or any(
+            not isinstance(b,dict) or set(b)-{'aws','__is_block__'} or
+            not isinstance(b.get('aws'),dict) or set(b['aws'])-{'region','__is_block__'} or
+            ('region' in b['aws'] and not re.fullmatch(r'[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+',str(clean_value(b['aws']['region'])),re.ASCII))
+            for b in provider_blocks)):
+            warnings.add('Unmodeled local Module provider configuration')
+        for d in docs:
+            for t in d.get('terraform', []):
+                # Only standard AWS provider declaration and required_version
+                # are accepted for this qualification, not alternative sources.
+                if not isinstance(t,dict) or set(t)-{'required_providers','required_version','__is_block__'}:
+                    warnings.add('Unmodeled Terraform settings in local Module project'); continue
+                required = t.get('required_providers', [])
+                if not isinstance(required,list):
+                    warnings.add('Unmodeled local Module provider requirements'); continue
+                for b in required:
+                    aws = b.get('aws') if isinstance(b,dict) else None
+                    if not isinstance(aws,dict) or set(b)-{'aws','__is_block__'} or set(aws)-{'source','version','__is_block__'} or clean_value(aws.get('source')) not in ('hashicorp/aws','registry.terraform.io/hashicorp/aws'):
+                        warnings.add('Unmodeled local Module provider requirements')
+        def suffix(key):
+            if type(key) is int and 0 <= key < _MAX_COLLECTION: return f'[{key}]'
+            if type(key) is str and re.fullmatch(r'[A-Za-z0-9_-]{1,64}', key, re.ASCII): return '["'+key+'"]'
+            return None
+        def plan(name):
+            if name in plans: return plans[name]
+            spec = declarations.get(name)
+            if spec is None: return None
+            choices = {'': {}}
+            if local_directory(directory, clean_value(spec.get('source'))) is None:
+                warnings.add('Remote or non-local Module is unsupported in V1; no download')
+            if 'count' in spec or 'for_each' in spec:
+                choices = {}
+                known = False
+                if 'count' in spec and 'for_each' not in spec:
+                    n = evaluate(spec['count'])
+                    if type(n) is int and 0 <= n <= _MAX_COLLECTION:
+                        known = True
+                        choices = {suffix(i): {('count','index'):i} for i in range(n)}
+                elif 'for_each' in spec and 'count' not in spec:
+                    mapping = evaluate(spec['for_each'])
+                    if type(mapping) is frozenset: mapping = {v:v for v in mapping}
+                    if type(mapping) is dict and all(suffix(k) is not None for k in mapping):
+                        known = True
+                        choices = {suffix(k): {('each','key'):k, ('each','value'):mapping[k]} for k in sorted(mapping)}
+                if not known:
+                    warnings.add('Unresolved local Module repetition')
+                    if len(calls) >= 64: raise ValueError('Local Module call limit: 64')
+                    calls.append({'address':prefix+'module.'+name,'status':'UNRESOLVED'})
+                elif not choices:
+                    # Zero instances do not resolve any output or bypass source validation.
+                    path = local_directory(directory, clean_value(spec.get('source')))
+                    if (path is None or path == directory or path in chain or
+                        any(k in spec for k in ('providers','depends_on','version')) or get_docs(path) is None):
+                        warnings.add('Unsupported empty local Module declaration')
+                    else:
+                        warnings.update(_audit_empty_tree(get_docs(path), spec, path,
+                            (*chain,directory), get_docs, empty_work))
+                        if len(calls) >= 64: raise ValueError('Local Module call limit: 64')
+                        calls.append({'address':prefix+'module.'+name,'status':'EXPANDED_TOPOLOGY_CANDIDATE'})
+            plans[name] = choices
+            return choices
+        def select(value, steps, context, depth=0):
+            # Full splat projects the *remaining* traversal onto each list
+            # element, not onto the resulting collection. No implicit wrapping,
+            # maps/sets, nested splats, or empty collection inference.
+            for i, (kind, index) in enumerate(steps):
+                if kind == 'splat':
+                    if type(value) is not list or not value or len(value) > _MAX_COLLECTION:
+                        return _MISSING
+                    tree_work[0] -= len(value)
+                    if tree_work[0] < 0: raise ValueError('Local Module composite work limit')
+                    try: return _tree([select(v,steps[i+1:],context,depth+1) for v in value])
+                    except _Unresolved: return _MISSING
+                if kind == 'index':
+                    raw_index='${'+index+'}'
+                    index=evaluate(raw_index,context)
+                    if index is _MISSING: index=direct(raw_index,context,depth+1)
+                if type(value) is dict and type(index) is str and index in value:
+                    value = value[index]
+                elif kind == 'index' and type(value) is list and type(index) is int and 0 <= index < len(value):
+                    value = value[index]
+                else: return _MISSING
+            return value
+        def resource_value(address, steps, context):
+            selected = ''
+            if steps and steps[0][0] == 'splat':
+                n = resource_counts.get(address)
+                if n is None: return _MISSING
+                try: return _tree([resource_value(address,[('index',str(i)),*steps[1:]],context) for i in range(n)])
+                except _Unresolved: return _MISSING
+            if steps and steps[0][0] == 'index':
+                selected = suffix(evaluate('${'+steps[0][1]+'}',context)); steps = steps[1:]
+            if (selected is not None and address+selected in own_ids and len(steps)==1 and
+                steps[0][0]=='attr' and steps[0][1] in ('id','default_route_table_id','default_network_acl_id')):
+                return _Symbol('${'+prefix+address+selected+'.'+steps[0][1]+'}')
+            return _MISSING
+        def module_value(name, steps, context):
+            selected = ''
+            if steps and steps[0][0] == 'splat':
+                spec = declarations.get(name,{})
+                choices = plan(name)
+                if 'count' not in spec or 'for_each' in spec or not choices or not all(f'[{i}]' in choices for i in range(len(choices))):
+                    return _MISSING
+                tree_work[0] -= len(choices)
+                if tree_work[0] < 0: raise ValueError('Local Module composite work limit')
+                try: return _tree([module_value(name,[('index',str(i)),*steps[1:]],context) for i in range(len(choices))])
+                except _Unresolved: return _MISSING
+            if steps and steps[0][0] == 'index':
+                selected = suffix(evaluate('${'+steps[0][1]+'}',context)); steps = steps[1:]
+            if selected is not None and steps and steps[0][0] == 'attr':
+                return select(invoke(name,selected).get(steps[0][1],_MISSING),steps[1:],context)
+            return _MISSING
+        def local_value(name, steps, context, depth):
+            if name not in local_defs or name in local_active or len(local_active) >= 12:
+                return _MISSING
+            if name not in local_cache:
+                local_active.add(name)
+                try:
+                    # Locals are evaluated in declaration scope, not in the
+                    # resource/module instance's count/each context.
+                    value = direct(local_defs[name], None, depth+1)
+                    local_cache[name] = _tree(value) if value is not _MISSING else _MISSING
+                finally:
+                    local_active.remove(name)
+            return select(local_cache[name], steps, context, depth)
+
+        def spelling(tokens):
+            text=''.join((' ' if i and (tokens[i-1][0]!=3 and t[0]!=3 or tokens[i-1][1] in ('+','-') or t[1] in ('+','-')) else '')+t[1] for i,t in enumerate(tokens))
+            _require(_Expression(text,lambda *_: _MISSING).tokens==tokens)
+            return text
+
+        def symbolic_function(expr, context, depth):
+            # Closed, structural functions only. Never interpret a symbolic ID
+            # as its unknown runtime string, compare IDs, or coerce types.
+            parser = _Expression(expr, lambda *_: _MISSING)
+            kind,name = parser.take()
+            _require(kind==0 and name in {'concat','merge','lookup','keys','values','length'})
+            parser.take('(')
+            args=[]
+            if not parser.peek(')'):
+                while True:
+                    _require(len(args)<16)
+                    tokens=parser.segment({(3,','),(3,')')})
+                    _require(bool(tokens))
+                    args.append(_tree(direct('${'+spelling(tokens)+'}',context,depth+1)))
+                    if not parser.peek(','): break
+                    parser.take(',')
+                    if parser.peek(')'): break
+            parser.take(')')
+            steps=_reference_steps(spelling(parser.tokens[parser.i:]))
+            def kind_of(value):
+                return str if isinstance(value,_Symbol) else type(value)
+            if name=='concat':
+                _require(len(args)>=1 and all(type(x) is list for x in args))
+                value=[item for arg in args for item in arg]
+                _require(len(value)<=_MAX_COLLECTION and len({kind_of(x) for x in value})<=1)
+                # Nested collection element unification is not modeled.
+                _require(all(kind_of(x) in (str,int,bool) for x in value))
+            elif name=='merge':
+                _require(len(args)>=1 and all(type(x) is dict for x in args))
+                value={}
+                for arg in args: value.update(arg)
+            elif name=='lookup':
+                _require(len(args)==3 and type(args[0]) is dict and type(args[1]) is str)
+                mapping,key,default=args
+                _require(kind_of(default) in (str,int,bool) and all(kind_of(v) is kind_of(default) for v in mapping.values()))
+                # Mixing runtime ID strings with literals would risk changing
+                # the evaluator's identity contract. Require all symbolic or all literal.
+                _require(all(isinstance(v,_Symbol)==isinstance(default,_Symbol) for v in mapping.values()))
+                value=mapping.get(key,default)
+            elif name in ('keys','values'):
+                _require(len(args)==1 and type(args[0]) is dict)
+                value=sorted(args[0]) if name=='keys' else [args[0][k] for k in sorted(args[0])]
+                if name=='values':
+                    _require(len({kind_of(x) for x in value})<=1 and all(kind_of(x) in (str,int,bool) for x in value))
+            else:
+                _require(len(args)==1 and type(args[0]) in (list,dict,frozenset))
+                value=len(args[0])
+            return _tree(select(_tree(value),steps,context,depth))
+
+        def symbolic_for(expr, context, depth):
+            """Single-level, exact collection projection; never coerce an ID to a literal.
+
+            Source and independent operands use the existing closed evaluator.
+            Loop bindings may be selected by a literal traversal only. No nested
+            comprehensions, grouping, symbolic arithmetic or inferred empty sources.
+            """
+            parser = _Expression(expr, lambda *_: _MISSING)
+            opening = parser.take()
+            _require(opening in ((3,'['),(3,'{')) and parser.take()==(0,'for'))
+            closing = ']' if opening[1]=='[' else '}'
+            names = []
+            reserved = {'var','local','count','each','module','data','self','path','terraform','true','false','null','for','in','if'}
+            while True:
+                kind, name = parser.take()
+                _require(kind==0 and name not in reserved and name not in names and not name.startswith('aws_'))
+                names.append(name)
+                if not parser.peek(','): break
+                parser.take(','); _require(len(names)<2)
+            _require(parser.take()==(0,'in'))
+            source = parser.segment({(3,':')}); parser.take(':')
+            first = parser.segment({(3,'=>'),(3,closing),(0,'if')})
+            second = None
+            if closing=='}':
+                parser.take('=>'); second=parser.segment({(3,closing),(0,'if')})
+            predicate=None
+            if parser.word('if'):
+                parser.take(); predicate=parser.segment({(3,closing)})
+            parser.take(closing); _require(parser.i==len(parser.tokens))
+            def part(tokens, bindings):
+                _require(bool(tokens) and not any(t==(0,'for') for t in tokens))
+                tree_work[0]-=1
+                if tree_work[0]<0: raise ValueError('Local Module composite work limit')
+                # Freeze only exact bracket indices bound to a literal loop
+                # key/value. Never substitute into attribute names or strings.
+                frozen=[]; i=0
+                while i<len(tokens):
+                    if (i+2<len(tokens) and tokens[i]==(3,'[') and tokens[i+1][0]==0
+                            and tokens[i+1][1] in bindings and tokens[i+2]==(3,']')):
+                        key=bindings[tokens[i+1][1]]
+                        _require((type(key) is int and 0<=key<_MAX_COLLECTION) or
+                                 (type(key) is str and _scalar(key) is not _MISSING))
+                        frozen.extend([(3,'['),(1,str(key)) if type(key) is int else (2,json.dumps(key,ensure_ascii=False)),(3,']')]);i+=3
+                    else: frozen.append(tokens[i]);i+=1
+                tokens=frozen
+                if tokens[0][0]==0 and tokens[0][1] in bindings:
+                    tail=_reference_steps(spelling(tokens[1:]))
+                    # Only fixed traversals in the bound value. Do not accidentally
+                    # interpret another loop variable as an outer-scope name.
+                    _require(not any(k=='splat' for k,_ in tail))
+                    _require(not any(t[0]==0 and t[1] in bindings for t in tokens[1:]))
+                    return _tree(select(bindings[tokens[0][1]],tail,context))
+                _require(not any(t[0]==0 and t[1] in bindings for t in tokens))
+                return _tree(direct('${'+spelling(tokens)+'}',context,depth+1))
+            collection=part(source,{})
+            _require(type(collection) in (list,dict,frozenset) and 0<len(collection)<=_MAX_COLLECTION)
+            choices=sorted(collection.items()) if type(collection) is dict else ([(v,v) for v in sorted(collection)] if type(collection) is frozenset else enumerate(collection))
+            result=[] if closing==']' else {}
+            for key,value in choices:
+                bindings={names[-1]:value}
+                if len(names)==2: bindings[names[0]]=key
+                a=part(first,bindings)
+                b=part(second,bindings) if second is not None else None
+                if predicate is not None:
+                    flag=part(predicate,bindings); _require(type(flag) is bool)
+                    if not flag: continue
+                if closing==']': result.append(a)
+                else:
+                    _require(type(a) is str and a not in result and a!='__is_block__')
+                    result[a]=b
+                _tree(result)
+            return _tree(result)
+
+        def direct(raw, context=None, depth=0):
+            """Resolve atomic composite trees without evaluating symbolic IDs as literals."""
+            tree_work[0] -= 1
+            if tree_work[0] < 0: raise ValueError('Local Module composite work limit')
+            if depth > 12: return _MISSING
+            if type(raw) in (dict,list):
+                if len(raw) > _MAX_COLLECTION: return _MISSING
+                if type(raw) is list:
+                    value = [direct(v, context, depth+1) for v in raw]
+                else:
+                    value = {}
+                    for k,v in raw.items():
+                        key = _scalar(k)
+                        if type(key) is not str or key in value or key == '__is_block__': return _MISSING
+                        value[key] = direct(v, context, depth+1)
+                try: return _tree(value)
+                except _Unresolved: return _MISSING
+            if isinstance(raw,str) and raw.startswith('${') and raw.endswith('}') and len(raw) <= 2048:
+                expr = raw[2:-1].strip()
+                try:
+                    if re.match(r'^[\[{]\s*for\b',expr):
+                        # Preserve existing literal semantics; only extend expressions
+                        # that cannot be resolved by the literal evaluator.
+                        literal = evaluate(raw,context)
+                        if literal is not _MISSING: return literal
+                        return symbolic_for(expr,context,depth)
+                    # Prefer the existing closed literal evaluator. Structural
+                    # extensions only run when literal evaluation cannot resolve.
+                    if re.match(r'^[A-Za-z_][A-Za-z0-9_-]*\s*\(',expr):
+                        literal=evaluate(raw,context)
+                        if literal is not _MISSING: return literal
+                        return symbolic_function(expr,context,depth)
+                    m = _LOCAL_PATH.fullmatch(expr)
+                    if m:
+                        literal=evaluate(raw,context)
+                        if literal is not _MISSING: return literal
+                        return local_value(m[1],_reference_steps(m[2]),context,depth)
+                    m = _RESOURCE_ID.fullmatch(expr)
+                    if m: return resource_value(m[1],_reference_steps(m[2]),context)
+                    m = _VAR_PATH.fullmatch(expr)
+                    if m and m[1] in symbols: return select(symbols[m[1]],_reference_steps(m[2]),context,depth)
+                    m = _CALL_OUTPUT.fullmatch(expr)
+                    if m: return module_value(m[1],_reference_steps(m[2]),context)
+                except _Unresolved:
+                    return _MISSING
+            return evaluate(raw,context)
+        def invoke(name, selected):
+            key = (name, selected)
+            if key in done: return done[key]
+            if key in active:
+                warnings.add('Local Module output dependency cycle')
+                return {}
+            config = plan(name)
+            if config is None or selected not in config: return {}
+            context = config[selected]
+            spec = declarations[name]
+            active.add(key)
+            try:
+                # Reserve a slot before recursion (including rejected calls).
+                if len(calls) >= 64: raise ValueError('Local Module call limit: 64')
+                addr = prefix + 'module.' + name + selected
+                calls.append({'address':addr,'status':'UNRESOLVED'})
+                record = calls[-1]
+                raw_source = spec.get('source')
+                # Do not clean a quoted interpolation into an executable expression.
+                source = clean_value(raw_source)
+                path = local_directory(directory, source)
+                if path is None:
+                    warnings.add('Remote or non-local Module is unsupported in V1; no download')
+                    return {}
+                if path == directory or path in chain:
+                    warnings.add('Local Module source cycle')
+                    return {}
+                if any(k in spec for k in ('providers','depends_on','version')):
+                    warnings.add('Unsupported local Module meta-arguments')
+                    return {}
+                child = get_docs(path)
+                if child is None:
+                    warnings.add('Local Module source missing from ZIP')
+                    return {}
+                defs = _blocks(child,'variable')
+                args = {k:v for k,v in spec.items() if k not in ('source','__is_block__','count','for_each')}
+                if set(args) - set(defs):
+                    warnings.add('Undeclared local Module input')
+                    return {}
+                vals, syms = {}, {}
+                for arg, raw in args.items():
+                    value = direct(raw, context)
+                    if value is not _MISSING and (_has_symbol(value) or
+                            (type(value) in (list,dict) and _var_value(defs[arg],value) is _MISSING)):
+                        constraint = str(defs[arg].get('type',''))
+                        if not (_has_symbol(value) and re.search(r'\bset\s*\(',constraint)) and _input_tree(defs[arg], value):
+                            syms[arg] = _tree(value)
+                        vals[arg] = _MISSING  # never feed symbolic or surrogate IDs to literal evaluator
+                    else:
+                        vals[arg] = sorted(value) if type(value) is frozenset else value
+                    if arg not in syms and _var_value(defs[arg], vals[arg]) is _MISSING:
+                        warnings.add('Unresolved or sensitive local Module input')
+                for arg,v in defs.items():
+                    if arg not in args and _var_value(v,v.get('default',_MISSING)) is _MISSING:
+                        warnings.add('Unresolved or sensitive local Module input')
+                result = visit(child, addr+'.', path, (*chain,directory), vals, syms)
+                record['status'] = 'EXPANDED_TOPOLOGY_CANDIDATE'
+                return result
+            finally:
+                active.remove(key)
+        raw_invoke = invoke
+        def invoke(name, selected):
+            key = (name, selected)
+            if key in active: return raw_invoke(name, selected)
+            if key not in done: done[key] = raw_invoke(name, selected)
+            return done[key]
+        for name in sorted(declarations):
+            for selected in plan(name): invoke(name, selected)
+        def rewrite(raw, typ, path=(), field=None):
+            if isinstance(raw,dict): return {k:rewrite(v,typ,(*path,k),k) for k,v in raw.items()}
+            if isinstance(raw,list): return [rewrite(v,typ,(*path,i),field) for i,v in enumerate(raw)]
+            if not isinstance(raw,str): return raw
+            if field in _ID_FIELDS and raw.startswith('${'):
+                value = direct(raw)
+                if isinstance(value, _Symbol): return value.reference
+                if field in ('vpc_security_group_ids','security_groups','subnet_ids') and path and type(path[-1]) is str and type(value) is list and all(isinstance(v,_Symbol) for v in value):
+                    return [v.reference for v in value]
+            elif raw.startswith('${'):
+                value = direct(raw)
+                if value is not _MISSING and not _has_symbol(value):
+                    if _allowed_value(typ,path,value): return value
+                    if type(value) is list and value and all(_allowed_value(typ,(*path,i),v) for i,v in enumerate(value)): return value
+            # Direct local references can appear in any attribute (configuration graph only).
+            m = _LOCAL_REF.fullmatch(raw)
+            if m:
+                if m[1] in own_ids: return '${'+prefix+m[1]+'.'+m[2]+'}'
+                warnings.add('Unresolved local resource or Module output reference')
+                return _UNKNOWN
+            # Do not confuse an unsupported reference in a child with a root resource.
+            # Also reject raw qualified resource addresses (not legal HCL module access).
+            if '${' in raw or '%{' in raw:
+                warnings.add('Unresolved expression in local Module resource')
+                return _UNKNOWN
+            return raw
+        for r in own:
+            if len(resources) >= 300: raise ValueError('Expanded project resource limit: 300')
+            attrs = rewrite(r.attributes,r.id.split('.',1)[0])
+            total_bytes[0] += len(json.dumps(attrs,ensure_ascii=True))
+            if total_bytes[0] > 5*1024*1024: raise ValueError('Expanded project attributes exceed 5 MiB')
+            resources.append(replace(r,id=prefix+r.id,attributes=attrs))
+        outputs = {}
+        for name,spec in _blocks(docs,'output').items():
+            if set(spec) <= {'value','description','sensitive','__is_block__'} and spec.get('sensitive',False) is False:
+                value = direct(spec.get('value'))
+                if value is not _MISSING:
+                    try: outputs[name] = _tree(value)
+                    except _Unresolved: pass
+        return outputs
+    visit(root_docs,'',root,(),overrides,{})
+    return resources, count[0], sorted(warnings), calls

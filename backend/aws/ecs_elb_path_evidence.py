@@ -4,7 +4,7 @@ from ipaddress import IPv4Address, IPv4Network
 from backend.aws.ecs_service_evidence import inspect_ecs_service
 from backend.aws.endpoint_evidence import lookup_observed_endpoint
 from backend.aws.peering_evidence import _load, _timestamp, _primary_only
-from backend.aws.policy_evidence import _sg, _acl, _port
+from backend.aws.policy_evidence import _sg, _acl, _port, _protocol, _range
 from backend.aws.prefix_list_evidence import load_prefix_lists
 from backend.aws.local_delivery_evidence import same_subnet_delivery, subnet_policy
 from backend.aws.route_evidence import lookup_observed_route, select_subnet_ipv4_route
@@ -49,8 +49,8 @@ def inspect_ecs_elb_paths(inventory_raw, ecs_raw, service_raw, elbv2_raw, health
              service_correlation=service,time_gap_seconds=gap,node=None,client=None,frontend=None,targets=[],
              target_selection='NOT_EVALUATED',session_status='UNKNOWN',live_observation=False,
              limitations=['Offline asserted node-to-LB mapping; not authenticated or a runtime selection.',
-                          'Internal IPv4 or explicitly selected internet-facing IPv4 ALB; same VPC backend, one selected node, conditional same-subnet delivery.',
-                          'ALB and non-preserving NLB backend tuples are conditional; NLB preserved client backend not composed.',
+                          'Internal IPv4 or explicitly selected internet-facing IPv4 ALB/NLB; same VPC backend, one selected node, conditional same-subnet delivery.',
+                          'ALB and NLB backend tuples are conditional; preserved IPv4 uses original client address for target CIDR/NACL and separately correlated NLB SG references.',
                           'SG refs require confirmed direct local ENI membership; prefix lists optional version-bound evidence.',
                           'Frontend/backend/health checks are separate; no DNS, TLS, application, actual health or tracked state verification.'])
     def finish(reason,status='UNKNOWN'): return dict(out,status=status,reason=reason)
@@ -58,7 +58,7 @@ def inspect_ecs_elb_paths(inventory_raw, ecs_raw, service_raw, elbv2_raw, health
     base=service['elb_analysis']['configuration']; lb=base['load_balancer']; kind=lb['type']
     if not _primary_only(inv['Vpcs'][0]) or inv['Vpcs'][0].get('State')!='available': return finish('INTERNAL_PRIMARY_VPC_SCOPE_REQUIRED')
     if external_client:
-        if lb['scheme']!='internet-facing' or kind!='application': return finish('EXTERNAL_IPV4_ALB_SCOPE_REQUIRED')
+        if lb['scheme']!='internet-facing' or kind not in ('application','network'): return finish('EXTERNAL_IPV4_ALB_SCOPE_REQUIRED')
         out['limitations'].append('External client is hypothetical; public association, IGW and local rules are configuration only. External routing, DNS, VPC Block Public Access, edge appliances and actual node selection are unverified.')
     elif lb['scheme']!='internal': return finish('INTERNAL_PRIMARY_VPC_SCOPE_REQUIRED')
     matches=[x for x in elb['LoadBalancers'] if _id(x['LoadBalancerArn'])==load_balancer_id]
@@ -101,10 +101,14 @@ def inspect_ecs_elb_paths(inventory_raw, ecs_raw, service_raw, elbv2_raw, health
     out['client']=client
     prefix_lists,prefix_summary=load_prefix_lists(prefix_list_raw,identity,meta['region'],meta['collected_at'],additional_times=times[1:])
     if prefix_summary is not None: out['prefix_list_evidence']=prefix_summary
-    def flow(a,b,sport,dport,scope):
+    def flow(a,b,sport,dport,scope,*,preserved_peer=None):
         result=dict(scope=scope,source_ip=a['private_ip'],destination_ip=b['private_ip'],source_port=sport,destination_port=dport,request=[],response=[],request_status='UNKNOWN',response_status='NOT_EVALUATED',first_request_stop=None,conditional_first_response_stop=None)
+        if preserved_peer is not None:
+            result.update(source_ip=preserved_peer['private_ip'],forwarding_node_ip=a['private_ip'],source_port_mapping='NOT_EVALUATED',return_mapping='CONDITIONAL_MANAGED_NLB_REVERSE_PATH',runtime_mapping_observed=False)
         if a['eni_id']==b['eni_id'] or a['private_ip']==b['private_ip']:
             result.update(first_request_stop='PATH_SCOPE',request=[dict(stage='PATH_SCOPE',status='UNKNOWN',reason='DISTINCT_ENDPOINTS_REQUIRED',evaluation_mode='PREDICTED_PATH')]); return result
+        if preserved_peer is not None and a['subnet_id']==b['subnet_id']:
+            result.update(first_request_stop='PATH_SCOPE',request=[dict(stage='PATH_SCOPE',status='UNKNOWN',reason='NLB_PRESERVED_SAME_SUBNET_BOUNDARY_UNCONFIRMED',evaluation_mode='PREDICTED_PATH')]);return result
         if a['subnet_id']==b['subnet_id'] and any(same_subnet_delivery(inv,x,y,prefix_lists=prefix_lists if prefix_list_raw is not None else None)['status']!='ALLOW_CANDIDATE' for x,y in ((a,b),(b,a))):
             result.update(first_request_stop='PATH_SCOPE',request=[dict(stage='PATH_SCOPE',status='UNKNOWN',reason='SAME_SUBNET_NORMAL_LOCAL_CONFIGURATION_UNCONFIRMED',evaluation_mode='PREDICTED_PATH')]); return result
         def direction(start,end,port,reply,enabled):
@@ -117,7 +121,27 @@ def inspect_ecs_elb_paths(inventory_raw, ecs_raw, service_raw, elbv2_raw, health
                 if not ep['security_group_ids']: return dict(status='NOT_APPLICABLE',reason='EXPLICIT_NLB_WITHOUT_SG')
                 if reply: return dict(status='CONDITIONAL',reason='REQUIRES_ESTABLISHED_TRACKED_REQUEST')
                 return _sg(groups,ep,peer,egress,port,direct_same_vpc=direct,prefix_lists=prefix_lists)
-            rows=[('SOURCE_SG_EGRESS',sg(start,end,True)),('SOURCE_NACL_EGRESS',subnet_policy(_acl,inv,start,end,True,port,local)),('LOCAL_ROUTE',dict(status='ALLOW_CANDIDATE' if direct else 'BLOCKED' if r['status']=='BLOCKED' else 'UNKNOWN',reason=r['reason'] if direct or r['status']!='LOCAL_CANDIDATE' else 'PROPAGATION_UNCONFIRMED',route_evidence=r)),('DESTINATION_NACL_INGRESS',subnet_policy(_acl,inv,end,start,False,port,local)),('DESTINATION_SG_INGRESS',sg(end,start,False))]
+            # NLB node policy and target packet-source policy are distinct. Do not
+            # equate a preserved client tuple with a direct client-to-target VPC route.
+            source_acl_peer=dict(end,private_ip=preserved_peer['private_ip']) if preserved_peer is not None and reply else end
+            dest_acl_peer=dict(start,private_ip=preserved_peer['private_ip']) if preserved_peer is not None and not reply else start
+            target_sg=sg(end,start,False)
+            if preserved_peer is not None and not reply:
+                # _sg tests CIDR/PrefixList against the actual candidate source IP;
+                # only the positively correlated NLB ENI supplies SG membership.
+                ref_peer=dict(start,private_ip=preserved_peer['private_ip'])
+                target_sg=_sg(groups,end,ref_peer,False,port,direct_same_vpc=direct and bool(start['security_group_ids']),prefix_lists=prefix_lists)
+                if target_sg['reason']=='MATCHING_DIRECT_PEER_SG_REFERENCE':
+                    target_sg.update(reason='MATCHING_NLB_PRESERVED_CLIENT_SG_REFERENCE',peer_private_ip=start['private_ip'],packet_source_ip=preserved_peer['private_ip'],reference_scope='CORRELATED_SAME_VPC_NLB_TARGET')
+                elif target_sg['status']=='BLOCKED' and not preserved_peer.get('public_ip'):
+                    # Non-NLB source SG reference behavior is not established by this model.
+                    if any(rule.get('UserIdGroupPairs') and _protocol(rule['IpProtocol']) is not False and (str(rule['IpProtocol'])=='-1' or _range(rule.get('FromPort'),rule.get('ToPort'),port) is not False) for gid in end['security_group_ids'] for rule in groups[gid]['IpPermissions']):
+                        target_sg=dict(target_sg,status='UNKNOWN',reason='NLB_PRESERVED_OTHER_SG_REFERENCE_UNCONFIRMED')
+            route_detail=dict(status='ALLOW_CANDIDATE' if direct else 'BLOCKED' if r['status']=='BLOCKED' else 'UNKNOWN',reason=r['reason'] if direct or r['status']!='LOCAL_CANDIDATE' else 'PROPAGATION_UNCONFIRMED',route_evidence=r)
+            if preserved_peer is not None and reply:
+                # Reverse NLB-managed mapping is not a literal target-to-client route lookup.
+                route_detail.update(status='CONDITIONAL' if direct else 'UNKNOWN',reason='NLB_MANAGED_REVERSE_LOCAL_CONFIGURATION_GUARD' if direct else 'NLB_MANAGED_REVERSE_SCOPE_UNCONFIRMED')
+            rows=[('SOURCE_SG_EGRESS',sg(start,end,True)),('SOURCE_NACL_EGRESS',subnet_policy(_acl,inv,start,source_acl_peer,True,port,local)),('LOCAL_ROUTE',route_detail),('DESTINATION_NACL_INGRESS',subnet_policy(_acl,inv,end,dest_acl_peer,False,port,local)),('DESTINATION_SG_INGRESS',target_sg)]
             active=enabled;status='CONDITIONAL_CANDIDATE' if enabled else 'NOT_EVALUATED';stop=None;checks=[]
             for stage,detail in rows:
                 checks.append(dict(detail,stage=stage,evaluation_mode=('CONDITIONAL_CHECK' if reply else 'PREDICTED_PATH') if active else 'INDEPENDENT_CHECK'))
@@ -161,9 +185,9 @@ def inspect_ecs_elb_paths(inventory_raw, ecs_raw, service_raw, elbv2_raw, health
                 if active and detail['status'] not in ('ALLOW_CANDIDATE','CONDITIONAL','NOT_APPLICABLE'):
                     status='BLOCKED' if detail['status']=='BLOCKED' else 'UNKNOWN';stop=name;active=False
             return checks,status,stop
-        req,rs,stop=stages([('IGW_INGRESS_SCOPE',ingress),('LB_PUBLIC_ADDRESS_MAPPING',mapping),('DESTINATION_NACL_INGRESS',_acl(inv['NetworkAcls'],node,client,False,listener_port)),('DESTINATION_SG_INGRESS',_sg(groups,node,client,False,listener_port,direct_same_vpc=False,prefix_lists=prefix_lists))])
-        rep,ps,pstop=stages([('SOURCE_SG_EGRESS',dict(status='CONDITIONAL',reason='REQUIRES_ESTABLISHED_TRACKED_REQUEST')),('SOURCE_NACL_EGRESS',_acl(inv['NetworkAcls'],node,client,True,client_port)),('IGW_RETURN_ROUTE',route),('IGW_RETURN_MAPPING',mapping)],True,rs=='CONDITIONAL_CANDIDATE')
-        return dict(scope='CONDITIONAL_EXTERNAL_CLIENT_TO_ALB_NODE',source_ip=client_ip,destination_ip=public if mapping_ok else None,destination_private_ip=node['private_ip'],source_port=client_port,destination_port=listener_port,request=req,response=rep,request_status=rs,response_status=ps,first_request_stop=stop,conditional_first_response_stop=pstop,external_runtime_status='UNKNOWN')
+        req,rs,stop=stages([('IGW_INGRESS_SCOPE',ingress),('LB_PUBLIC_ADDRESS_MAPPING',mapping),('DESTINATION_NACL_INGRESS',_acl(inv['NetworkAcls'],node,client,False,listener_port)),('DESTINATION_SG_INGRESS',_sg(groups,node,client,False,listener_port,direct_same_vpc=False,prefix_lists=prefix_lists) if node['security_group_ids'] else dict(status='NOT_APPLICABLE',reason='EXPLICIT_NLB_WITHOUT_SG'))])
+        rep,ps,pstop=stages([('SOURCE_SG_EGRESS',dict(status='CONDITIONAL',reason='REQUIRES_ESTABLISHED_TRACKED_REQUEST') if node['security_group_ids'] else dict(status='NOT_APPLICABLE',reason='EXPLICIT_NLB_WITHOUT_SG')),('SOURCE_NACL_EGRESS',_acl(inv['NetworkAcls'],node,client,True,client_port)),('IGW_RETURN_ROUTE',route),('IGW_RETURN_MAPPING',mapping)],True,rs=='CONDITIONAL_CANDIDATE')
+        return dict(scope='CONDITIONAL_EXTERNAL_CLIENT_TO_ALB_NODE' if kind=='application' else 'CONDITIONAL_EXTERNAL_CLIENT_TO_NLB_NODE',source_ip=client_ip,destination_ip=public if mapping_ok else None,destination_private_ip=node['private_ip'],source_port=client_port,destination_port=listener_port,request=req,response=rep,request_status=rs,response_status=ps,first_request_stop=stop,conditional_first_response_stop=pstop,external_runtime_status='UNKNOWN')
     out['frontend']=external_frontend() if external_client else flow(client,node,client_port,listener_port,'CONDITIONAL_CLIENT_TO_LB_NODE')
     fwd=service['elb_analysis']['forwarding']; preserve=kind=='network' and fwd['address_processing']['preserve_client_ip']
     cross=doc['alb_cross_zone_enabled'] if kind=='application' else fwd['cross_zone']['enabled']
@@ -173,14 +197,15 @@ def inspect_ecs_elb_paths(inventory_raw, ecs_raw, service_raw, elbv2_raw, health
         if reg['status']!='REGISTRATION_MATCH_CANDIDATE' or not ep or not endpoint_valid(ep) or ep['subnet_id'] not in zones and ep['availability_zone'] not in zones.values():
             row.update(backend_reason='TARGET_SCOPE_UNCONFIRMED',health_check_reason='TARGET_SCOPE_UNCONFIRMED');continue
         same_zone=node['availability_zone']==ep['availability_zone']
-        if preserve:
-            row['backend_reason']='NLB_PRESERVED_CLIENT_PATH_NOT_COMPOSED';row['backend_source_ip_candidate']=client_ip
-        elif kind=='network' and fwd['proxy_protocol_v2']:
+        if preserve: row['backend_source_ip_candidate']=client_ip
+        if kind=='network' and fwd['proxy_protocol_v2']:
             row['backend_reason']='NLB_PROXY_PROTOCOL_SCOPE_UNSUPPORTED'
         elif not same_zone and cross is not True:
             row['backend_reason']='CROSS_ZONE_ELIGIBILITY_UNCONFIRMED'
+        elif preserve and (client.get('eni_id')==ep['eni_id'] or client_ip==ep['private_ip'] or (client.get('instance_id') and any(e.get('NetworkInterfaceId')==ep['eni_id'] and e.get('Attachment',{}).get('InstanceId')==client['instance_id'] for e in inv['NetworkInterfaces']))):
+            row['backend_reason']='NLB_PRESERVED_HAIRPIN_SCOPE_UNSUPPORTED'
         else:
-            row['backend']=flow(node,ep,backend_source_port,port,'INDEPENDENT_CONDITIONAL_LB_TO_TASK');row['backend_status']=row['backend']['request_status'];row['backend_reason']=row['backend']['first_request_stop']
+            row['backend']=flow(node,ep,backend_source_port,port,'INDEPENDENT_CONDITIONAL_NLB_PRESERVED_CLIENT_TO_TASK' if preserve else 'INDEPENDENT_CONDITIONAL_LB_TO_TASK',preserved_peer=client if preserve else None);row['backend_status']=row['backend']['request_status'];row['backend_reason']=row['backend']['first_request_stop']
             if out['frontend']['request_status']=='CONDITIONAL_CANDIDATE' and out['frontend']['response_status']=='CONDITIONAL_CANDIDATE' and row['backend_status']=='CONDITIONAL_CANDIDATE' and row['backend']['response_status']=='CONDITIONAL_CANDIDATE': row['composition_status']='EXTERNAL_TWO_LEGS_CONDITIONAL_CANDIDATE' if external_client else 'TWO_LEGS_CONDITIONAL_CANDIDATE'
         hp=port if hc['port']=='traffic-port' else hc['port']; allowed=('HTTP','HTTPS') if kind=='application' else ('TCP','HTTP','HTTPS')
         if hc['enabled'] is not True or hc['protocol'] not in allowed or not _port(hp) or (hc['protocol'] in ('HTTP','HTTPS') and (not isinstance(hc['path'],str) or not hc['path'].startswith('/'))) or (hc['protocol']=='TCP' and hc['path'] is not None):

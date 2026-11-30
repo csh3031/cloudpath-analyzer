@@ -1,16 +1,11 @@
-import re
-
-
-REFERENCE_PATTERN = re.compile(
-    r"\$\{([a-zA-Z_][\w-]*\.[a-zA-Z_][\w-]*)\.[^}]+\}"
-)
+from backend.iac.resource_address import DEPENDENCY, parse_reference
 
 
 def extract_references(value):
     references = set()
 
     if isinstance(value, str):
-        references.update(REFERENCE_PATTERN.findall(value))
+        references.update(DEPENDENCY.findall(value))
 
     elif isinstance(value, list):
         for item in value:
@@ -24,11 +19,7 @@ def extract_references(value):
 
 
 def get_reference(value):
-    if not isinstance(value, str):
-        return None
-
-    match = REFERENCE_PATTERN.fullmatch(value)
-    return match.group(1) if match else None
+    return parse_reference(value, wrapped_only=True)
 
 
 def analyze_topology(resources):

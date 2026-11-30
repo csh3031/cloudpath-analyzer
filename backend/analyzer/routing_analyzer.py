@@ -1,18 +1,12 @@
 import ipaddress
-import re
+from backend.iac.resource_address import parse_reference
 
-REFERENCE_PATTERN = re.compile(
-    r"^\$\{([a-zA-Z_][\w-]*\.[a-zA-Z_][\w-]*)\.[^}]+\}$"
-)
 IMPLICIT_MAIN_PREFIX = "implicit_main:"
 
 
-def get_reference(value):
-    """'${aws_vpc.main.id}' 등의 참조에서 리소스 주소를 추출한다."""
-    if not isinstance(value, str):
-        return None
-    match = REFERENCE_PATTERN.fullmatch(value)
-    return match.group(1) if match else None
+def get_reference(value, attr=None):
+    """Exact Terraform resource reference; never fall back to a declaration."""
+    return parse_reference(value, attribute=attr, wrapped_only=True)
 
 
 def _unknown(subnet_id, destination_ip, reason, route_table=None, evidence=None):
@@ -37,7 +31,7 @@ def _resolve_route_table(resources, subnet_id):
     if subnet is None:
         return None, "Subnet 리소스를 찾지 못했습니다."
 
-    vpc_id = get_reference(subnet.attributes.get("vpc_id"))
+    vpc_id = get_reference(subnet.attributes.get("vpc_id"), "id")
     if vpc_id is None:
         return None, "Subnet의 VPC 참조를 해석할 수 없습니다."
 
@@ -47,12 +41,12 @@ def _resolve_route_table(resources, subnet_id):
     explicit = [
         r for r in resources
         if r.resource_type == "route_table_association"
-        and get_reference(r.attributes.get("subnet_id")) == subnet_id
+        and get_reference(r.attributes.get("subnet_id"), "id") == subnet_id
     ]
     if len(explicit) > 1:
         return None, "Subnet에 대한 명시적 Route Table Association이 중복되었습니다."
     if explicit:
-        table_id = get_reference(explicit[0].attributes.get("route_table_id"))
+        table_id = get_reference(explicit[0].attributes.get("route_table_id"), "id")
         if table_id is None:
             return None, "명시적 Route Table 참조를 해석할 수 없습니다."
         return table_id, None
@@ -60,17 +54,17 @@ def _resolve_route_table(resources, subnet_id):
     main = [
         r for r in resources
         if r.resource_type == "main_route_table_association"
-        and get_reference(r.attributes.get("vpc_id")) == vpc_id
+        and get_reference(r.attributes.get("vpc_id"), "id") == vpc_id
     ]
     defaults = [
         r for r in resources
         if r.resource_type == "default_route_table"
-        and get_reference(r.attributes.get("default_route_table_id")) == vpc_id
+        and get_reference(r.attributes.get("default_route_table_id"), "default_route_table_id") == vpc_id
     ]
     if len(main) + len(defaults) > 1:
         return None, "VPC의 Main Route Table 설정이 중복되거나 충돌합니다."
     if main:
-        table_id = get_reference(main[0].attributes.get("route_table_id"))
+        table_id = get_reference(main[0].attributes.get("route_table_id"), "id")
         if table_id is None:
             return None, "Main Route Table 참조를 해석할 수 없습니다."
         return table_id, None
@@ -108,7 +102,7 @@ def _validate_next_hop(route, resources):
     if key == "gateway_id" and value == "local":
         return "local", None
 
-    target_id = get_reference(value)
+    target_id = get_reference(value, "id")
     if target_id is None:
         return None, "Route Target 참조를 해석할 수 없습니다."
 
@@ -139,7 +133,7 @@ def analyze_route(resources, subnet_id, destination_ip):
         return _unknown(subnet_id, destination_ip, error)
 
     subnet = next(r for r in resources if r.id == subnet_id and r.resource_type == "subnet")
-    subnet_vpc = get_reference(subnet.attributes.get("vpc_id"))
+    subnet_vpc = get_reference(subnet.attributes.get("vpc_id"), "id")
 
     implicit_main = table_id.startswith(IMPLICIT_MAIN_PREFIX)
     if implicit_main:
@@ -153,7 +147,7 @@ def analyze_route(resources, subnet_id, destination_ip):
             return _unknown(subnet_id, destination_ip, "참조 대상이 Route Table이 아닙니다.", table_id)
 
         vpc_attribute = "default_route_table_id" if table.resource_type == "default_route_table" else "vpc_id"
-        table_vpc = get_reference(table.attributes.get(vpc_attribute))
+        table_vpc = get_reference(table.attributes.get(vpc_attribute), vpc_attribute if vpc_attribute != "vpc_id" else "id")
         inline = table.attributes.get("route", []) or []
         if not isinstance(inline, list) or not all(isinstance(r, dict) for r in inline):
             return _unknown(subnet_id, destination_ip, "Route Table의 route 블록을 해석할 수 없습니다.", table_id)
@@ -165,7 +159,7 @@ def analyze_route(resources, subnet_id, destination_ip):
     for resource in resources:
         if resource.resource_type != "route":
             continue
-        if get_reference(resource.attributes.get("route_table_id")) != table_id:
+        if get_reference(resource.attributes.get("route_table_id"), "id") != table_id:
             continue
         routes.append({
             "cidr_block": resource.attributes.get("destination_cidr_block"),
@@ -175,6 +169,7 @@ def analyze_route(resources, subnet_id, destination_ip):
             "vpc_peering_connection_id": resource.attributes.get("vpc_peering_connection_id"),
             "network_interface_id": resource.attributes.get("network_interface_id"),
             "destination_prefix_list_id": resource.attributes.get("destination_prefix_list_id"),
+            "state": resource.attributes.get("state"),
             "_source": resource.id,
         })
 
@@ -233,6 +228,8 @@ def analyze_route(resources, subnet_id, destination_ip):
 
     network, selected, source = best_matches[0]
     evidence.append({"check": "longest_prefix_match", "cidr": str(network), "source": source})
+    if selected.get("state") not in (None, "active"):
+        return _unknown(subnet_id, destination_ip, "Route 상태가 active로 확인되지 않았습니다. HCL만으로 실제 blackhole을 확정할 수 없습니다.", table_id, evidence)
     next_hop, error = _validate_next_hop(selected, resources)
     if error:
         return _unknown(subnet_id, destination_ip, f"{source}: {error}", table_id, evidence)

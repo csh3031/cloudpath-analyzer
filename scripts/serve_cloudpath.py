@@ -226,8 +226,8 @@ class AnalysisApp:
         return result
 
 
-def load_web_app(files):
-    resources, identity, snapshot = load_snapshot(files)
+def load_web_app(files, **project_options):
+    resources, identity, snapshot = load_snapshot(files, **project_options)
     raw = validate_files(files, allow_plan=True)[0][1] if snapshot.get('input_type') == 'AWS_INVENTORY_JSON' else None
     return AnalysisApp(resources, identity, snapshot, aws_raw=raw)
 
@@ -290,10 +290,10 @@ def create_server(app, port=8001):
                     raise ValueError('JSON body required within size limit')
                 body = json.loads(self.rfile.read(length))
                 if path == '/api/upload':
-                    if not isinstance(body, dict) or set(body) != {'input_identity','files'} or body['input_identity'] != app.identity:
+                    if not isinstance(body, dict) or not {'input_identity','files'} <= set(body) <= {'input_identity','files','root','tfvars'} or body['input_identity'] != app.identity:
                         raise ValueError('Stale input; reload the page')
                     # Commit only after successful parsing, indexing and rendering.
-                    candidate = load_web_app(body['files'])
+                    candidate = load_web_app(body['files'], **{k: body[k] for k in ('root', 'tfvars') if k in body})
                     app = candidate
                     result = app.context()
                 elif path == '/api/aws-analyze':
@@ -346,14 +346,16 @@ def create_server(app, port=8001):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--terraform', action='append', help='Root .tf files (repeat) or a single Plan or AWS inventory .json')
+    parser.add_argument('--terraform', action='append', help='Root .tf files (repeat), optional explicit .tfvars, one project .zip, or one Plan/AWS inventory .json')
+    parser.add_argument('--project-root', help='Explicit ZIP root directory (relative)')
+    parser.add_argument('--project-tfvars', help='Explicit ZIP .tfvars path (relative)')
     parser.add_argument('--port', type=int, default=8001)
     args = parser.parse_args()
     paths = [Path(p).resolve() for p in (args.terraform or [ROOT/'samples/terraform/session_demo.tf'])]
-    if len(paths)>MAX_FILES or any(p.suffix not in ('.tf','.json') or not p.is_file() for p in paths) or sum(p.stat().st_size for p in paths)>MAX_BYTES:
-        parser.error('Select 1..50 .tf files or one Plan or AWS inventory .json, total <=5 MiB')
+    if len(paths)>MAX_FILES or any(p.suffix not in ('.tf','.tfvars','.json','.zip') or not p.is_file() for p in paths) or sum(p.stat().st_size for p in paths)>MAX_BYTES:
+        parser.error('Select root .tf files and optional explicit .tfvars, or one Plan/AWS inventory .json, total <=5 MiB')
     try:
-        app = load_web_app([{'name':p.name,'content_base64':base64.b64encode(p.read_bytes()).decode('ascii')} for p in paths])
+        app = load_web_app([{'name':p.name,'content_base64':base64.b64encode(p.read_bytes()).decode('ascii')} for p in paths], **{k:v for k,v in {'root':args.project_root,'tfvars':args.project_tfvars}.items() if v is not None})
     except ValueError as exc:
         parser.error(str(exc))
     with create_server(app,args.port) as server:

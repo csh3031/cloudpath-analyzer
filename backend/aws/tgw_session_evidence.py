@@ -1,21 +1,104 @@
 """Bounded offline TGW TCP policy checks; no packet or runtime observation."""
+import hashlib
+import re
 from ipaddress import IPv4Address, IPv4Network
 
-from backend.aws.peering_evidence import _load
+from backend.aws.peering_evidence import _load, _timestamp
 from backend.aws.policy_evidence import _acl, _sg, _port
 from backend.aws.prefix_list_evidence import load_link_prefix_lists
 from backend.iac.plan_adapter import _read
 from backend.aws.tgw_evidence import trace_transit_gateway
 
 
+def _tgw_references(raw, route, a, b, ai, bi, doc, prefix_raws):
+    """Optional normalized claims, bound to exact input bytes; never AWS authentication.
+
+    AZ names alone are insufficient across accounts. A separately collected AZ-ID
+    and zone-type assertion is required for each selected workload/attachment subnet.
+    """
+    if raw is None: return {}, None
+    if not isinstance(raw,bytes) or len(raw)>5*1024*1024:
+        raise ValueError('Invalid TGW SG reference evidence size/type')
+    ev=_read(raw)
+    keys={'format','source_input_identity','destination_input_identity','tgw_input_identity','region','collected_at','subnet_zones','records'}
+    if not isinstance(ev,dict) or set(ev)!=keys or ev['format']!='cloudpath-tgw-sg-references-v1':
+        raise ValueError('Invalid TGW SG reference envelope')
+    stamps=[_timestamp(x) for x in (ev['collected_at'],a['collected_at'],b['collected_at'],doc['collected_at'])]
+    stamps.extend(_timestamp(_read(x)['collected_at']) for x in prefix_raws if x is not None)
+    gap=(max(stamps)-min(stamps)).total_seconds()
+    summary=dict(input_identity='sha256-tgw-sg-references-v1:'+hashlib.sha256(raw).hexdigest(),time_gap_seconds=gap,status='UNRESOLVED',reason=None,matched_records=0,live_observation=False)
+    def unresolved(reason): return {},dict(summary,reason=reason)
+    account=lambda x:isinstance(x,str) and re.fullmatch(r'[0-9]{12}',x) is not None
+    ident=lambda x,p:isinstance(x,str) and re.fullmatch(p+r'-[0-9a-f]{8,17}',x) is not None
+    zones=ev['subnet_zones'];records=ev['records']
+    if not isinstance(zones,list) or len(zones)>600 or not isinstance(records,list) or len(records)>3000:
+        raise ValueError('Invalid TGW SG reference list')
+    zmap={}
+    for z in zones:
+        if (not isinstance(z,dict) or set(z)!={'side','subnet_id','zone_name','zone_id','zone_type'} or z['side'] not in ('source','destination') or not ident(z['subnet_id'],'subnet') or
+            not all(isinstance(z[k],str) and 0<len(z[k])<=100 for k in ('zone_name','zone_id','zone_type'))):
+            raise ValueError('Invalid TGW zone record')
+        k=(z['side'],z['subnet_id'])
+        if k in zmap: raise ValueError('Duplicate TGW zone record')
+        zmap[k]=z
+    expected={'side','group_id','group_owner_id','direction','rule_index','pair_index','referenced_group_id','referenced_group_owner_id','referenced_vpc_id','transit_gateway_id'}
+    seen=set()
+    for rec in records:
+        if (not isinstance(rec,dict) or set(rec)!=expected or rec['side'] not in ('source','destination') or rec['direction'] not in ('ingress','egress') or
+            not all(type(rec[k]) is int and 0<=rec[k]<=3000 for k in ('rule_index','pair_index')) or not all(account(rec[k]) for k in ('group_owner_id','referenced_group_owner_id')) or
+            not all(ident(rec[k],p) for k,p in (('group_id','sg'),('referenced_group_id','sg'),('referenced_vpc_id','vpc'),('transit_gateway_id','tgw')))):
+            raise ValueError('Invalid TGW SG reference record')
+        k=tuple(rec[k] for k in ('side','group_id','direction','rule_index','pair_index'))
+        if k in seen: raise ValueError('Duplicate TGW SG reference record')
+        seen.add(k)
+    if any(ev[k]!=route[k] for k in ('source_input_identity','destination_input_identity','tgw_input_identity')) or ev['region']!=a['region'] or a['region']!=b['region']:
+        return unresolved('TGW_SG_REFERENCE_IDENTITY_MISMATCH')
+    if gap>300: return unresolved('TGW_SG_REFERENCE_TIME_GAP')
+    req,resp=route['request'],route['response']
+    if not req or not resp or req['status']!='TGW_ROUTE_CANDIDATE': return unresolved('TGW_DIRECT_REQUEST_ROUTE_UNCONFIRMED')
+    gateway=next((g for g in doc['TransitGateways'] if g['TransitGatewayId']==route['transit_gateway_id']),None)
+    attachments={r['TransitGatewayAttachmentId']:r for r in doc['TransitGatewayVpcAttachments']}
+    aa,ba=(attachments.get(req[k]) for k in ('source_attachment_id','destination_attachment_id'))
+    if not all(isinstance(x,dict) and isinstance(x.get('Options'),dict) and x['Options'].get('SecurityGroupReferencingSupport')=='enable' for x in (gateway,aa,ba)):
+        return unresolved('TGW_SG_REFERENCING_NOT_CONFIRMED_ENABLED')
+    if not all(account(x.get('VpcOwnerId')) for x in (aa,ba)):
+        return unresolved('TGW_VPC_OWNER_UNCONFIRMED')
+    # Require a standard, supported AZ for both ends, and positive correlation
+    # of local workload and attachment zone IDs. No assumptions from AZ names.
+    for side,inv,ep,sub in (('source',ai,route['source_endpoint'],resp['destination_attachment_subnet_id']),('destination',bi,route['destination_endpoint'],req['destination_attachment_subnet_id'])):
+        subnets={s['SubnetId']:s for s in inv['Subnets']};ids=[]
+        for sid in (ep['subnet_id'],sub):
+            z=zmap.get((side,sid))
+            if (not z or sid not in subnets or z['zone_name']!=subnets[sid].get('AvailabilityZone') or z['zone_type']!='availability-zone' or
+                re.fullmatch(r'[a-z0-9]+-az[0-9]+',z['zone_id']) is None or z['zone_id']=='use1-az3'):
+                return unresolved('TGW_SG_ZONE_UNCONFIRMED_OR_UNSUPPORTED')
+            ids.append(z['zone_id'])
+        if ids[0]!=ids[1]: return unresolved('TGW_SG_ZONE_ID_MISMATCH')
+    av={g['GroupId']:g for g in ai['SecurityGroups']};bv={g['GroupId']:g for g in bi['SecurityGroups']}
+    if set(av)&set(bv): return unresolved('TGW_SG_GROUP_ID_AMBIGUOUS')
+    out={}
+    for rec in records:
+        if rec['direction']!='ingress': continue  # AWS TGW never supports cross-VPC outbound SG references.
+        left,right,local,remote,la,ra=(av,bv,a,b,aa,ba) if rec['side']=='source' else (bv,av,b,a,ba,aa)
+        g=left.get(rec['group_id']);ref=right.get(rec['referenced_group_id'])
+        if not g or not ref or g.get('VpcId')!=local['vpc_id'] or ref.get('VpcId')!=remote['vpc_id']: continue
+        i,j=rec['rule_index'],rec['pair_index'];rules=g['IpPermissions']
+        if i>=len(rules) or j>=len(rules[i].get('UserIdGroupPairs',[])): continue
+        if rules[i]['UserIdGroupPairs'][j]!={'GroupId':rec['referenced_group_id']}: continue
+        if rec['group_owner_id']!=la['VpcOwnerId'] or rec['referenced_group_owner_id']!=ra['VpcOwnerId'] or rec['referenced_vpc_id']!=remote['vpc_id'] or rec['transit_gateway_id']!=route['transit_gateway_id']: continue
+        out[tuple(rec[k] for k in ('side','group_id','direction','rule_index','pair_index'))]=rec['referenced_group_id']
+    return out,dict(summary,status='NORMALIZED_EVIDENCE_CANDIDATE' if out else 'UNRESOLVED',reason=None if out else 'NO_CORRELATED_TGW_SG_REFERENCE',matched_records=len(out))
+
+
 def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destination_ip,
-                        source_port, destination_port, *, source_prefix_list_raw=None, destination_prefix_list_raw=None):
+                        source_port, destination_port, *, source_prefix_list_raw=None, destination_prefix_list_raw=None, sg_reference_raw=None):
     if not _port(source_port) or not _port(destination_port):
         raise ValueError('Expected explicit TCP ports in 1..65535')
     route = trace_transit_gateway(source_raw, destination_raw, tgw_raw, source_ip, destination_ip, source_prefix_list_raw=source_prefix_list_raw, destination_prefix_list_raw=destination_prefix_list_raw)
     aid, a, ai = _load(source_raw)
     bid, b, bi = _load(destination_raw)
     (al, bl), _ = load_link_prefix_lists(source_prefix_list_raw, destination_prefix_list_raw, aid, bid, a, b, _read(tgw_raw)['collected_at'])
+    reference_map,reference_summary=_tgw_references(sg_reference_raw,route,a,b,ai,bi,_read(tgw_raw),(source_prefix_list_raw,destination_prefix_list_raw))
     ae, be = route['source_endpoint'], route['destination_endpoint']
     request, response = [], []
     result = dict(analysis_type='STATIC_AWS_SINGLE_TGW_TCP_CONSTRAINTS',
@@ -31,6 +114,10 @@ def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destina
     if source_prefix_list_raw is not None or destination_prefix_list_raw is not None:
         result['limitations'][3] = 'SG references remain unresolved; inventory-bound IPv4 prefix lists supported for SG and VPC routes only; runtime tracking unverified.'
 
+    if reference_summary is not None:
+        result['sg_reference_evidence']=reference_summary
+        result['limitations'][3]='Direct single-TGW inbound SG reference candidates require separately bound metadata, enabled gateway/attachments and supported AZs. Outbound references unresolved; runtime tracking unverified.'
+
     def reserved(inv, ep):
         net=IPv4Network(next(s['CidrBlock'] for s in inv['Subnets'] if s['SubnetId']==ep['subnet_id']))
         ip=IPv4Address(ep['private_ip'])
@@ -45,7 +132,6 @@ def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destina
     def direction(rows,src,dst,si,di,r,rev,port,enabled):
         # Destination attachment subnet is recorded before each direction's route checks.
         sa,da=rev['destination_attachment_subnet_id'],r['destination_attachment_subnet_id']
-        sg=lambda inv,ep,peer,egress: _sg({g['GroupId']:g for g in inv['SecurityGroups']},ep,peer,egress,port,prefix_lists=al if inv is ai else bl)
         acl=lambda inv,sub,peer,egress: _acl(inv['NetworkAcls'],dict(subnet_id=sub),peer,egress,port)
         tracked=dict(status='CONDITIONAL',reason='REQUIRES_ESTABLISHED_TRACKED_REQUEST')
         skip=dict(status='NOT_APPLICABLE',reason='TGW_SAME_SUBNET_DESTINATION_NACL_NOT_EVALUATED')
@@ -73,6 +159,14 @@ def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destina
             if table.get('PropagatingVgws'):
                 row.update(status='UNKNOWN',reason='ROUTE_PROPAGATION_NOT_IN_SCOPE')
         reply=rows is response
+        def sg(inv,ep,peer,egress):
+            def match(gid,i,j,pair):
+                if reply or egress or r['status']!='TGW_ROUTE_CANDIDATE' or any(x['status']!='ALLOW_CANDIDATE' for x in (sr,dr)): return None
+                key=('source' if inv is ai else 'destination',gid,'ingress',i,j)
+                ref=reference_map.get(key)
+                if ref is None or pair!={'GroupId':ref} or ref not in peer['security_group_ids'] or not ep.get('eni_id') or not peer.get('eni_id') or ep['eni_id']==peer['eni_id']: return None
+                return dict(referenced_group_id=ref,peer_eni_id=peer['eni_id'],peer_private_ip=peer['private_ip'],reference_scope='DIRECT_SINGLE_TGW_PRIVATE_ENI',transit_gateway_id=route['transit_gateway_id'],reference_evidence_identity=reference_summary['input_identity'],reference_pair_index=j)
+            return _sg({g['GroupId']:g for g in inv['SecurityGroups']},ep,peer,egress,port,prefix_lists=al if inv is ai else bl,peer_reference=match if reference_map else None)
         steps=[('SOURCE_SG_EGRESS',tracked if reply else sg(si,src,dst,True),src,None),
                ('SOURCE_WORKLOAD_NACL_EGRESS',acl(si,src['subnet_id'],dst,True),src,None),
                ('SOURCE_VPC_ROUTE',sr,src,None),

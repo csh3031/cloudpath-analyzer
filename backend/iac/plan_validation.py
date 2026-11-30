@@ -4,6 +4,7 @@ Expression references are hints, never substitutes for planned IDs. This
 validator deliberately accepts only a small known-value, single-VPC subset.
 """
 from ipaddress import ip_address, ip_network
+from backend.iac.resource_address import resource_kind
 from backend.analyzer.network_acl_analyzer import ref, association, collect_rules
 from backend.analyzer.forwarding_analyzer import _endpoint
 
@@ -19,17 +20,18 @@ def reference_hints(doc, parsed, ref_fields):
     if not isinstance(configs,list): return []
     known = {r['address'] for r, *_ in parsed}
     hints = []
-    for c in configs:
-        if not isinstance(c,dict) or c.get('address') not in known: continue
+    for c in configs[:300]:
+        if not isinstance(c,dict) or not isinstance(c.get('address'),str) or c.get('address') not in known: continue
         address = c['address']
         if '[' in address or address.startswith('module.'): continue
         expr = c.get('expressions')
         if not isinstance(expr,dict): continue
-        for field,e in expr.items():
-            if field not in ref_fields or not isinstance(e,dict): continue
+        for field in sorted(ref_fields):
+            e=expr.get(field)
+            if not isinstance(e,dict): continue
             refs = e.get('references',[])
             if not isinstance(refs,list): continue
-            targets = sorted({x[:-3] for x in refs if isinstance(x,str) and x.endswith('.id') and x[:-3] in known})
+            targets = sorted({x[:-3] for x in refs[:300] if isinstance(x,str) and len(x)<=1000 and x.endswith('.id') and x[:-3] in known})
             for target in targets:
                 item = {'source':address,'field':field,'target':target,'kind':'EXPRESSION_REFERENCE_HINT'}
                 if item not in hints: hints.append(item)
@@ -42,7 +44,7 @@ def validate_direct_plan(doc, parsed, resources):
     reasons=set()
     def bad(s): reasons.add(s)
     idx={r.id:r for r in resources}
-    kinds={r.id:r.id.split('.')[0] for r in resources}
+    kinds={r.id:resource_kind(r.id) for r in resources}
     def lookup(v,kind):
         r=idx.get(ref(v)); return r if r and kinds[r.id]==kind else None
     def network(v):
@@ -71,7 +73,7 @@ def validate_direct_plan(doc, parsed, resources):
     regions=set()
     for row,rid,values,unknown,cs,sensitive in parsed:
         c=cfg.get(row['address'],{})
-        if row['address']!=rid or not c or c.get('provider_config_key')!=provider_key or c.get('count_expression') or c.get('for_each_expression'):
+        if row['address']!=rid or '[' in rid or rid.startswith('module.') or not c or c.get('provider_config_key')!=provider_key or c.get('count_expression') or c.get('for_each_expression'):
             bad('Root unindexed resources with a common provider required')
         from backend.iac.plan_adapter import _has_mask, _mask_at
         guarded = ('region','ipv6_cidr_block','ipv6_cidr_blocks','assign_generated_ipv6_cidr_block',

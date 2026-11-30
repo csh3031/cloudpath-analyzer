@@ -70,7 +70,7 @@ def _local_reference(groups, endpoint, peer, pair, direct_same_vpc):
     return ref in b
 
 
-def _sg(groups, endpoint, peer, egress, port, *, direct_same_vpc=False, prefix_lists=None):
+def _sg(groups, endpoint, peer, egress, port, *, direct_same_vpc=False, prefix_lists=None, peer_reference=None):
     ids = endpoint['security_group_ids']
     uncertain = False
     unresolved_prefixes = []
@@ -85,12 +85,20 @@ def _sg(groups, endpoint, peer, egress, port, *, direct_same_vpc=False, prefix_l
             cidrs = [_cidr(r['CidrIp'], IPv4Address(peer['private_ip'])) for r in rule.get('IpRanges', [])]
             refs = [(pair, _local_reference(groups, endpoint, peer, pair, direct_same_vpc))
                     for pair in rule.get('UserIdGroupPairs', [])]
+            # An optional, caller-bound resolver must establish its own route and
+            # exact group/rule/pair evidence. Never infer cross-VPC scope here.
+            cross = [peer_reference(gid,i,j,pair) if peer_reference is not None else None
+                     for j,(pair,_) in enumerate(refs)]
             prefixes = [match_prefix_list(pair, prefix_lists or {}, peer['private_ip'])
                         for pair in rule.get('PrefixListIds', [])]
             unresolved_prefixes.extend(detail for match,detail in prefixes if match is None)
             unresolved = any(match is None for match,_ in prefixes) or None in cidrs or any(match is None for _,match in refs)
             if protocol is True and ports is True and True in cidrs:
                 return _result('ALLOW_CANDIDATE', 'MATCHING_IPV4_SG_RULE', group_id=gid, rule_index=i, rule=rule)
+            for detail in cross:
+                if isinstance(detail,dict) and protocol is True and ports is True:
+                    reason = ('MATCHING_DIRECT_TGW_SG_REFERENCE' if detail.get('reference_scope')=='DIRECT_SINGLE_TGW_PRIVATE_ENI' else 'MATCHING_DIRECT_PEERING_SG_REFERENCE')
+                    return _result('ALLOW_CANDIDATE',reason,group_id=gid,rule_index=i,rule=rule,**detail)
             for pair, match in refs:
                 if match is True and protocol is True and ports is True:
                     return _result('ALLOW_CANDIDATE', 'MATCHING_DIRECT_PEER_SG_REFERENCE', group_id=gid,

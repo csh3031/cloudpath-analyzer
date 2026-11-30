@@ -7,6 +7,10 @@ import hashlib
 import json
 import re
 from backend.models.infrastructure import InfrastructureResource
+from backend.iac.resource_address import resource_kind, INDEX
+from backend.iac.plan_detail import masked_paths, address_constraints
+from backend.iac.plan_relationships import relationship_evidence
+from backend.iac.iam_projection import FIELDS as IAM_FIELDS
 
 # Keep only network fields consumed by current analyzers. Never retain raw plan,
 # outputs, variables, user_data, tags, credentials or provider configuration.
@@ -93,19 +97,31 @@ def load_plan(raw, name='plan.json', max_resources=300):
         for k in ('after_unknown','after_sensitive'):
             if k in c and not _mask_valid(c[k]): raise ValueError('Invalid plan mask')
         changes[address]=c
-    rows=[]
-    def walk(module, depth=0):
+    rows=[]; seen_modules=set()
+    def walk(module, depth=0, parent=""):
+        module=_object(module)
+        scope=module.get("address", "")
+        if depth:
+            if not isinstance(scope,str) or not scope or scope in seen_modules or not scope.startswith(parent+"module."):
+                raise ValueError("Invalid or duplicate planned module address")
+            seen_modules.add(scope)
+        elif scope:
+            raise ValueError("Unexpected root module address")
+        prefix=scope+"." if scope else ""
         if depth>40: raise ValueError('Plan module nesting exceeds limit')
         for row in _array(_object(module).get('resources',[])):
             row=_object(row)
             if row.get('mode')!='managed': continue
-            rows.append(row)
+            address=row.get("address"); kind=row.get("type"); name=row.get("name")
+            if not all(isinstance(v,str) for v in (address,kind,name)) or not address.startswith(prefix+kind+"."+name):
+                raise ValueError("Plan resource address does not match declaration scope")
+            rows.append((row,prefix))
             if len(rows)>max_resources: raise ValueError('Resource limit: 300 instances')
-        for child in _array(module.get('child_modules',[])): walk(child,depth+1)
+        for child in _array(module.get('child_modules',[])): walk(child,depth+1,prefix)
     walk(_object(doc['planned_values']).get('root_module',{}))
     if not rows: raise ValueError('No planned managed resources found')
     ids={}; aws_ids={}; duplicates=set(); parsed=[]
-    for row in rows:
+    for row,prefix in rows:
         address,kind,rname=row.get('address'),row.get('type'),row.get('name')
         if not all(isinstance(x,str) and 0<len(x)<=1000 for x in (address,kind,rname)) or not re.fullmatch(r'[A-Za-z_][\w-]*',kind) or not re.fullmatch(r'[A-Za-z_][\w-]*',rname): raise ValueError('Invalid plan resource address')
         if address in ids: raise ValueError('Duplicate planned resource address')
@@ -116,8 +132,15 @@ def load_plan(raw, name='plan.json', max_resources=300):
         elif c.get('actions') not in (['no-op'],['create'],['update'],['delete','create'],['create','delete']):
             reasons.add('Unsupported change action')
             if c.get('actions')==['delete']: continue
-        # Simple IDs preserve compatibility; complex addresses receive deterministic IDs.
-        rid=address if address==f'{kind}.{rname}' else f'{kind}.cpplan_{hashlib.sha256(address.encode()).hexdigest()[:24]}'
+        # Shared HCL address grammar; unsupported address shapes retain the previous
+        # opaque topology identity and cannot enter session analysis.
+        suffix=address[len(prefix):]
+        simple=bool(re.fullmatch(re.escape(f'{kind}.{rname}')+INDEX,suffix,re.ASCII))
+        common=simple and resource_kind(address)==kind
+        if not simple and not suffix.startswith(f'{kind}.{rname}['):
+            raise ValueError('Plan resource address does not match declared type/name')
+        if not common: reasons.add('Plan address outside shared HCL address grammar')
+        rid=address if common else f'{kind}.cpplan_{hashlib.sha256(address.encode()).hexdigest()[:24]}' 
         if rid in ids.values(): raise ValueError('Normalized ID collision')
         ids[address]=rid
         values=_object(row.get('values',{})); sensitive=row.get('sensitive_values',{})
@@ -131,10 +154,10 @@ def load_plan(raw, name='plan.json', max_resources=300):
     if not parsed: raise ValueError('No AWS managed resources found')
     for x in duplicates: aws_ids.pop(x,None)
     if duplicates: reasons.add('Ambiguous AWS resource IDs')
-    if set(changes)-{r.get('address') for r in rows}:
-        for addr in set(changes)-{r.get('address') for r in rows}:
+    if set(changes)-{r.get('address') for r,_ in rows}:
+        for addr in set(changes)-{r.get('address') for r,_ in rows}:
             if changes[addr].get('actions')!=['delete']: reasons.add('Managed change absent from planned values')
-    resources=[]
+    resources=[]; provenance=[]
     def normalize(value,key):
         if isinstance(value,str):
             if '${' in value or '%{' in value:
@@ -151,16 +174,61 @@ def load_plan(raw, name='plan.json', max_resources=300):
     for row,rid,values,unknown,cs,sensitive in parsed:
         kind=row['type']; category,typ,fields=KINDS.get(kind,('unknown',kind,''))
         if kind not in KINDS: reasons.add('Unsupported AWS resource type present')
-        attrs={}
+        attrs={}; states={}
+        # Do not export the native AWS ID; record availability only.
+        if any(_has_mask(_mask_at(m,'id')) for m in (cs,sensitive)):
+            id_status='SENSITIVE'
+        elif _has_mask(_mask_at(unknown,'id')):
+            id_status='UNKNOWN_AFTER_APPLY'
+        elif isinstance(values.get('id'),str) and values['id'] in duplicates:
+            id_status='AMBIGUOUS'
+        elif isinstance(values.get('id'),str) and aws_ids.get(values['id'])==rid:
+            id_status='PLANNED_VALUE'
+        else:
+            id_status='NOT_PROVIDED' 
         for key in fields.split():
-            if any(_has_mask(_mask_at(m,key)) for m in (unknown,cs,sensitive)):
-                reasons.add('Unknown or sensitive network attribute omitted');attrs[key]=UNKNOWN;continue
+            if any(_has_mask(_mask_at(m,key)) for m in (cs,sensitive)):
+                states[key]='SENSITIVE';reasons.add('Unknown or sensitive network attribute omitted');attrs[key]=UNKNOWN;continue
+            if _has_mask(_mask_at(unknown,key)):
+                states[key]='UNKNOWN_AFTER_APPLY';reasons.add('Unknown or sensitive network attribute omitted');attrs[key]=UNKNOWN;continue
+            states[key]='NOT_PROVIDED' 
             if key in values and values[key] is not None and values[key]!='':
                 # Empty optional attachment blocks should not signal configured ENIs.
                 if key in ('network_interface','primary_network_interface','security_groups','propagating_vgws') and values[key]==[]:continue
                 attrs[key]=normalize(values[key],key)
+                def unresolved(v):
+                    if isinstance(v,str):return v==UNKNOWN
+                    if isinstance(v,list):return any(unresolved(x) for x in v)
+                    if isinstance(v,dict):return any(unresolved(x) for x in v.values())
+                    return False
+                states[key]='UNRESOLVED_REFERENCE_OR_VALUE' if unresolved(attrs[key]) else 'PLANNED_VALUE'
+        detail = masked_paths([(key, tuple(_mask_at(m,key) for m in (unknown,cs,sensitive)))
+                               for key in ('id', *fields.split())
+                               if any(_has_mask(_mask_at(m,key)) for m in (unknown,cs,sensitive))], RULE_FIELDS)
+        provenance.append({'resource':rid,'source':'TERRAFORM_PLAN_JSON','attributes':states,'native_id_status':id_status,
+                           'mask_detail':detail})
+        # IAM evidence is status-only; never add IAM values to network attrs or
+        # change the existing unsupported-resource/session gate.
+        if kind in IAM_FIELDS:
+            iam_states = {}
+            change = changes.get(row['address'])
+            for key in IAM_FIELDS[kind]:
+                if any(_has_mask(_mask_at(m, key)) for m in (cs, sensitive)):
+                    state = 'SENSITIVE'
+                elif _has_mask(_mask_at(unknown, key)):
+                    state = 'UNKNOWN_AFTER_APPLY'
+                elif (change is None or change.get('actions') not in (['no-op'], ['create'], ['update'], ['delete','create'], ['create','delete'])
+                      or 'after_unknown' not in change or 'after_sensitive' not in change):
+                    state = 'UNRESOLVED_REFERENCE_OR_VALUE'
+                elif key not in values or values[key] is None or values[key] == '':
+                    state = 'NOT_PROVIDED'
+                else:
+                    # Presence in Plan, not policy validity or verified identity.
+                    state = 'PLANNED_VALUE'
+                iam_states[key] = state
+            provenance[-1]['iam_field_status'] = iam_states
         if kind=='aws_instance' and any(k in attrs for k in ('network_interface','primary_network_interface','network_interface_id','security_groups')): reasons.add('Explicit network interface attachment not modeled')
-        # Keep original Terraform address as a display name, not a parser key.
+        # Preserve the original address as the display name even for opaque fallback.
         resources.append(InfrastructureResource(rid,'aws',category,typ,row['address'],attrs))
     idx={r.id:r for r in resources}
     def deref(value): return value[2:-4] if isinstance(value,str) and value.startswith('${') and value.endswith('.id}') else None
@@ -173,16 +241,30 @@ def load_plan(raw, name='plan.json', max_resources=300):
         table=find_route_table(resources,s.id)
         if not table or table.startswith('implicit_main:'):reasons.add('Explicit route table coverage required for Plan analysis')
         # Check explicit known ACL membership without assuming default ACL rules.
-        attached=any(r.id.startswith('aws_network_acl.') and '${'+s.id+'.id}' in (r.attributes.get('subnet_ids') if isinstance(r.attributes.get('subnet_ids'),list) else []) or r.id.startswith('aws_network_acl_association.') and r.attributes.get('subnet_id')=='${'+s.id+'.id}' for r in resources)
+        attached=any(resource_kind(r.id)=='aws_network_acl' and '${'+s.id+'.id}' in (r.attributes.get('subnet_ids') if isinstance(r.attributes.get('subnet_ids'),list) else []) or resource_kind(r.id)=='aws_network_acl_association' and r.attributes.get('subnet_id')=='${'+s.id+'.id}' for r in resources)
         if not attached:reasons.add('Explicit NACL coverage required for Plan analysis')
     from backend.iac.plan_validation import validate_direct_plan, reference_hints
     validation,local_tables=validate_direct_plan(doc,parsed,resources)
     reasons.update(validation)
     restricted=bool(reasons)
+    evidence=relationship_evidence(doc,parsed,resources,provenance,KINDS,REF_FIELDS)
     hints=reference_hints(doc,parsed,REF_FIELDS)
-    identity='sha256-plan-v1:'+hashlib.sha256(raw).hexdigest()
+    supported_hints={(r['resource'],r['field'],t) for r in evidence['rows'] for t in r['candidate_targets']}
+    hints=[h for h in hints if (h['source'],h['field'],h['target']) in supported_hints]
+    from backend.iac.iam_plan_relationships import project_plan_iam_relationships
+    iam_links, iam_incomplete = project_plan_iam_relationships(doc, parsed, provenance,
+        masked=lambda mask, key: _has_mask(_mask_at(mask, key)))
+    for item in provenance:
+        if "iam_field_status" in item:
+            item["iam_relationship_detail"] = iam_links.get(item["resource"], [])
+            item["iam_relationship_detail_incomplete"] = iam_incomplete
+    from backend.iac.common_model import project_common_model
+    common_model = project_common_model(resources, source="TERRAFORM_PLAN_JSON", provenance=provenance)
+    identity='sha256-plan-v2:'+hashlib.sha256(raw).hexdigest()
     return resources,identity,{'files':[{'name':name,'bytes':len(raw)}], 'resource_count':len(resources),
         'analysis_restricted':restricted,'warnings':sorted(reasons),'input_type':'TERRAFORM_PLAN_JSON',
         'relationship_source':'RESOLVED_PLANNED_IDS_NOT_HCL_EXPRESSIONS',
         'plan_session_scope':'DIRECT_KNOWN_IPV4_INLINE_POLICIES' if not restricted else 'TOPOLOGY_ONLY',
-        'expression_reference_hints':hints}
+        'expression_reference_hints':hints,'plan_attribute_status':provenance,
+        'plan_address_constraints':address_constraints(resources,provenance),
+        'plan_relationship_evidence':evidence, 'iac_common_model':common_model}

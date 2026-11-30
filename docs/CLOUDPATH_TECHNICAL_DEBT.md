@@ -189,3 +189,52 @@ V1 기본 흐름: 복수 Terraform 문서 또는 지원 Plan 업로드 → 가�
 | CP-DEBT-017 | OPEN | H2/H4 및 8-A/C/D 준비 | SEC-001~016 구현, 모의 격리/권한/감사 검수 선행. 실제 AWS 및 S8-01~09 실측은 8-A~E에서 별도. 외부 송신은 독립 Collector 승인 최소 조회만. |
 
 CP-DEBT-PUBLIC-001 DEFERRED 유지. QA 파일의 129 OPEN은 G5e.2 파일럿 RTM 범위의 미연결 요구이며 전체 제품 RTM으로 간주하지 않는다. H 이후 지원 매트릭스와 함께 전체 요구-검수 추적을 갱신한다.
+
+- 2026-11-30 / 7-H1f: CP-DEBT-005 PARTIAL 유지. 외부 NLB IPv4 및 preserve-client 조건부 경로 구현 후보, client/node 주소 분리, target NACL/SG/prefix 및 독립 health, reverse configuration guard. 실제 source port/return mapping, same subnet/hairpin, cross-VPC/middlebox, web external input 및 실제 AWS 미완료. 필수 청산 게이트 유지.
+
+- 2026-11-30 / 7-H1g.1: CP-DEBT-002 PARTIAL 유지. same-region direct Peering SG 참조는 별도 지문 결합 owner/규칙/pair/link 증거와 상대 ENI membership으로 조건부 분석 후보 구현. TGW 참조 옵션 및 ingress-only, 중간장비 경로, 기타 workload 및 SG VPC association, Collector/H4 입력 연결, AWS 실측 잔여. 필수 기능 청산 게이트 유지.
+
+- 2026-11-30 / 7-H1g.2: CP-DEBT-002 PARTIAL 유지. direct single-TGW inbound SG 참조는 gateway/양쪽 attachment enable, owner/규칙/zone/원문 지문 및 직접 경로 근거로 조건부 분석 후보 구현. middlebox, SG VPC association, 다른 workload, TGW 자체 Prefix List 확장, Collector/H4 연결 및 AWS 실측 미완료. 필수 기능 청산 게이트 유지.
+
+- 2026-11-30 / 7-H2a: CP-DEBT-001 OPEN 유지(부분 구현 후보). 다중 root .tf의 직접 scalar var.NAME 및 명시적 .tfvars 한 개에 한정하여 검증 가능한 네트워크 필드 해석; 민감/미지원 변수 및 표현식은 제한 유지. 복합 타입·locals·함수·반복·dynamic·module·Plan·IAM 추출·CLI 통합·실제 Terraform 비교 및 웹 실측 미완료. H1의 CP-DEBT-002/003/004/005/011 잔여 중간장비/전파/변환, TGW table prefix-list, same-Pod/hairpin/SNAT, NLB tuple/multi-group 및 기타 workload/수집/웹은 H3/H4와 최종 검수 전 필수 청산 대장에 유지(범위 제외 아님). 사용자 H1g.2 2883/171/5 확인. H2a 신규 31개(28 parsed, 3 실제 HCL 연동), 전체2914 사용자 실행 대기. 기존 출시 게이트 유지.
+
+- 2026-11-30 / 7-H2a.1: CP-DEBT-001 OPEN 유지. 프로젝트 ZIP을 V1 기본 입력으로 확정(사용자 승인); 원격 Module Registry/Git/HTTP/기타 외부 source 지원 및 자동 다운로드 제외, 영향/대안/후속 승인 기록은 V1 범위 문서 참조. 로컬/중첩 Module과 복합 IaC 해석 필수, H2d 전개·H4 UI·공통 CLI/Plan 및 최종 검수 미완료. ZIP 경로 기반 입력 검증, 선택 Root, 명시 tfvars, 지문 및 미지원 경고 구현 후보. CP-DEBT-008/009/010/017 및 필수 기능 청산 게이트 유지. 사용자 매뉴얼 초안 신규. H2a 사용자2914/171/5 확인. H2a.1 신규38(35 로컬 계약, 3 실제 HCL 연동 실행 대기), 전체2952 사용자 실행 대기.
+
+- 2026-11-30 / 7-H2b: CP-DEBT-001 OPEN 유지. H2a.1 사용자 2952/171/5, 집중152, SHA523 검증. Root locals, 제한 타입/인덱스/정수 연산/순수 함수 IPv4 cidrsubnet/lookup/merge/length 구현 후보; 미확정·민감·순환 값 보존, 허용 필드 외 전개 금지. 반복/로컬 Module, 전체 타입·표현식 의미론, CLI/Plan 공통화 및 공식 Terraform 교차 검증 미완료. 원격 Module V1 제외 결정 유지. 신규57(54 로컬 PASS, 실제 HCL3 대기), 집중196/209 (13 의존성 누락), 전체3009 수집만 확인. 필수 기능 청산 게이트 및 보안 계약 유지.
+
+- 2026-11-30 / 7-H2c.1: CP-DEBT-001 OPEN 유지. H2b 사용자 3009/171/5 집중209 SHA523 검증. 제한 count/Map for_each 인스턴스 전개 및 구조/참조 그래프 연결 후보. 반복 Root의 Packet Trace는 여전히 제한; dynamic/Set/for, 인덱스 정책·세션, 로컬 Module, CLI/Plan 통합 및 공식 Terraform 교차 검증은 필수 청산 대상으로 유지. 신규29(27 로컬 PASS, 실제 HCL2 미검증), 집중223/238 (15 hcl2 누락 실패), 전체3038 수집만 확인. 원격 Module V1 미지원 및 보안 계약 유지.
+
+- 2026-11-30 / 7-H2c.2a: CP-DEBT-001 OPEN 유지. H2c.1 사용자 전체3038/171/5 집중238 SHA523 확인. 공통 Root 주소 해석 및 제한 count/Map for_each의 직접 IPv4 세션을 기존 Route/SG/NACL/Forwarding/Session과 연결하는 후보. 인덱스별 정책·왕복 경로 시험, 잘못된 참조/주소 소유/미지원 입력 제한 유지. 신규36(35 로컬 PASS/실제 HCL1 미검증), 전체3010 PASS/64 hcl2 누락 실패, 집중371 PASS/42 hcl2 누락 실패. H2c.2b dynamic 및 Set/for, H2d 계층 Module 주소/세션, H2e Plan/CLI 통합 및 H2g 공식 Terraform 교차 검증은 필수 청산 조건. 원격 Module V1 미지원 및 보안 계약 유지.
+
+- 2026-11-30 / 7-H2c.2b: CP-DEBT-001 OPEN 유지. H2c.2a 사용자 전체3074/171/5 집중413 SHA524 확인. 확정 list/map 기반 제한 dynamic SG/NACL/route 정책 블록 전개, 기본/명시 iterator, 외부 count/each, 정적 규칙 병합, 인스턴스별 정책 및 왕복 시험. 미확정·빈 단독·중첩·labels·미지원 dynamic은 기존 제한 유지. 기존 implicit local 중복 UNKNOWN 유지. 신규36(35 계약 PASS/실제 HCL1 미검증), 전체3045 PASS/65 hcl2 누락 실패, 집중406 PASS/43 hcl2 누락 실패. Set/일반 for, 로컬 Module 계층 주소/세션, Plan/CLI, 공식 Terraform 비교 및 통합 검수 필수 청산 잔여. 보안·원격 Module 제외 결정 유지.
+
+- 2026-11-30 / 7-H2c.3: CP-DEBT-001 OPEN. H2c.2b 사용자 전체3110/171/5 집중449 SHA524 확인. 문자열 Set(toset, set(string)) 및 제한 단일 for List/Map 표현식, Boolean 필터, 반복 리소스·dynamic 연결. 중복 제거 및 Set 인덱스 금지, 중복 Map key와 미확정 표현식 제한. 신규33(32 계약 PASS/실제 HCL1 미검증), 전체3077 PASS/66 hcl2 누락 실패, 집중438 PASS/44 hcl2 누락 실패. H2d 로컬 Module 및 계층 주소/세션, 중첩/빈 dynamic, 중첩·그룹핑·빈 입력 for, 일반 표현식, Plan/CLI, 공식 Terraform 비교 및 통합 검수 잔여. 보안·원격 Module 제외 결정 유지.
+
+- 2026-11-30 / 7-H2d.1: CP-DEBT-001 OPEN. H2c.3 user 3143/171/5 focus482 SHA524 verified. Fixed local Module topology candidate and direct symbolic ID input/output links, separate scopes, nested relative paths, no external reads. Module Packet Trace restriction remains until hierarchical SG/NACL/route and request/response qualification, repeated Module and complex output support. H2e~H2g, H4 and mandatory readiness unchanged. Full regression pending.
+
+- 2026-11-30 / 7-H2d.4a: CP-DEBT-001 OPEN 유지. H2d.3b 사용자3302/171/5 집중569 SHA529 확인. 복합 Root/Child 변수 기본값 및 명시 입력의 exact list/map/object 타입 검사 공통화, 반복 리소스의 확정 Module 첫 인덱스 선택 후보. 신규31 합성 PASS/실제 HCL1 미검증, 집중547 PASS/54 hcl2 누락 실패, 전체3334 수집/실행 제한 시간 초과로 미검증. 동적 후속 인덱스·symbolic splat·빈 Module 선언 검증 및 기타 필수 기능, H2e-g와 H3/H4, Phase8 보안/실제 AWS 검수 등 청산 게이트 유지. 새 V1 제외 없음.
+
+- 2026-11-30 / 7-H2d.4b: CP-DEBT-001 OPEN 유지. H2d.4a 사용자3334/171/5 집중601 SHA530 확인. 비어 있지 않은 count 기반 resource/Module full splat 및 symbolic List 투영, 반복 스코프의 후속 중첩 literal index 해석 후보. 신규34 합성 PASS/실제 HCL1 미검증, 전체3291 PASS/78 hcl2 누락 실패, 집중581 PASS/55 hcl2 누락 실패. 일반 symbolic 연산·for, 빈 선언 적격성, 중첩 splat 및 기타 필수 표현식, H2e-g/H3/H4와 Phase8 검수 미완료. 새 V1 제외 없음.
+
+- 2026-11-30 / 7-H2d.5a: CP-DEBT-001 OPEN 유지. H2d.4b 사용자3369/171/5 집중636 SHA531 확인. Symbolic Collection 단일 for 및 정확한 속성 선택/Boolean 필터 후보. 신규38 합성 PASS/실제 HCL1 미검증, 전체3329 PASS/79 hcl2 누락 실패, 집중619 PASS/56 hcl2 누락 실패. 일반 symbolic 연산/locals, loop-dependent 인덱스, 빈 선언 적격성, 중첩 splat/for 및 기타 필수 표현식, H2e-g/H3/H4와 Phase8 검수 미완료. 새 V1 제외 없음.
+
+- 2026-11-30 / 7-H2d.5b: CP-DEBT-001 OPEN 유지. H2d.5a 사용자3408/171/5 집중675 SHA532 확인. 선언 스코프 symbolic locals, 제한 구조 함수 concat/merge/lookup/keys/values/length 및 확정 단순 loop 인덱스 후보. 신규42 합성 PASS/실제 HCL1 미검증, 전체3371 PASS/80 hcl2 누락 실패, 집중661 PASS/57 hcl2 누락 실패. 일반 연산 및 복합 타입 변환, 임의 symbolic 함수/중첩 표현식, 빈 선언 적격성 및 기타 필수 의미론은 미청산. H2e-g/H3/H4, Phase8 보안 실측 및 실제 AWS 검수 유지. 새 V1 제외 없음.
+
+- 2026-11-30 / 7-H2d.5c.1: CP-DEBT-001 OPEN 유지. H2d.5b 사용자3451/171/5 집중718 SHA533 확인. 빈 Module의 정적 literal 입력/출력만 있는 무리소스 선언 적격성 후보. 누락/미선언/예약 입력 및 중복 선언 진단, 인스턴스/출력 위조 금지. 리소스 포함/중첩/표현식 의존 선언은 제한 유지. 신규39 합성 PASS/실제 HCL1 미검증, 전체3410 PASS/81 hcl2 누락 실패, 집중700 PASS/58 hcl2 누락 실패. 빈 선언 잔여 및 일반 symbolic/중첩 표현식, H2e-g/H3/H4, Phase8 보안 실측 및 실제 AWS 검수 유지. 새 V1 제외 없음.
+
+- 2026-11-30 / 7-H2d.5c.2: CP-DEBT-001 OPEN 유지. H2d.5c.1 사용자3491/171/5 집중758 SHA534 확인. 비활성 로컬 Module 트리의 제한 정적 선언 검사, 중첩 소스 및 순환/입력/반복 진단, 리소스 구조 및 중복 진단 후보. 리소스 포함 선언의 Provider 스키마/표현식 유효성 미검증으로 적격성 제한 유지. 일반 symbolic 및 중첩 표현식과 나머지 필수 의미론, H2e-g/H3/H4, Phase8 보안 실측 및 실제 AWS 검수 미완료. 새 V1 제외 없음.
+
+- 2026-11-30 / 7-H2d.6: CP-DEBT-001 OPEN 유지. H2d.5c.2 사용자3533/171/5 집중800 SHA535 확인. 제품 실행 코드 변경 없이 통합 합성20 PASS, 집중761 PASS/59 hcl2 미설치, 전체3553 수집만 완료, JS171/topology5 PASS. `docs/PHASE_7_H2D_CLEARANCE.md` H2D-R01~R05 OPEN으로 잔여 구현 및 교차 검증을 명시. H2e는 증거 정규화 의존 작업이며 H2d의 청산 아님. 기존 필수 청산·보안·출시 게이트 및 원격 Module V1 제외 결정 유지.
+
+- 2026-11-30 / 7-H2e.1: CP-DEBT-001 OPEN 유지. H2d.6 사용자3553/171/5 집중820 SHA537 확인. Plan 공통 주소 및 값 없는 상태 메타데이터 후보, 기존 Packet Trace 적격성 제한 유지. 신규15/집중68/JS171/topology5 로컬 PASS, 전체3568 수집만 수행. H2D-R01-R05, 상세 마스크 및 공통 모델/CLI/교차검증, H2f-g/H3/H4, 보안 실측 및 실제 AWS 검수 미완료. 미확정 주소의 명시 가정 및 범위 분석 구체화는 후속 설계 제안, 신규 V1 제외 없음.
+
+- 2026-11-30 / 7-H2e.2: H2e.1 user 3568/171/5 focus68 SHA538 verified. CP-DEBT-007 remains OPEN; user approved CP-PRED-01..05 mandatory V1 constraint-based prediction and explicit hypothetical overlay (see `docs/CLOUDPATH_PREDICTION_REQUIREMENTS.md`). H2e.2 only introduces bounded Plan mask detail and subnet envelope candidates; no domain/policy verdict or eligibility expansion. Existing OPEN/PARTIAL and 129 RTM residuals unchanged; additional CP-PRED requirements tracked separately, not counted as closed. H2D-R01-R05 OPEN.
+
+- 2026-11-30 / 7-H2e.3: H2e.2 user 3593/171/5 focus93 SHA541 verified. Scope-aware direct Plan reference evidence candidate, resolved-ID targets separate from dependency candidates; no instance guessing, no policy/constraint promotion. New26/focus119/JS171/topology5 local PASS; full3619 collected only. CP-DEBT-001/007, H2D-R01-R05 and CP-PRED-01-05 remain OPEN; H4 presentation, H2g official evidence comparison, actual AWS/Phase8 acceptance pending. Existing security and V1 exclusion unchanged.
+
+- 2026-11-30 / 7-H2e.4a: H2e.3 user 3619/171/5 focus119 SHA543 verified. Common IaC direct relationship/policy-field evidence candidate; source distinctions and existing gates preserved. New synthetic20 and focused139 PASS, actual HCL1 not run (hcl2 unavailable); full3640 collected only. CP-DEBT-001/007, H2D-R01-R05 and CP-PRED-01-05 remain OPEN. Policy semantics, HCL constraint parity, H4 presentation and Phase8 live/security acceptance pending.
+
+
+- 2026-11-30 / 7-H2e.4b: H2e.4a user 3640/171/5 focus140 SHA545 verified. Bounded inline rule projection comparison and common subnet envelope candidates. No complete policy equivalence, prediction verdict, UI comparison or eligibility expansion. CP-DEBT-001/007, H2D-R01-R05 and CP-PRED-01-05 remain OPEN. New31 PASS/1 actual HCL pending; focus170 PASS/2 missing hcl2; full3672 collected only. Existing QA and security gates unchanged.
+
+- 2026-11-30 / 7-H2e.5: CP-DEBT-001/007 OPEN 유지. H2e.4b 사용자3672/171/5 집중172 SHA547 확인. 통합 합성21 PASS, 집중191 PASS/2 hcl2 미설치, 전체3693 수집만, JS171/topology5 PASS. `docs/PHASE_7_H2E_CLEARANCE.md` H2E-R01~05 OPEN. 기존 HCL 명시 local + implicit local 중복 UNKNOWN과 Plan의 인정된 local 정리 결과 차이를 H2E-R03에 등록; 실제 Terraform 공식 비교 및 공통 경로 의미론 구현 전 제한 해제 금지. 기존 H2D-R01~05, CP-PRED-01~05, RTM129, 보안 및 필수 청산 게이트 유지. 제품 실행 코드 변경 없음. 신규 V1 제외 없음.

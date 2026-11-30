@@ -153,3 +153,7 @@ IAM 구성은 실제 AWS 읽기 전용 수집(OBSERVED), Terraform 배포 예정
 V1 기본 흐름: 복수 Terraform 문서 또는 지원 Plan 업로드 → 가상 Topology 자동 생성(설정 관계) → 독립 Packet Trace에서 출발지·목적지·프로토콜·포트 선택 → 내/외부 가상 요청·조건부 응답, 최초 차단, 독립/조건부 후속 검사 및 근거 확인. AWS 추가 증거는 사용자가 요청/승인한 독립 Collector가 필요한 최소 읽기 전용 API로 자동 수집하며, 로컬 원본/정규화/Manifest를 Analyzer로 전달한다. Analyzer 외부 요청, 자격 증명 접근, 실제 패킷, AWS 변경 금지. 자격 증명 없이 핵심 오프라인 흐름 정상 사용 가능. AWS 조회 결과는 OBSERVED, IaC는 PLANNED, 가상 변경은 HYPOTHETICAL/EFFECTIVE로 구별하며 미배포 리소스를 실제 관측으로 꾸미지 않는다. 기존 UI 편집, IAM 가상 편집, 관측 비교, Docker, 보안 및 실제 AWS 검수는 유지한다.
 
 구현 준비 및 검증 추적은 `docs/CLOUDPATH_TECHNICAL_DEBT.md`의 H1e 중간 감사 표에 따른다. 기존 8-A~E의 검수 항목은 삭제하거나 승인 처리하지 않는다.
+
+### H2a.1 사용자 승인 — 프로젝트 ZIP 기본 입력 및 원격 Module 제외 (2026-11-30)
+
+V1 기본 입력은 원본 폴더 구조를 유지한 Terraform 프로젝트 ZIP으로 확정한다. 로컬/중첩 Module, 선택 Root, 변수·반복·종속관계 해석은 필수 청산 범위 유지. 개별 .tf 및 지원 Plan 보완 입력 유지, 폴더 직접 선택 H4 편의 기능. 사용자 명시 승인으로 Registry/Git/HTTP 및 기타 원격 source Module 분석·자동 다운로드는 V1 범위에서 제외한다(영향: 원격 source가 포함된 구성은 완전 해석 불가; 대안: 사용자 준비 로컬 source 분석용 사본 또는 지원 Plan; 후속: 별도 범위 승인과 공급망/격리 검수). 웹 및 사용자 매뉴얼에 상시 명시하고 미지원 근거/UNKNOWN 제한 유지. 외부 Module 조회·캐시 자동 탐색·Terraform/provider 실행 금지. 독립 Collector의 기존 승인된 AWS 읽기 전용 예외만 유지. H2a.1 ZIP 입수 기반과 Root 선택, H2d 실제 로컬 Module 전개, H4 편의 UI, 최종 필수 검수 구분. `docs/CLOUDPATH_USER_MANUAL.md` 참조.

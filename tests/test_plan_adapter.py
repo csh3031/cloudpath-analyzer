@@ -19,7 +19,7 @@ def fixture():
 def raw(d):return json.dumps(d).encode()
 def entry(name,d):return {'name':name,'content_base64':base64.b64encode(raw(d)).decode()}
 def test_module_mapping_and_no_secret():
-    rs,identity,s=load_plan(raw(fixture()));idx={r.name:r for r in rs};sub=idx['module.network.aws_subnet.a'];i=idx['module.compute.aws_instance.a'];assert i.attributes['subnet_id']=='${'+sub.id+'.id}';assert sub.attributes['vpc_id']=='${aws_vpc.main.id}';assert len(rs)==4 and s['analysis_restricted'] and identity.startswith('sha256-plan-v1:');assert 'NEVER_SHOW_THIS' not in repr(rs)
+    rs,identity,s=load_plan(raw(fixture()));idx={r.name:r for r in rs};sub=idx['module.network.aws_subnet.a'];i=idx['module.compute.aws_instance.a'];assert i.attributes['subnet_id']=='${'+sub.id+'.id}';assert sub.attributes['vpc_id']=='${aws_vpc.main.id}';assert len(rs)==4 and s['analysis_restricted'] and identity.startswith('sha256-plan-v2:');assert 'NEVER_SHOW_THIS' not in repr(rs)
 
 def test_known_id_graph_and_no_invented_main():
     rs,identity,s=load_plan(raw(fixture()));app=AnalysisApp(rs,identity,s);assert len(app.endpoints)==1;html=app.html.decode();g=json.loads(html.split('id="graph-data">')[1].split('</script>')[0]);assert not any(n.get('synthetic') for n in g['network_graph']['nodes']);assert len(g['reference_graph']['edges'])>=3;assert 'NEVER_SHOW_THIS' not in html;assert 'Resolved ID relationships' in html

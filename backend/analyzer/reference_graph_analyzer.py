@@ -4,7 +4,7 @@ Phase 2-5: HCL 파서가 반환한 리소스 모델을 사용한다. 변수·모
 확장하지 않으므로 해당 값은 별도 미해결 입력으로 남긴다.
 """
 
-import re
+from backend.iac.resource_address import DEPENDENCY, EXTERNAL
 from collections import defaultdict
 from typing import Any, Sequence
 
@@ -12,11 +12,8 @@ from typing import Any, Sequence
 # Python-hcl2가 반환하는 '${aws_subnet.public.id}' 및
 # '${aws_instance.web}' 형태를 인식한다. 복합 Terraform 표현식의
 # 완전한 해석기는 아니므로 이를 배포 가능성 판정에 사용하지 않는다.
-TEMPLATE_REFERENCE = re.compile(
-    r"\$\{\s*([A-Za-z_][\w-]*\.[A-Za-z_][\w-]*)(?=\.|\s*\})[^}]*\}"
-)
-EXTERNAL_ROOTS = {"var", "local", "module", "data", "path", "terraform"}
-
+TEMPLATE_REFERENCE = DEPENDENCY
+EXTERNAL_ROOTS = EXTERNAL
 
 def _walk(value: Any, path: str = ""):
     if isinstance(value, str):
@@ -63,7 +60,7 @@ def analyze_reference_graph(resources: Sequence[Any]) -> dict:
     for resource in sorted(resources, key=lambda r: r.id):
         for target, attr_path in _walk(resource.attributes):
             root = target.split(".", 1)[0]
-            if root in EXTERNAL_ROOTS:
+            if root in EXTERNAL_ROOTS and target not in by_id:
                 external_inputs.add((resource.id, target, attr_path))
             elif target in by_id:
                 paths_by_edge[(resource.id, target)].add(attr_path)

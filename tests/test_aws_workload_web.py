@@ -58,7 +58,7 @@ def test_elb_legs(kind,backend,health):
 def test_preserve():
     b=body('ecs_path_nlb');b['files']['attributes']=entry('ecs_elb_path_nlb_preserve.json')
     t=analyze_workload_upload(b,'current')['result']['targets'][0]
-    assert t['backend'] is None and t['backend_status']=='UNKNOWN'
+    assert t['backend']['source_ip']=='10.0.1.10' and t['backend_status']=='BLOCKED' and t['backend_reason']=='DESTINATION_SG_INGRESS' and t['composition_status']=='UNKNOWN'
 
 
 def test_mixed_service():
