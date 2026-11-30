@@ -159,3 +159,33 @@ CP-DEBT-013/016 PARTIAL, 015/017 OPEN 유지. 같은 계정 기존 IAM 정책 �
 - 2026-11-30 / 7-H1d: CP-DEBT-005 PARTIAL 유지. single IP target group의 대표 다중 등록 및 동일 family ECS rolling PRIMARY/ACTIVE revision을 명시적 deployment/task startedBy/definition 및 기존 ENI/port 증거로 상관 확인. 각 target backend/health 독립 분석, 실제 선택/rollout/health 미확정. weighted/multi-group, 기타 배포 전략, 외부 ELB/NLB preserve-client, cross-VPC SG/중간장비, TGW table, H4 입력 및 실제 AWS 검증 미완료. 합성25, 사용자 전체 회귀 대기. 출시 게이트 유지.
 
 - 2026-11-30 / 7-H1e: CP-DEBT-005 PARTIAL 유지. explicit external IPv4 internet-facing ALB node frontend, public association/IGW/local ingress rules/conditional return route, independent backend/health constraints. 외부 NLB/preserve-client, edge routing, 외부 runtime/DNS/Block Public Access, cross-VPC SG, TGW 자체 table, H4 입력 및 실제 AWS 검증 미완료. 신규 합성32, 사용자 전체 회귀 대기. 출시 게이트 유지.
+
+### H1e 중간 감사 및 V1 필수 기능 청산 게이트 (2026-11-30)
+
+사용자 결정: V1.0 최종 배포 검수를 시작할 때 분석기 필수 기능의 미구현을 남기지 않는다. 기존 V1 범위, Vision 1.4, SEC-001~016, S8-01~09 및 모든 완료 판정은 유지한다. 새로운 필수 범위 제외는 사용자 별도 승인과 영향/대안/지원 매트릭스 기록 없이는 금지한다. UNKNOWN/NOT_EVALUATED는 근거 부족·지원 밖의 정상적 표현이지, 구현되지 않은 필수 기능의 대체물이 아니다. 기능 구현 및 사전 합성·통합 회귀의 완료와 실제 AWS·OS·브라우저·배포 최종 검수 VERIFIED를 분리한다. 8-A~E에 배정된 구현 준비는 각 공식 최종 검수 이전에 완료하고, 모의 보안 검수 이전 실제 AWS 호출 금지. 발견된 필수 결함은 수정 후 관련 검수와 회귀를 재실행하며, 정식 배포/태그는 전 게이트 통과 이후만 허용한다.
+
+V1 기본 흐름: 복수 Terraform 문서 또는 지원 Plan 업로드 → 가상 Topology 자동 생성(설정 관계) → 독립 Packet Trace에서 출발지·목적지·프로토콜·포트 선택 → 내/외부 가상 요청·조건부 응답, 최초 차단, 독립/조건부 후속 검사 및 근거 확인. AWS 추가 증거는 사용자가 요청/승인한 독립 Collector가 필요한 최소 읽기 전용 API로 자동 수집하며, 로컬 원본/정규화/Manifest를 Analyzer로 전달한다. Analyzer 외부 요청, 자격 증명 접근, 실제 패킷, AWS 변경 금지. 자격 증명 없이 핵심 오프라인 흐름 정상 사용 가능. AWS 조회 결과는 OBSERVED, IaC는 PLANNED, 가상 변경은 HYPOTHETICAL/EFFECTIVE로 구별하며 미배포 리소스를 실제 관측으로 꾸미지 않는다. 기존 UI 편집, IAM 가상 편집, 관측 비교, Docker, 보안 및 실제 AWS 검수는 유지한다.
+
+#### 기존 17개 부채별 구현 준비 및 최종 검증 연결
+
+| ID | 기존 상태 (변경 없음) | 구현 준비 / 검수 단계 | 필수 청산 기준 |
+|---|---|---|---|
+| CP-DEBT-001 | OPEN | H2 | 변수·locals·tfvars·로컬 module·반복·dynamic·provider alias 및 data source/Plan의 지원 범위 명시와 구현. 복합 대표 IaC의 관계·주소가 근거대로 풀리고 미확정만 제한. |
+| CP-DEBT-002 | PARTIAL | H1/H2/H3/H4 | 교차 VPC SG 참조·중간장비 조건·TGW table 목록·기존 prefix list 증거 입력 연결. 실제 지원 프로파일의 명시적 허용/차단/UNKNOWN 검증. |
+| CP-DEBT-003 | PARTIAL | H1/H3/H4 | 직접 동일 subnet과 중간장비 예외를 요청/응답 및 화면에 일관되게 반영. 실제 비교는 8-A. |
+| CP-DEBT-004 | PARTIAL | H1/H3/H4 | 동일 node/Pod와 Service hairpin/SNAT 지원 범위 및 필요한 증거를 구현. 런타임 미확정은 별도. |
+| CP-DEBT-005 | PARTIAL | H1/H3/H4 | 외부 NLB·preserve client IP·return tuple, 대표 외부 client→ELB→ECS→DB, 다중 target/revision 및 선언된 listener/rule/가중치 지원 범위. 독립 backend/health 유지. |
+| CP-DEBT-006 | OPEN | H2/H4 및 8-A 준비 | 승인 기반 독립 Collector 및 실제 수집 원본/정규화/Manifest 자동 생성 구현. 실제 수집·교차검증은 모의 보안 게이트 후 8-A. |
+| CP-DEBT-007 | OPEN | H2/H3/H4 | HCL/Plan/Inventory 공통 식별자·출처·가정·연속 경로와 단일 웹 작업 흐름 구현. 대표 IaC 단독/추가 증거 시나리오를 CLI 없이 사전 통과. |
+| CP-DEBT-008 | OPEN | H4/8-C 준비 | 로컬 기동/종료, 입력·세션 격리·보관/삭제·제한·출력 안전·권한 및 외부 송수신 차단 구현. 8-C 실측은 별도. |
+| CP-DEBT-009 | OPEN | H4/8-B 준비 | CP-6.2-UI-001 업로드/갱신 재현 및 수정·회귀, 필수 편집 기능 통합. 8-B 최종 브라우저 실측. |
+| CP-DEBT-010 | OPEN | H4/8-C 준비 | 지원 규모/시간 목표 확정, 제한·취소·명확한 오류 구현. 8-C 측정. |
+| CP-DEBT-011 | PARTIAL | H1/H3/H4 및 8-A 준비 | Service DNAT/CNI 근거·정규화·지원 범위 명시 및 연결. 실제 CNI/conntrack 교차검증은 8-A. |
+| CP-DEBT-012 | OPEN | H2/H3/H4 | DNS/TLS/OS firewall/runtime/application 및 CORS 지원 범위 문서화, 지원 정책 실제 구현. 증거 없으면 성공 확정 금지. 지원 범위 밖은 명시; 필수 범위 축소 승인 필요. |
+| CP-DEBT-013 | PARTIAL | H2/H3/H4 | RDS/S3/Endpoint/IAM 계획·관측 증거의 자동 연결 및 공통 경로/권한 분석. 단독 진단 페이지로 끝내지 않음. |
+| CP-DEBT-014 | OPEN | 8-A~E | 실제 AWS 비교, 최종 E2E·지원 매트릭스·회귀·Git release 태그. 이는 최종 검증/출시 기록 자체로 구현 완료와 구분. |
+| CP-DEBT-015 | OPEN | 8-D 준비, 8-E 검증 | Dockerfile/Compose/ignore, non-root·제한·격리·의존성·SBOM/스캔 준비. 최종 clean-host 검수 및 이미지 배포는 8-E 게이트. |
+| CP-DEBT-016 | PARTIAL | H4/8-B | 모든 V1 화면 자연어/근거 연결 구현 및 사전 확인. G5E3-UI-ACCEPTANCE 최종 정확성/표시 검수는 승인대로 8-B. |
+| CP-DEBT-017 | OPEN | H2/H4 및 8-A/C/D 준비 | SEC-001~016 구현, 모의 격리/권한/감사 검수 선행. 실제 AWS 및 S8-01~09 실측은 8-A~E에서 별도. 외부 송신은 독립 Collector 승인 최소 조회만. |
+
+CP-DEBT-PUBLIC-001 DEFERRED 유지. QA 파일의 129 OPEN은 G5e.2 파일럿 RTM 범위의 미연결 요구이며 전체 제품 RTM으로 간주하지 않는다. H 이후 지원 매트릭스와 함께 전체 요구-검수 추적을 갱신한다.

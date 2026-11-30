@@ -530,8 +530,8 @@
       "unified_external_evidence_web_panel",
       "file_drop_zones"
     ],
-    "verified_tests": 2770,
-    "verification_basis": "user_environment_H1d_full_regression_2026_11_30",
+    "verified_tests": 2802,
+    "verification_basis": "user_environment_H1e_full_regression_2026_11_30",
     "next": [
       "7-G5-S0_design_only",
       "7-G5c",
@@ -548,8 +548,8 @@
       "verified_final_ui_theme",
       "broader_aws_inventory_integrated_analysis_and_live_validation"
     ],
-    "verified_phase": "7-H1d",
-    "latest_script_provided_phase": "7-H1e",
+    "verified_phase": "7-H1e",
+    "latest_script_provided_phase": "7-H1e-AUDIT",
     "latest_full_test_target": 2802,
     "latest_full_test_target_verified": false,
     "verification_notes": [
@@ -570,7 +570,8 @@
       "H1a user full regression 2687/171/5, focused756, SHA522, report CRC and hashes verified; H1b candidate 36 new tests, focused1002, JS171, topology5 local; full target2723 pending user.",
       "H1b user full regression 2723/171/5, focused1002, SHA522, report CRC and hashes verified; H1c candidate 22 new tests, focused1144, JS171, topology5 local; full target2745 pending user.",
       "H1c user full regression 2745/171/5, focused1144, SHA522, report CRC and hashes verified; H1d candidate 25 new tests, focused1320, JS171, topology5 local; full target2770 pending user.",
-      "H1d user full regression 2770/171/5, focused1320, SHA522, report CRC and hashes verified; H1e candidate 32 new tests, focused1352, JS171, topology5 local; full target2802 pending user."
+      "H1d user full regression 2770/171/5, focused1320, SHA522, report CRC and hashes verified; H1e candidate 32 new tests, focused1352, JS171, topology5 local; full target2802 pending user.",
+      "H1e user regression 2802/171/5, focused1352, SHA522 verified by report; H1e audit documentation-only candidate; full regression of audit target pending."
     ],
     "baseline_commit": "09f1184118232c44b7cb469439f08f379b8a55be",
     "baseline_archive_sha256": "83eba76197df0525df524bf72b8239e5af3cebd2192920924f0a3aea3c639644",
@@ -600,8 +601,8 @@
       "guide": "docs/PHASE_6_3_ACCEPTANCE.md"
     },
     "current_verified_baseline": {
-      "phase": "7-H1d",
-      "python_pass": 2770,
+      "phase": "7-H1e",
+      "python_pass": 2802,
       "javascript_pass": 171,
       "topology_pass": 5,
       "topology_included_in_python": true,
@@ -763,7 +764,7 @@
       "source_manifest_sha256": "95b33cc134d47c09310cf73e32b73e2cd0a24c2d6ce4f5ab4f34e333268445b0"
     },
     "h1e": {
-      "status": "PENDING_USER_APPLY",
+      "status": "USER_REGRESSION_VERIFIED",
       "scope": "explicit external IPv4 internet-facing ALB selected node, observed public association and IGW configuration constraints, independent frontend/back/health legs and conditional return, no external runtime or session verdict",
       "new_python_tests": 32,
       "focused_local_pass": 1352,
@@ -786,7 +787,139 @@
       "actual_aws": "NOT_PERFORMED",
       "security_s8": "NOT_PERFORMED",
       "manual_replacement": "NOT_APPROVED",
-      "g5e3_ui_acceptance": "OPEN_PHASE_8_B"
+      "g5e3_ui_acceptance": "OPEN_PHASE_8_B",
+      "user_regression_report_sha256": "e8e29a407b96931c5e740241b18bebe41b09c6380a1c64a3763d40650c87f1c8",
+      "source_manifest_sha256": "75d4bd768aee549afb0b03bcaeecad8bf6a6dcaee53b60ac341a3d71f4f382f5"
+    },
+    "h1e_audit": {
+      "status": "DOCUMENTATION_CANDIDATE_PENDING_USER_APPLY",
+      "scope": "mandatory implementation readiness before formal final acceptance; no release scope reduction",
+      "h1e_report_sha256": "e8e29a407b96931c5e740241b18bebe41b09c6380a1c64a3763d40650c87f1c8",
+      "h1e_source_manifest_sha256": "75d4bd768aee549afb0b03bcaeecad8bf6a6dcaee53b60ac341a3d71f4f382f5",
+      "debt_status_counts": {
+        "OPEN": 10,
+        "PARTIAL": 7
+      },
+      "debt_readiness": [
+        {
+          "id": "CP-DEBT-001",
+          "status": "OPEN",
+          "preparation_and_acceptance_stage": "H2",
+          "required_condition": "변수·locals·tfvars·로컬 module·반복·dynamic·provider alias 및 data source/Plan의 지원 범위 명시와 구현. 복합 대표 IaC의 관계·주소가 근거대로 풀리고 미확정만 제한."
+        },
+        {
+          "id": "CP-DEBT-002",
+          "status": "PARTIAL",
+          "preparation_and_acceptance_stage": "H1/H2/H3/H4",
+          "required_condition": "교차 VPC SG 참조·중간장비 조건·TGW table 목록·기존 prefix list 증거 입력 연결. 실제 지원 프로파일의 명시적 허용/차단/UNKNOWN 검증."
+        },
+        {
+          "id": "CP-DEBT-003",
+          "status": "PARTIAL",
+          "preparation_and_acceptance_stage": "H1/H3/H4",
+          "required_condition": "직접 동일 subnet과 중간장비 예외를 요청/응답 및 화면에 일관되게 반영. 실제 비교는 8-A."
+        },
+        {
+          "id": "CP-DEBT-004",
+          "status": "PARTIAL",
+          "preparation_and_acceptance_stage": "H1/H3/H4",
+          "required_condition": "동일 node/Pod와 Service hairpin/SNAT 지원 범위 및 필요한 증거를 구현. 런타임 미확정은 별도."
+        },
+        {
+          "id": "CP-DEBT-005",
+          "status": "PARTIAL",
+          "preparation_and_acceptance_stage": "H1/H3/H4",
+          "required_condition": "외부 NLB·preserve client IP·return tuple, 대표 외부 client→ELB→ECS→DB, 다중 target/revision 및 선언된 listener/rule/가중치 지원 범위. 독립 backend/health 유지."
+        },
+        {
+          "id": "CP-DEBT-006",
+          "status": "OPEN",
+          "preparation_and_acceptance_stage": "H2/H4 및 8-A 준비",
+          "required_condition": "승인 기반 독립 Collector 및 실제 수집 원본/정규화/Manifest 자동 생성 구현. 실제 수집·교차검증은 모의 보안 게이트 후 8-A."
+        },
+        {
+          "id": "CP-DEBT-007",
+          "status": "OPEN",
+          "preparation_and_acceptance_stage": "H2/H3/H4",
+          "required_condition": "HCL/Plan/Inventory 공통 식별자·출처·가정·연속 경로와 단일 웹 작업 흐름 구현. 대표 IaC 단독/추가 증거 시나리오를 CLI 없이 사전 통과."
+        },
+        {
+          "id": "CP-DEBT-008",
+          "status": "OPEN",
+          "preparation_and_acceptance_stage": "H4/8-C 준비",
+          "required_condition": "로컬 기동/종료, 입력·세션 격리·보관/삭제·제한·출력 안전·권한 및 외부 송수신 차단 구현. 8-C 실측은 별도."
+        },
+        {
+          "id": "CP-DEBT-009",
+          "status": "OPEN",
+          "preparation_and_acceptance_stage": "H4/8-B 준비",
+          "required_condition": "CP-6.2-UI-001 업로드/갱신 재현 및 수정·회귀, 필수 편집 기능 통합. 8-B 최종 브라우저 실측."
+        },
+        {
+          "id": "CP-DEBT-010",
+          "status": "OPEN",
+          "preparation_and_acceptance_stage": "H4/8-C 준비",
+          "required_condition": "지원 규모/시간 목표 확정, 제한·취소·명확한 오류 구현. 8-C 측정."
+        },
+        {
+          "id": "CP-DEBT-011",
+          "status": "PARTIAL",
+          "preparation_and_acceptance_stage": "H1/H3/H4 및 8-A 준비",
+          "required_condition": "Service DNAT/CNI 근거·정규화·지원 범위 명시 및 연결. 실제 CNI/conntrack 교차검증은 8-A."
+        },
+        {
+          "id": "CP-DEBT-012",
+          "status": "OPEN",
+          "preparation_and_acceptance_stage": "H2/H3/H4",
+          "required_condition": "DNS/TLS/OS firewall/runtime/application 및 CORS 지원 범위 문서화, 지원 정책 실제 구현. 증거 없으면 성공 확정 금지. 지원 범위 밖은 명시; 필수 범위 축소 승인 필요."
+        },
+        {
+          "id": "CP-DEBT-013",
+          "status": "PARTIAL",
+          "preparation_and_acceptance_stage": "H2/H3/H4",
+          "required_condition": "RDS/S3/Endpoint/IAM 계획·관측 증거의 자동 연결 및 공통 경로/권한 분석. 단독 진단 페이지로 끝내지 않음."
+        },
+        {
+          "id": "CP-DEBT-014",
+          "status": "OPEN",
+          "preparation_and_acceptance_stage": "8-A~E",
+          "required_condition": "실제 AWS 비교, 최종 E2E·지원 매트릭스·회귀·Git release 태그. 이는 최종 검증/출시 기록 자체로 구현 완료와 구분."
+        },
+        {
+          "id": "CP-DEBT-015",
+          "status": "OPEN",
+          "preparation_and_acceptance_stage": "8-D 준비, 8-E 검증",
+          "required_condition": "Dockerfile/Compose/ignore, non-root·제한·격리·의존성·SBOM/스캔 준비. 최종 clean-host 검수 및 이미지 배포는 8-E 게이트."
+        },
+        {
+          "id": "CP-DEBT-016",
+          "status": "PARTIAL",
+          "preparation_and_acceptance_stage": "H4/8-B",
+          "required_condition": "모든 V1 화면 자연어/근거 연결 구현 및 사전 확인. G5E3-UI-ACCEPTANCE 최종 정확성/표시 검수는 승인대로 8-B."
+        },
+        {
+          "id": "CP-DEBT-017",
+          "status": "OPEN",
+          "preparation_and_acceptance_stage": "H2/H4 및 8-A/C/D 준비",
+          "required_condition": "SEC-001~016 구현, 모의 격리/권한/감사 검수 선행. 실제 AWS 및 S8-01~09 실측은 8-A~E에서 별도. 외부 송신은 독립 Collector 승인 최소 조회만."
+        }
+      ],
+      "functional_readiness_gate": "OPEN; implementation and pre-acceptance evidence for all mandatory functionality required before formal final release acceptance; actual AWS, OS, browser, deployment proof remains separate",
+      "scope_reduction_requires_explicit_user_approval": true,
+      "unknown_does_not_substitute_for_missing_mandatory_implementation": true,
+      "actual_aws": "NOT_PERFORMED",
+      "security_s8": "NOT_PERFORMED",
+      "release_approval": "PENDING",
+      "rtm_open": 129,
+      "rtm_scope": "G5e.2 pilot, not exhaustive V1 RTM",
+      "g5e3_ui_acceptance": "OPEN_PHASE_8_B",
+      "manual_replacement": "NOT_APPROVED",
+      "target_regression": {
+        "python": 2802,
+        "javascript": 171,
+        "topology": 5,
+        "source_files": 522
+      }
     }
   },
   "roadmap": [
@@ -1005,7 +1138,7 @@
         "7-H3",
         "7-H4"
       ],
-      "current_transition": "H1d user regression verified; H1e explicit external IPv4 ALB selected-node path candidate; remaining H1/H2~H4 unchanged"
+      "current_transition": "H1e user regression verified; H1e audit docs candidate; mandatory functionality readiness gate before final acceptance; continue H1f, H2-H4 and 8-A-E preparation/verification"
     },
     {
       "phase": 8,
