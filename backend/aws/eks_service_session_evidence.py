@@ -5,6 +5,7 @@ from backend.aws.eks_service_evidence import inspect_eks_service
 from backend.aws.eks_session_evidence import analyze_eks_pod_session, FORMAT as POLICY_FORMAT
 from backend.aws.peering_evidence import _load, _timestamp
 from backend.aws.policy_evidence import _port
+from backend.aws.prefix_list_evidence import load_prefix_lists
 from backend.iac.plan_adapter import _read
 
 FORMAT = 'cloudpath-eks-service-translation-v1'
@@ -21,7 +22,7 @@ def fingerprint(prefix, raw):
 
 def analyze_eks_service_session(inventory_raw, eks_raw, service_raw, policy_raw, translation_raw,
                                 source_namespace, source_pod, service_namespace, service_name,
-                                source_port, service_port):
+                                source_port, service_port, *, prefix_list_raw=None):
     if not _port(source_port) or not _port(service_port):
         raise ValueError('Explicit TCP ports required')
     identity, meta, _ = _load(inventory_raw)
@@ -47,6 +48,12 @@ def analyze_eks_service_session(inventory_raw, eks_raw, service_raw, policy_raw,
                             'Single-stack ClusterIP TCP, iptables model; conditional backend tuple assumes no SNAT or source port change and reverse conntrack.',
                             'Cross-node only; same-subnet direct candidate supported; same-node, hairpin, unequal Service/container port with VPC CNI policy, and alternate proxy unresolved.',
                             'Backend direct-Pod constraints are counterfactual checks, not proof of a delivered Service packet. No AWS/Kubernetes calls or packets.'])
+    # Include the Service and translation snapshots in every list validation,
+    # including nested direct-Pod checks. Never bind against the VIP itself.
+    additional_times=(svc_doc['collected_at'],doc['collected_at'])
+    _,prefix_summary=load_prefix_lists(prefix_list_raw,identity,meta['region'],meta['collected_at'],
+        additional_times=(eks['collected_at'],policy['collected_at'],*additional_times))
+    if prefix_summary is not None: out['prefix_list_evidence']=prefix_summary
     def unknown(reason): return dict(out,status='UNKNOWN',reason=reason)
     if doc['complete'] is not True or policy['complete'] is not True: return unknown('EVIDENCE_INCOMPLETE')
     if (doc['eks_input_identity']!=out['eks_input_identity'] or policy['eks_input_identity']!=out['eks_input_identity'] or
@@ -81,7 +88,8 @@ def analyze_eks_service_session(inventory_raw, eks_raw, service_raw, policy_raw,
             elif isinstance(service['service']['target_port'],str) and service['service']['target_port']!=service['service']['port_name']:
                 row['reason']='VPC_CNI_NAMED_PORT_MISMATCH'
             else:
-                leg=analyze_eks_pod_session(inventory_raw,eks_raw,policy_raw,source_namespace,source_pod,service_namespace,reg['pod_name'],source_port,port)
+                leg=analyze_eks_pod_session(inventory_raw,eks_raw,policy_raw,source_namespace,source_pod,service_namespace,reg['pod_name'],source_port,port,
+                    prefix_list_raw=prefix_list_raw,prefix_list_additional_times=additional_times)
                 row['backend_check']=dict(leg,scope='COUNTERFACTUAL_DIRECT_BACKEND_LEG')
                 if leg['request_status']=='BLOCKED' or leg['response_status']=='BLOCKED':
                     row.update(status='BACKEND_CONSTRAINT_BLOCK_CANDIDATE',reason='STATIC_BACKEND_LEG_BLOCKED')

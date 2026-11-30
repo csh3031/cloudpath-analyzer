@@ -119,3 +119,14 @@ test('G5e2 short labels preserve full key outside label',()=>{assert.equal(short
 test('G5e2 issues distinguish same code on different references',()=>{const i=(key)=>({code:'UNKNOWN',key,severity:'UNKNOWN'});const d=issueDelta([i('a'),i('b')],[i('b'),i('c')]);assert.equal(d.common[0].key,'b');assert.equal(d.added[0].key,'c');assert.equal(d.resolved[0].key,'a');});
 test('G5e2 issues preserve duplicate multiplicity',()=>{const x={code:'X',key:'a',severity:'UNKNOWN'};const d=issueDelta([x,x],[x]);assert.equal(d.common.length,1);assert.equal(d.resolved.length,1);});
 test('G5e2 actual editor preview shows precise change and preserves JSON',()=>{const {get}=editorHarness();get('policyDocument').value=denyText;get('policyDocument').oninput();const all=e=>[e.textContent,...e.children.flatMap(all)];const texts=all(get('policyPreview'));assert(texts.includes('/Statement/0/Effect'));assert(texts.includes('"Allow"'));assert(texts.includes('"Deny"'));assert.equal(get('policyDocument').value,denyText);});
+
+// G5e.3: existing diagnostic issue codes and corresponding original paths.
+const {naturalIAM}=sandbox.module.exports;
+const iamIssue={code:'POLICY_DOCUMENT_UNRESOLVED',message:'정책 문서가 제출되지 않았습니다.',key:'arn:example'};
+const nIAM=(before=[],after=[],relationships=null)=>({diagnostics_ko:{before,after,relationships}});
+test('G5e3 IAM before/after separately traced to original issue',()=>{const a=naturalIAM(nIAM([iamIssue],[iamIssue]));assert.equal(a[0].path,'before.issues[0]');assert.equal(a[1].path,'after.issues[0]');assert.equal(a[1].key,'arn:example');assert.match(a[0].check,/원본 문서/);});
+test('G5e3 IAM non-run relation not treated as no issue',()=>{const a=naturalIAM(nIAM());assert.equal(a.length,1);assert.equal(a[0].code,'NOT_EVALUATED');assert.equal(a[0].path,'relationships');});
+test('G5e3 IAM empty evaluated relation not reported as unperformed',()=>assert.equal(naturalIAM(nIAM([],[],[])).length,0));
+test('G5e3 IAM relationship original issue path',()=>{const a=naturalIAM(nIAM([],[],[{code:'BINDINGS_INCOMPLETE',message:'목록 미확정'}]));assert.equal(a[0].path,'relationships.issues[0]');assert.match(a[0].check,/워크로드/);});
+test('G5e3 IAM unknown code fallback and raw message preserved',()=>{const a=naturalIAM(nIAM([{code:'constructor',message:'원본'}]));assert.match(a[0].check,/설명 미등록/);assert.equal(a[0].text,'원본');assert.equal(a[0].code,'constructor');});
+test('G5e3 IAM unchanged input and export, deterministic explanation',()=>{const x=nIAM([iamIssue],[iamIssue]);const before=JSON.stringify(x);assert.equal(JSON.stringify(naturalIAM(x)),JSON.stringify(naturalIAM(x)));assert.equal(JSON.stringify(x),before);assert.match(script,/renderNaturalIAM\(d,out\)/);assert.match(script,/JSON.stringify\(out,null,2\)/);});

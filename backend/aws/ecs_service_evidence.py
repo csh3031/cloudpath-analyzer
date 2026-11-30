@@ -15,7 +15,7 @@ SERVICE_ARN = re.compile(r'arn:aws:ecs:([a-z0-9-]+):([0-9]{12}):service/([A-Za-z
 def inspect_ecs_service(inventory_raw, ecs_raw, service_raw, elbv2_raw, health_raw,
                         service_arn, load_balancer_id, listener_port, client_ip, *,
                         rules_raw=None, host=None, path=None, attributes_raw=None):
-    """Bounded single-group, current-revision correlation; never a forwarding verdict."""
+    """Bounded single-group, explicit rolling-revision correlation; never a forwarding verdict."""
     if not isinstance(service_arn,str) or not SERVICE_ARN.fullmatch(service_arn):
         raise ValueError('Expected full ECS service ARN')
     region, account, cluster, name = SERVICE_ARN.fullmatch(service_arn).groups()
@@ -35,7 +35,7 @@ def inspect_ecs_service(inventory_raw, ecs_raw, service_raw, elbv2_raw, health_r
                service_binding=None,elb_analysis=None,registrations=[],tasks=[],time_gap_seconds=None,
                target_selection='NOT_EVALUATED',policy_status='NOT_EVALUATED',session_status='UNKNOWN',live_observation=False,
                limitations=['Offline unauthenticated snapshots; completeness asserted only.',
-                            'Single ECS service current task definition and single IP target group; rolling revisions, blue/green, and multi-group selection not modeled.',
+                            'Single ECS service and IP target group; explicit PRIMARY/ACTIVE rolling revisions only, no blue/green, weights or multi-group selection.',
                             'Primary IPv4 single ENI running awsvpc tasks only; health snapshot is not delivery eligibility.',
                             'Registration correlation only; no ELB-to-task policy/path, DNS, container listener or actual target selection verified.',
                             'No AWS API calls or packet transmission.'])
@@ -61,10 +61,33 @@ def inspect_ecs_service(inventory_raw, ecs_raw, service_raw, elbv2_raw, health_r
     b=bindings[0]; tg=b['targetGroupArn']; container=b['containerName']; port=b['containerPort']
     if _arn(tg,'targetgroup')[:2]!=(region,account) or not isinstance(container,str) or not container or not _port(port):
         return finish('SERVICE_BINDING_UNCONFIRMED')
-    containers=[c for c in _rows(definition.get('containerDefinitions',[])) if c.get('name')==container]
-    if len(containers)!=1: return finish('CONTAINER_DEFINITION_UNCONFIRMED')
-    mappings=[m for m in _rows(containers[0].get('portMappings',[])) if type(m.get('containerPort')) is int and m['containerPort']==port and m.get('protocol','tcp')=='tcp' and type(m.get('hostPort',port)) is int and m.get('hostPort',port)==port and 'containerPortRange' not in m]
-    if len(mappings)!=1: return finish('CONTAINER_PORT_MAPPING_UNCONFIRMED')
+    def mapping_reason(d):
+        containers=[c for c in _rows(d.get('containerDefinitions',[])) if c.get('name')==container]
+        if len(containers)!=1: return 'CONTAINER_DEFINITION_UNCONFIRMED'
+        mappings=[m for m in _rows(containers[0].get('portMappings',[])) if type(m.get('containerPort')) is int and m['containerPort']==port and m.get('protocol','tcp')=='tcp' and type(m.get('hostPort',port)) is int and m.get('hostPort',port)==port and 'containerPortRange' not in m]
+        return None if len(mappings)==1 else 'CONTAINER_PORT_MAPPING_UNCONFIRMED'
+    reason=mapping_reason(definition)
+    if reason: return finish(reason)
+    # Optional deployment evidence is part of the existing identity-bound service snapshot.
+    # Without it, retain the current-revision-only contract. Never infer old revisions from ARN family alone.
+    deployments=None
+    if 'deployments' in s:
+        config=s.get('deploymentConfiguration',{})
+        if not isinstance(config,dict) or config.get('strategy','ROLLING')!='ROLLING':
+            return finish('SERVICE_ROLLING_STRATEGY_UNCONFIRMED')
+        deployments={}; revisions=set(); primary=[]
+        for dep in _rows(s['deployments']):
+            did, revision, status=dep.get('id'),dep.get('taskDefinition'),dep.get('status')
+            if not isinstance(did,str) or not re.fullmatch(r'ecs-svc/[0-9]{1,32}',did) or did in deployments or status not in ('PRIMARY','ACTIVE') or not isinstance(revision,str) or revision in revisions:
+                return finish('SERVICE_DEPLOYMENT_EVIDENCE_UNCONFIRMED')
+            rev=definitions.get(revision)
+            if rev is None or DEF_ARN.fullmatch(revision).groups()[:3]!=DEF_ARN.fullmatch(da).groups()[:3] or rev.get('networkMode')!='awsvpc' or mapping_reason(rev):
+                return finish('SERVICE_DEPLOYMENT_REVISION_UNCONFIRMED')
+            deployments[did]=dict(deployment_id=did,task_definition_arn=revision,status=status)
+            revisions.add(revision)
+            if status=='PRIMARY': primary.append(revision)
+        if primary!=[da]: return finish('SERVICE_PRIMARY_DEPLOYMENT_UNCONFIRMED')
+        out['deployment_evidence']=dict(scope='SUBMITTED_ROLLING_DEPLOYMENTS_ONLY',deployments=list(deployments.values()),rollout_status='NOT_EVALUATED')
     out['service_binding']=dict(target_group_arn=tg,container_name=container,container_port=port,task_definition_arn=da)
     analysis=inspect_elb_targets(inventory_raw,elbv2_raw,health_raw,load_balancer_id,listener_port,client_ip,rules_raw=rules_raw,host=host,path=path,attributes_raw=attributes_raw)
     # Only consume registration and rule evidence; EC2-specific target policy/endpoint outputs are not used.
@@ -84,8 +107,16 @@ def inspect_ecs_service(inventory_raw, ecs_raw, service_raw, elbv2_raw, health_r
     for arn,t in relevant:
         row=dict(task_arn=arn,endpoint=None,status='UNKNOWN',reason='TASK_REVISION_UNCONFIRMED',registration_status='UNKNOWN')
         out['tasks'].append(row)
-        if TASK_ARN.fullmatch(arn).groups()[:3]!=(region,account,cluster) or t.get('taskDefinitionArn')!=da:
+        if TASK_ARN.fullmatch(arn).groups()[:3]!=(region,account,cluster):
             all_confirmed=False; continue
+        if deployments is None:
+            if t.get('taskDefinitionArn')!=da:
+                all_confirmed=False; continue
+        else:
+            did=t.get('startedBy'); dep=deployments.get(did) if isinstance(did,str) else None
+            if not dep or t.get('taskDefinitionArn')!=dep['task_definition_arn']:
+                row['reason']='TASK_DEPLOYMENT_REVISION_UNCONFIRMED'; all_confirmed=False; continue
+            row.update(task_definition_arn=dep['task_definition_arn'],deployment_id=did, deployment_status=dep['status'])
         ep=inspect_ecs_task(inventory_raw,ecs_raw,arn.rsplit('/',1)[-1])
         row['endpoint']=ep['endpoint']; row['reason']=ep['reason']
         if ep['status']!='TASK_ENDPOINT_CANDIDATE': all_confirmed=False; continue
@@ -103,5 +134,7 @@ def inspect_ecs_service(inventory_raw, ecs_raw, service_raw, elbv2_raw, health_r
             row['reason']='REGISTERED_PORT_DIFFERS_FROM_SERVICE_CONTAINER_PORT'; all_confirmed=False; continue
         candidate['registration_status']='MATCHED_REGISTRATION'
         row.update(task_arn=candidate['task_arn'],endpoint=candidate['endpoint'],status='REGISTRATION_MATCH_CANDIDATE',reason='MATCHED_TASK_ENI_IP_AND_CONTAINER_PORT')
+        if deployments is not None:
+            row.update({k:candidate[k] for k in ('task_definition_arn','deployment_id','deployment_status')})
     if any(t['registration_status']!='MATCHED_REGISTRATION' for t in out['tasks']): all_confirmed=False
     return finish('MATCHED_SERVICE_TASK_AND_ELB_IP_REGISTRATIONS' if all_confirmed else 'SERVICE_REGISTRATIONS_PARTIALLY_UNCONFIRMED','SERVICE_ELB_CORRELATION_CANDIDATE' if all_confirmed else 'UNKNOWN')

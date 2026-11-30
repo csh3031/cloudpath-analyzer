@@ -3,16 +3,19 @@ from ipaddress import IPv4Address, IPv4Network
 
 from backend.aws.peering_evidence import _load
 from backend.aws.policy_evidence import _acl, _sg, _port
+from backend.aws.prefix_list_evidence import load_link_prefix_lists
+from backend.iac.plan_adapter import _read
 from backend.aws.tgw_evidence import trace_transit_gateway
 
 
 def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destination_ip,
-                        source_port, destination_port):
+                        source_port, destination_port, *, source_prefix_list_raw=None, destination_prefix_list_raw=None):
     if not _port(source_port) or not _port(destination_port):
         raise ValueError('Expected explicit TCP ports in 1..65535')
-    route = trace_transit_gateway(source_raw, destination_raw, tgw_raw, source_ip, destination_ip)
-    _, _, ai = _load(source_raw)
-    _, _, bi = _load(destination_raw)
+    route = trace_transit_gateway(source_raw, destination_raw, tgw_raw, source_ip, destination_ip, source_prefix_list_raw=source_prefix_list_raw, destination_prefix_list_raw=destination_prefix_list_raw)
+    aid, a, ai = _load(source_raw)
+    bid, b, bi = _load(destination_raw)
+    (al, bl), _ = load_link_prefix_lists(source_prefix_list_raw, destination_prefix_list_raw, aid, bid, a, b, _read(tgw_raw)['collected_at'])
     ae, be = route['source_endpoint'], route['destination_endpoint']
     request, response = [], []
     result = dict(analysis_type='STATIC_AWS_SINGLE_TGW_TCP_CONSTRAINTS',
@@ -24,6 +27,9 @@ def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destina
                                'TGW NACL checks distinguish shared and distinct workload/attachment subnets.',
                                'SG references and prefix lists unresolved; no runtime SG tracking, host or application checks.',
                                'Conditional reply is not a packet observation. No AWS calls or packet transmission.'])
+
+    if source_prefix_list_raw is not None or destination_prefix_list_raw is not None:
+        result['limitations'][3] = 'SG references remain unresolved; inventory-bound IPv4 prefix lists supported for SG and VPC routes only; runtime tracking unverified.'
 
     def reserved(inv, ep):
         net=IPv4Network(next(s['CidrBlock'] for s in inv['Subnets'] if s['SubnetId']==ep['subnet_id']))
@@ -39,7 +45,7 @@ def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destina
     def direction(rows,src,dst,si,di,r,rev,port,enabled):
         # Destination attachment subnet is recorded before each direction's route checks.
         sa,da=rev['destination_attachment_subnet_id'],r['destination_attachment_subnet_id']
-        sg=lambda inv,ep,peer,egress: _sg({g['GroupId']:g for g in inv['SecurityGroups']},ep,peer,egress,port)
+        sg=lambda inv,ep,peer,egress: _sg({g['GroupId']:g for g in inv['SecurityGroups']},ep,peer,egress,port,prefix_lists=al if inv is ai else bl)
         acl=lambda inv,sub,peer,egress: _acl(inv['NetworkAcls'],dict(subnet_id=sub),peer,egress,port)
         tracked=dict(status='CONDITIONAL',reason='REQUIRES_ESTABLISHED_TRACKED_REQUEST')
         skip=dict(status='NOT_APPLICABLE',reason='TGW_SAME_SUBNET_DESTINATION_NACL_NOT_EVALUATED')

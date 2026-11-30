@@ -6,7 +6,8 @@ from ipaddress import IPv4Address, IPv4Network
 
 from backend.aws.snapshot import load_aws_snapshot, sanitize_inventory
 from backend.aws.endpoint_evidence import lookup_observed_endpoint
-from backend.aws.route_evidence import select_subnet_ipv4_route
+from backend.aws.route_evidence import select_link_vpc_route
+from backend.aws.prefix_list_evidence import load_link_prefix_lists
 from backend.iac.plan_adapter import _read
 
 TARGET_KEYS = ('GatewayId', 'NatGatewayId', 'TransitGatewayId', 'VpcPeeringConnectionId',
@@ -35,7 +36,7 @@ def _primary_only(vpc):
     return all(IPv4Network(a['CidrBlock']) == primary for a in vpc.get('CidrBlockAssociationSet', []))
 
 
-def trace_direct_peering(source_raw, destination_raw, peering_raw, source_ip, destination_ip):
+def trace_direct_peering(source_raw, destination_raw, peering_raw, source_ip, destination_ip, *, source_prefix_list_raw=None, destination_prefix_list_raw=None):
     """Compare two independently validated inventory snapshots and a dated Describe export.
 
     All results are configuration candidates, not proof of policy or live delivery.
@@ -65,6 +66,9 @@ def trace_direct_peering(source_raw, destination_raw, peering_raw, source_ip, de
                                'Same-region direct peering, primary IPv4 CIDRs and single-ENI EC2 only.',
                                'No SG/NACL, account identity, external forwarding or runtime verification.',
                                'No transitive peering, TGW, AWS API calls or packets.'])
+    (al, bl), (als, bls) = load_link_prefix_lists(source_prefix_list_raw, destination_prefix_list_raw, aid, bid, a, b, evidence['collected_at'])
+    if als is not None or bls is not None:
+        result['prefix_list_evidence'] = dict(source=als, destination=bls)
     def finish(status, reason):
         return dict(result, status=status, reason=reason)
     if a['vpc_id'] == b['vpc_id']:
@@ -110,7 +114,7 @@ def trace_direct_peering(source_raw, destination_raw, peering_raw, source_ip, de
     if not isinstance(state,dict) or state.get('Code')!='active':
         return finish('UNKNOWN','PEERING_NOT_CONFIRMED_ACTIVE')
     def direction(inv,endpoint,peer):
-        route=select_subnet_ipv4_route(inv,endpoint['subnet_id'],IPv4Address(peer))
+        route=select_link_vpc_route(inv,endpoint['subnet_id'],IPv4Address(peer),prefix_lists=al if inv is ai else bl)
         if route['status']!='ACTIVE_ROUTE_CANDIDATE':
             return route
         selected=route['selected_route']

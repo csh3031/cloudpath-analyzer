@@ -71,6 +71,8 @@ def lookup_observed_route(raw: bytes, source_subnet_id: str, destination_ip: str
 
     selection = select_subnet_ipv4_route(inventory, source_subnet_id, dst, prefix_lists=prefix_lists)
     result.update({key: selection[key] for key in ('route_table_id', 'association_type', 'selected_route')})
+    if 'matched_cidr' in selection and (selection['selected_route'] or {}).get('DestinationPrefixListId'):
+        result['matched_cidr'] = selection['matched_cidr']
     if selection['status'] != 'ACTIVE_ROUTE_CANDIDATE':
         return finish(selection['status'], selection['reason'])
     route = selection['selected_route']
@@ -80,7 +82,7 @@ def lookup_observed_route(raw: bytes, source_subnet_id: str, destination_ip: str
         'CoreNetworkArn', 'VpcEndpointId') if k in route]
     if targets != ['GatewayId'] or route['GatewayId'] != 'local':
         return unknown('SELECTED_ROUTE_TARGET_OUT_OF_SCOPE')
-    if IPv4Network(route['DestinationCidrBlock']) != primary:
+    if 'DestinationCidrBlock' not in route or IPv4Network(route['DestinationCidrBlock']) != primary:
         return unknown('LOCAL_ROUTE_CIDR_NOT_PRIMARY_VPC')
     return finish('LOCAL_CANDIDATE', 'OBSERVED_ACTIVE_LOCAL_ROUTE')
 
@@ -172,3 +174,11 @@ def select_subnet_ipv4_route(inventory, source_subnet_id, dst, *, prefix_lists=N
     if route.get('State') != 'active':
         return unknown('SELECTED_ROUTE_STATE_UNCONFIRMED')
     return finish('ACTIVE_ROUTE_CANDIDATE', 'OBSERVED_ACTIVE_ROUTE')
+
+
+def select_link_vpc_route(inventory, subnet_id, dst, *, prefix_lists=None):
+    """VPC-side lookup only; do not infer uncollected propagated paths."""
+    selected = select_subnet_ipv4_route(inventory, subnet_id, dst, prefix_lists=prefix_lists)
+    if prefix_lists is not None and any(t.get('PropagatingVgws') for t in inventory['RouteTables'] if t['RouteTableId']==selected.get('route_table_id')):
+        return dict(selected, status='UNKNOWN', reason='ROUTE_PROPAGATION_NOT_IN_SCOPE')
+    return selected

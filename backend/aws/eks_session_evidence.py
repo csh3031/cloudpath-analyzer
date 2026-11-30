@@ -114,7 +114,7 @@ def policy_check(policies, selected, other, namespaces, direction, destination, 
 
 
 def analyze_eks_pod_session(inventory_raw, eks_raw, policy_raw, source_namespace, source_pod,
-                            destination_namespace, destination_pod, source_port, destination_port, *, prefix_list_raw=None):
+                            destination_namespace, destination_pod, source_port, destination_port, *, prefix_list_raw=None, prefix_list_additional_times=()):
     if not _port(source_port) or not _port(destination_port): raise ValueError('Explicit TCP ports required')
     identity,meta,inv=_load(inventory_raw); eks=_read(eks_raw); doc=_read(policy_raw)
     if set(doc)!={'format','collected_at','eks_input_identity','complete','profile','networkPolicies'} or doc['format']!=FORMAT:
@@ -133,7 +133,7 @@ def analyze_eks_pod_session(inventory_raw, eks_raw, policy_raw, source_namespace
                           'Standard NetworkPolicy only; numeric TCP ports and label selectors; ipBlock and named policy ports unresolved.',
                           'CNI profile, controller-managed Pods and policy limits are asserted, not runtime proof; no admin policies or alternate enforcement.',
                           'AWS IPv4 CIDR SG/NACL and direct private ENI SG references; other references and missing/unsupported prefix list evidence unresolved; reply assumes delivered request and tracked connection. No AWS/Kubernetes calls or packets.'])
-    prefix_lists,prefix_summary=load_prefix_lists(prefix_list_raw,identity,meta['region'],meta['collected_at'],additional_times=(eks['collected_at'],doc['collected_at']))
+    prefix_lists,prefix_summary=load_prefix_lists(prefix_list_raw,identity,meta['region'],meta['collected_at'],additional_times=(eks['collected_at'],doc['collected_at'],*prefix_list_additional_times))
     if prefix_summary is not None: out['prefix_list_evidence']=prefix_summary
     def unknown(reason):
         out['request']=[dict(stage='EKS_SCOPE',status='UNKNOWN',reason=reason,evaluation_mode='PREDICTED_PATH')];out['first_request_stop']='EKS_SCOPE'
@@ -155,7 +155,7 @@ def analyze_eks_pod_session(inventory_raw, eks_raw, policy_raw, source_namespace
         if len(matches)!=1 or matches[0]['SubnetId']!=e['subnet_id']: return unknown('SUBNET_MISSING_OR_AMBIGUOUS')
         net=IPv4Network(matches[0]['CidrBlock'])
         if not net.subnet_of(primary) or int(ip)-int(net.network_address)<4 or ip==net.broadcast_address: return unknown('POD_SUBNET_ADDRESS_OUT_OF_SCOPE')
-    if not same_node and a['subnet_id']==b['subnet_id'] and any(same_subnet_delivery(inv,x,y)['status']!='ALLOW_CANDIDATE' for x,y in ((a,b),(b,a))): return unknown('SAME_SUBNET_NORMAL_LOCAL_CONFIGURATION_UNCONFIRMED')
+    if not same_node and a['subnet_id']==b['subnet_id'] and any(same_subnet_delivery(inv,x,y,prefix_lists=prefix_lists if prefix_list_raw is not None else None)['status']!='ALLOW_CANDIDATE' for x,y in ((a,b),(b,a))): return unknown('SAME_SUBNET_NORMAL_LOCAL_CONFIGURATION_UNCONFIRMED')
     namespaces=index(eks['namespaces']); pods=index(eks['pods'],True); policies=index(doc['networkPolicies'],True)
     sp=pods[(source_namespace,source_pod)]; dp=pods[(destination_namespace,destination_pod)]
     if any(ns not in namespaces for ns,_ in policies): return unknown('POLICY_NAMESPACE_UNCONFIRMED')
@@ -175,8 +175,10 @@ def analyze_eks_pod_session(inventory_raw, eks_raw, policy_raw, source_namespace
             checks=[('SOURCE_NETWORK_POLICY_EGRESS',np_reply if reply else np(sp,dp,'Egress'),start),('SOURCE_SG_EGRESS',skip,start),('SOURCE_NACL_EGRESS',skip,start),('LOCAL_ROUTE',node_route,start),('DESTINATION_NACL_INGRESS',skip,end),('DESTINATION_SG_INGRESS',skip,end),('DESTINATION_NETWORK_POLICY_INGRESS',np_reply if reply else np(dp,sp,'Ingress'),end)]
         else:
             same=start['subnet_id']==end['subnet_id']
-            local=same_subnet_delivery(inv,start,end) if same else {}
-            route=lookup_observed_route(inventory_raw,start['subnet_id'],end['private_ip']) if not same else local
+            local=same_subnet_delivery(inv,start,end,prefix_lists=prefix_lists if prefix_list_raw is not None else None) if same else {}
+            route=lookup_observed_route(inventory_raw,start['subnet_id'],end['private_ip'],prefix_lists=prefix_lists if prefix_list_raw is not None else None) if not same else local
+            if not same and any(t.get('PropagatingVgws') for t in inv['RouteTables'] if t['RouteTableId']==route.get('route_table_id')):
+                route=dict(route,status='UNKNOWN',reason='ROUTE_PROPAGATION_NOT_IN_SCOPE')
             direct = route['status'] in ('LOCAL_CANDIDATE','ALLOW_CANDIDATE') and not any(t.get('PropagatingVgws') for t in inv['RouteTables'] if t['RouteTableId']==route.get('route_table_id'))
             route_status={'LOCAL_CANDIDATE':'ALLOW_CANDIDATE','ALLOW_CANDIDATE':'ALLOW_CANDIDATE','BLOCKED':'BLOCKED'}.get(route['status'],'UNKNOWN')
             checks=[('SOURCE_NETWORK_POLICY_EGRESS',np_reply if reply else np(sp,dp,'Egress'),start),

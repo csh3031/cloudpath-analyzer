@@ -58,14 +58,16 @@ def analyze_ecs_task_session(inventory_raw, ecs_raw, source_task_id, destination
         net=IPv4Network(matches[0]['CidrBlock'])
         if not net.subnet_of(primary) or int(ip)-int(net.network_address)<4 or ip==net.broadcast_address:
             return unknown('TASK_SUBNET_ADDRESS_OUT_OF_SCOPE')
-    if a['subnet_id']==b['subnet_id'] and any(same_subnet_delivery(inv,x,y)['status']!='ALLOW_CANDIDATE' for x,y in ((a,b),(b,a))):
+    if a['subnet_id']==b['subnet_id'] and any(same_subnet_delivery(inv,x,y,prefix_lists=prefix_lists if prefix_list_raw is not None else None)['status']!='ALLOW_CANDIDATE' for x,y in ((a,b),(b,a))):
         return unknown('SAME_SUBNET_NORMAL_LOCAL_CONFIGURATION_UNCONFIRMED')
     groups={g['GroupId']:g for g in inv['SecurityGroups']}
     acls=inv['NetworkAcls']
     def direction(start,end,port,reply,enabled):
         same=start['subnet_id']==end['subnet_id']
-        local=same_subnet_delivery(inv,start,end) if same else {}
-        route=lookup_observed_route(inventory_raw,start['subnet_id'],end['private_ip']) if not same else local
+        local=same_subnet_delivery(inv,start,end,prefix_lists=prefix_lists if prefix_list_raw is not None else None) if same else {}
+        route=lookup_observed_route(inventory_raw,start['subnet_id'],end['private_ip'],prefix_lists=prefix_lists if prefix_list_raw is not None else None) if not same else local
+        if not same and any(t.get('PropagatingVgws') for t in inv['RouteTables'] if t['RouteTableId']==route.get('route_table_id')):
+            route=dict(route,status='UNKNOWN',reason='ROUTE_PROPAGATION_NOT_IN_SCOPE')
         direct = route['status'] in ('LOCAL_CANDIDATE','ALLOW_CANDIDATE') and not any(t.get('PropagatingVgws') for t in inv['RouteTables'] if t['RouteTableId']==route.get('route_table_id'))
         route_status={'LOCAL_CANDIDATE':'ALLOW_CANDIDATE','ALLOW_CANDIDATE':'ALLOW_CANDIDATE','BLOCKED':'BLOCKED'}.get(route['status'],'UNKNOWN')
         conditional=_result('CONDITIONAL','REQUIRES_ESTABLISHED_TRACKED_REQUEST')

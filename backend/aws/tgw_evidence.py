@@ -5,7 +5,8 @@ from ipaddress import IPv4Address, IPv4Network
 
 from backend.aws.peering_evidence import _load, _timestamp, _primary_only, TARGET_KEYS
 from backend.aws.endpoint_evidence import lookup_observed_endpoint
-from backend.aws.route_evidence import select_subnet_ipv4_route
+from backend.aws.route_evidence import select_link_vpc_route
+from backend.aws.prefix_list_evidence import load_link_prefix_lists
 from backend.iac.plan_adapter import _read
 
 
@@ -65,7 +66,7 @@ def _select_tgw(routes, dst):
     return dict(result,status='ACTIVE_ROUTE_CANDIDATE',reason='TGW_ACTIVE_ROUTE')
 
 
-def trace_transit_gateway(source_raw,destination_raw,tgw_raw,source_ip,destination_ip):
+def trace_transit_gateway(source_raw,destination_raw,tgw_raw,source_ip,destination_ip, *, source_prefix_list_raw=None, destination_prefix_list_raw=None):
     aid,a,ai=_load(source_raw); bid,b,bi=_load(destination_raw)
     doc=_read(tgw_raw)
     if set(doc)!={'format','collected_at','region','TransitGateways','TransitGatewayVpcAttachments','TransitGatewayRouteTables','route_exports'} or doc['format']!='cloudpath-tgw-evidence-v1':
@@ -85,6 +86,10 @@ def trace_transit_gateway(source_raw,destination_raw,tgw_raw,source_ip,destinati
                              'Same-region single TGW, two nonoverlapping primary IPv4 VPC CIDRs, single-ENI EC2; same-AZ attachment subnet required on both sides for this bounded model.',
                              'No prefix-list expansion, equal-prefix priority, appliance mode, VPN, Direct Connect or TGW peering inference.',
                              'No SG/NACL, host, runtime, account identity or AWS API verification.'])
+    (al, bl), (als, bls) = load_link_prefix_lists(source_prefix_list_raw, destination_prefix_list_raw, aid, bid, a, b, doc['collected_at'])
+    if als is not None or bls is not None:
+        result['prefix_list_evidence'] = dict(source=als, destination=bls)
+        result['limitations'][2] = 'VPC-side prefix lists only; no TGW-table prefix-list expansion, equal-prefix priority, appliance mode, VPN, Direct Connect or TGW peering inference.'
     def finish(status,reason): return dict(result,status=status,reason=reason)
     if a['vpc_id']==b['vpc_id'] or a['region']!=b['region'] or doc['region']!=a['region']:
         return finish('UNKNOWN','VPC_OR_REGION_SCOPE_UNSUPPORTED')
@@ -120,7 +125,7 @@ def trace_transit_gateway(source_raw,destination_raw,tgw_raw,source_ip,destinati
     def direction(inv,other,ep,src,dst,target_subnet,dest):
         out=dict(source_attachment_id=src['TransitGatewayAttachmentId'],destination_attachment_id=dst['TransitGatewayAttachmentId'],destination_attachment_subnet_id=target_subnet,source_route=None,tgw_route_table_id=None,tgw_route=None,destination_local_route=None)
         def stop(status,reason): return dict(out,status=status,reason=reason)
-        r=select_subnet_ipv4_route(inv,ep['subnet_id'],IPv4Address(dest)); out['source_route']=r
+        r=select_link_vpc_route(inv,ep['subnet_id'],IPv4Address(dest),prefix_lists=al if inv is ai else bl); out['source_route']=r
         if r['status']!='ACTIVE_ROUTE_CANDIDATE': return stop(r['status'],r['reason'])
         selected=r['selected_route']
         if [k for k in TARGET_KEYS if k in selected]!=['TransitGatewayId'] or selected['TransitGatewayId']!=gateway:
@@ -137,10 +142,10 @@ def trace_transit_gateway(source_raw,destination_raw,tgw_raw,source_ip,destinati
         r=_select_tgw(export.get('Routes'),IPv4Address(dest)); out['tgw_route']=r
         if r['status']!='ACTIVE_ROUTE_CANDIDATE': return stop(r['status'],r['reason'])
         if r['selected_route']['attachment_ids']!=[dst['TransitGatewayAttachmentId']]: return stop('UNKNOWN','TGW_ROUTE_NOT_DESTINATION_ATTACHMENT')
-        r=select_subnet_ipv4_route(other,target_subnet,IPv4Address(dest)); out['destination_local_route']=r
+        r=select_link_vpc_route(other,target_subnet,IPv4Address(dest),prefix_lists=al if other is ai else bl); out['destination_local_route']=r
         if r['status']!='ACTIVE_ROUTE_CANDIDATE': return stop(r['status'],r['reason'])
         selected=r['selected_route']
-        if [k for k in TARGET_KEYS if k in selected]!=['GatewayId'] or selected['GatewayId']!='local' or selected['DestinationCidrBlock']!=other['Vpcs'][0]['CidrBlock']:
+        if [k for k in TARGET_KEYS if k in selected]!=['GatewayId'] or selected['GatewayId']!='local' or selected.get('DestinationCidrBlock')!=other['Vpcs'][0]['CidrBlock']:
             return stop('UNKNOWN','DESTINATION_ATTACHMENT_LOCAL_ROUTE_NOT_CONFIRMED')
         return stop('TGW_ROUTE_CANDIDATE','OBSERVED_SINGLE_TGW_ROUTE')
     req=direction(ai,bi,ae,aa,ba,bsub,destination_ip); resp=direction(bi,ai,be,ba,aa,asub,source_ip)

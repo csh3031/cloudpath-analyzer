@@ -18,8 +18,9 @@ def run(x,mode='alb',bind=True,**kwargs):
         if attrs is not None:attrs['elbv2_input_identity']=ident
         x['svc']['ecs_input_identity']='sha256-ecs-task-v1:'+hashlib.sha256(raw(x['ecs'])).hexdigest()
     opts=dict(node_eni_id='eni-55555556' if nlb else 'eni-55555555',client_port=50000,backend_source_port=51000,health_source_port=52000)
+    client_ip=kwargs.pop('client_ip','10.0.1.10')
     opts.update(kwargs)
-    return inspect_ecs_elb_paths(*(raw(x[k]) for k in ('inv','ecs','svc','elb','health')),raw(node),'arn:aws:ecs:ap-northeast-2:000000000000:service/demo/'+('demo-tcp' if nlb else 'demo-api'),'2'*16 if nlb else '1'*16,443,'10.0.1.10',**opts,**({'attributes_raw':raw(attrs)} if nlb else {'rules_raw':raw(x['rules']),'host':'api.example.com','path':'/api/items'}))
+    return inspect_ecs_elb_paths(*(raw(x[k]) for k in ('inv','ecs','svc','elb','health')),raw(node),'arn:aws:ecs:ap-northeast-2:000000000000:service/demo/'+('demo-tcp' if nlb else 'demo-api'),'2'*16 if nlb else '1'*16,443,client_ip,**opts,**({'attributes_raw':raw(attrs)} if nlb else {'rules_raw':raw(x['rules']),'host':'api.example.com','path':'/api/items'}))
 def test_alb(inputs):
     r=run(inputs); t=r['targets'][0];assert r['status']=='ECS_ELB_PATH_CONSTRAINTS_CANDIDATE';assert t['backend_status']=='CONDITIONAL_CANDIDATE';assert t['health_check_status']=='BLOCKED';assert t['composition_status']=='TWO_LEGS_CONDITIONAL_CANDIDATE';assert r['session_status']=='UNKNOWN' and r['target_selection']=='NOT_EVALUATED' and not r['live_observation'];assert t['backend']['request'][-1]['reason']=='MATCHING_DIRECT_PEER_SG_REFERENCE'
 def test_nlb_translate(inputs):
@@ -88,3 +89,138 @@ def test_nlb_without_sg(inputs):
 
 def test_health_group(inputs):
     inputs['alb']['health_check']['target_group_arn']=inputs['elb']['TargetGroups'][0]['TargetGroupArn'];assert run(inputs)['reason']=='HEALTH_GROUP_IDENTITY_MISMATCH'
+
+@pytest.mark.parametrize('case',['nonmatch','blackhole','incomplete'])
+def test_h1a_elb_prefix_routes(inputs,case):
+    for t in inputs['inv']['inventory']['RouteTables']:
+        t['Routes'].append(dict(DestinationPrefixListId='pl-11111111',GatewayId='igw-12345678',State='blackhole' if case=='blackhole' else 'active'))
+    prefix=read('ecs_prefix_list_evidence');prefix['inventory_identity']=_load(raw(inputs['inv']))[0];prefix['prefix_lists'][0]['entries']=['10.0.3.0/24'] if case=='blackhole' else ['192.0.2.0/24'];prefix['prefix_lists'][0]['complete']=case!='incomplete'
+    r=run(inputs,prefix_list_raw=raw(prefix));f=r['frontend'];route=next(x for x in f['request'] if x['stage']=='LOCAL_ROUTE')
+    assert route['status']=={'nonmatch':'ALLOW_CANDIDATE','blackhole':'BLOCKED','incomplete':'UNKNOWN'}[case]
+    assert f['request_status']=={'nonmatch':'CONDITIONAL_CANDIDATE','blackhole':'BLOCKED','incomplete':'UNKNOWN'}[case]
+    assert r['session_status']=='UNKNOWN' and not r['live_observation']
+
+@pytest.mark.parametrize('side',['request','response'])
+def test_h1c_legacy_propagation(inputs,side):
+    original=run(inputs);rtid=next(x for x in original['frontend'][side] if x['stage']=='LOCAL_ROUTE')['route_evidence']['route_table_id']
+    next(t for t in inputs['inv']['inventory']['RouteTables'] if t['RouteTableId']==rtid)['PropagatingVgws']=[{'GatewayId':'vgw-12345678'}]
+    r=run(inputs);f=r['frontend'];route=next(x for x in f[side] if x['stage']=='LOCAL_ROUTE')
+    assert route['status']=='UNKNOWN' and route['reason']=='ROUTE_PROPAGATION_NOT_IN_SCOPE'
+    assert f[side+'_status']=='UNKNOWN' and r['session_status']=='UNKNOWN'
+    if side=='response':assert f['request_status']=='CONDITIONAL_CANDIDATE'
+
+
+@pytest.mark.parametrize('mixed',[False,True])
+def test_h1d_multiple_target_paths(inputs,mixed):
+    from test_aws_ecs_service_evidence import rolling_inputs
+    first,second,_=rolling_inputs(inputs['inv'],inputs['ecs'],inputs['svc'],inputs['health'],mixed=mixed)
+    # Make the second backend use a different SG so one candidate can be blocked independently.
+    inv=inputs['inv']['inventory'];new=copy.deepcopy(inv['SecurityGroups'][0]);new['GroupId']='sg-33333334';new['IpPermissions']=[];inv['SecurityGroups'].append(new)
+    next(e for e in inv['NetworkInterfaces'] if e['NetworkInterfaceId']=='eni-33333334')['Groups']=[dict(GroupId='sg-33333334')]
+    r=run(inputs);assert r['status']=='ECS_ELB_PATH_CONSTRAINTS_CANDIDATE',r['reason']
+    assert len(r['targets'])==2; a,b=r['targets']
+    assert a['task_arn']==first['taskArn'] and b['task_arn']==second['taskArn']
+    assert a['backend_status']=='CONDITIONAL_CANDIDATE' and b['backend_status']=='BLOCKED'
+    assert a['task_definition_arn']==first['taskDefinitionArn'] and b['task_definition_arn']==second['taskDefinitionArn']
+    assert b['composition_status']=='UNKNOWN' and r['target_selection']=='NOT_EVALUATED' and r['session_status']=='UNKNOWN'
+
+
+# Synthetic public-address strings are configuration fixtures only, never network targets.
+def external_alb(inputs):
+    inv=inputs['inv']['inventory'];inputs['elb']['LoadBalancers'][0]['Scheme']='internet-facing'
+    node=inv['NetworkInterfaces'][-2];node['Association']={'PublicIp':'12.0.0.50'};node['PrivateIpAddresses'][0]['Association']={'PublicIp':'12.0.0.50'}
+    inv['SecurityGroups'][-1]['IpPermissions']=[dict(IpProtocol='tcp',FromPort=443,ToPort=443,IpRanges=[dict(CidrIp='11.0.0.0/24')])]
+    return inv
+
+def external_run(inputs,**kwargs):
+    return run(inputs,external_client=True,client_ip=kwargs.pop('client_ip','11.0.0.10'),**kwargs)
+
+def test_h1e_external_alb(inputs):
+    external_alb(inputs);r=external_run(inputs);f=r['frontend'];t=r['targets'][0]
+    assert r['status']=='ECS_ELB_PATH_CONSTRAINTS_CANDIDATE'
+    assert r['client']['status']=='HYPOTHETICAL_EXTERNAL_CLIENT' and f['source_ip']=='11.0.0.10'
+    assert f['destination_ip']=='12.0.0.50' and f['destination_private_ip']=='10.0.3.50'
+    assert f['request_status']==f['response_status']=='CONDITIONAL_CANDIDATE'
+    assert f['request'][-1]['reason']=='MATCHING_IPV4_SG_RULE' and f['response'][2]['reason']=='DIRECT_IGW_RETURN_ROUTE_CANDIDATE'
+    assert f['response'][0]['status']=='CONDITIONAL' and f['external_runtime_status']=='UNKNOWN'
+    assert t['backend']['source_ip']=='10.0.3.50' and t['backend']['destination_ip']=='10.0.1.60'
+    assert t['composition_status']=='EXTERNAL_TWO_LEGS_CONDITIONAL_CANDIDATE'
+    assert t['health_check_status']=='BLOCKED' and r['session_status']=='UNKNOWN' and r['target_selection']=='NOT_EVALUATED' and not r['live_observation']
+
+@pytest.mark.parametrize('case',['absent','top_missing','different','carrier','duplicate','nonpublic','nat_duplicate'])
+def test_h1e_mapping_uncertain(inputs,case):
+    inv=external_alb(inputs);e=inv['NetworkInterfaces'][-2];a=e['PrivateIpAddresses'][0]
+    if case=='absent':e.pop('Association');a.pop('Association')
+    elif case=='top_missing':e.pop('Association')
+    elif case=='different':e['Association']['PublicIp']='12.0.0.51'
+    elif case=='carrier':e['Association']['CarrierIp']='12.0.0.51'
+    elif case=='duplicate':inv['NetworkInterfaces'][0]['Association']={'PublicIp':'12.0.0.50'}
+    elif case=='nonpublic':e['Association']['PublicIp']=a['Association']['PublicIp']='10.0.3.99'
+    else:inv['NatGateways'][0]['NatGatewayAddresses']=[dict(PublicIp='12.0.0.50')]
+    r=external_run(inputs);f=r['frontend'];assert f['request_status']=='UNKNOWN' and f['first_request_stop']=='LB_PUBLIC_ADDRESS_MAPPING'
+    assert f['destination_ip'] is None and f['response_status']=='NOT_EVALUATED' and f['request'][-1]['evaluation_mode']=='INDEPENDENT_CHECK'
+    assert r['targets'][0]['backend_status']=='CONDITIONAL_CANDIDATE' and r['targets'][0]['composition_status']=='UNKNOWN'
+
+@pytest.mark.parametrize('client',['10.0.1.10','100.64.0.1','192.0.2.1','12.0.0.50'])
+def test_h1e_external_client_scope(inputs,client):
+    external_alb(inputs);r=external_run(inputs,client_ip=client);assert r['reason']=='EXTERNAL_CLIENT_PUBLIC_IPV4_SCOPE_UNCONFIRMED' and r['frontend'] is None
+
+def test_h1e_internal_scope(inputs):
+    assert external_run(inputs)['reason']=='EXTERNAL_IPV4_ALB_SCOPE_REQUIRED'
+
+def test_h1e_external_nlb_deferred(inputs):
+    inputs['elb']['LoadBalancers'][1]['Scheme']='internet-facing'
+    assert external_run(inputs,mode='translate')['reason']=='EXTERNAL_IPV4_ALB_SCOPE_REQUIRED'
+
+@pytest.mark.parametrize('case',['missing','detached','edge'])
+def test_h1e_igw_ingress_scope(inputs,case):
+    inv=external_alb(inputs)
+    if case=='missing':inv['InternetGateways']=[]
+    elif case=='detached':inv['InternetGateways'][0]['Attachments'][0]['State']='attaching'
+    else:
+        inv['RouteTables'].append(dict(RouteTableId='rtb-99999999',VpcId='vpc-12345678',Associations=[dict(RouteTableAssociationId='rtbassoc-99999999',GatewayId='igw-12345678',AssociationState=dict(State='associated'))],Routes=[dict(DestinationCidrBlock='10.0.0.0/16',GatewayId='local',State='active')]))
+    f=external_run(inputs)['frontend'];assert f['request_status']=='UNKNOWN' and f['first_request_stop']=='IGW_INGRESS_SCOPE' and f['response_status']=='NOT_EVALUATED'
+    assert f['request'][0]['reason']==('IGW_EDGE_ROUTE_NOT_IN_SCOPE' if case=='edge' else 'IGW_ATTACHMENT_UNCONFIRMED')
+
+@pytest.mark.parametrize('case',['blackhole','nat','propagated','no_route','prefix_missing','prefix_blackhole','prefix_nonmatch'])
+def test_h1e_return_route(inputs,case):
+    inv=external_alb(inputs);t=inv['RouteTables'][0];prefix=None
+    if case=='blackhole':t['Routes'][-1]['State']='blackhole'
+    elif case=='nat':t['Routes'][-1].pop('GatewayId');t['Routes'][-1]['NatGatewayId']='nat-12345678'
+    elif case=='propagated':t['PropagatingVgws']=[dict(GatewayId='vgw-12345678')]
+    elif case=='no_route':t['Routes'].pop()
+    else:
+        t['Routes'].append(dict(DestinationPrefixListId='pl-11111111',GatewayId='igw-12345678',State='blackhole'))
+        if case!='prefix_missing':
+            prefix=read('ecs_prefix_list_evidence');prefix['inventory_identity']=_load(raw(inputs['inv']))[0];prefix['prefix_lists'][0]['entries']=['11.0.0.0/24' if case=='prefix_blackhole' else '13.0.0.0/24']
+    r=external_run(inputs,prefix_list_raw=raw(prefix) if prefix else None);f=r['frontend']
+    assert f['request_status']=='CONDITIONAL_CANDIDATE'
+    expected='BLOCKED' if case in ('blackhole','prefix_blackhole') else 'CONDITIONAL_CANDIDATE' if case=='prefix_nonmatch' else 'UNKNOWN'
+    assert f['response_status']==expected
+    assert f['conditional_first_response_stop']==(None if case=='prefix_nonmatch' else 'IGW_RETURN_ROUTE')
+    assert r['targets'][0]['composition_status']==('EXTERNAL_TWO_LEGS_CONDITIONAL_CANDIDATE' if case=='prefix_nonmatch' else 'UNKNOWN')
+
+@pytest.mark.parametrize('case',['sg_deny','sg_ref','acl_ingress','acl_reply'])
+def test_h1e_external_policy(inputs,case):
+    inv=external_alb(inputs)
+    if case=='sg_deny':inv['SecurityGroups'][-1]['IpPermissions']=[]
+    elif case=='sg_ref':inv['SecurityGroups'][-1]['IpPermissions']=[dict(IpProtocol='tcp',FromPort=443,ToPort=443,UserIdGroupPairs=[dict(GroupId='sg-12345678')])]
+    else:inv['NetworkAcls'][0]['Entries'].append(dict(RuleNumber=10,Protocol='6',RuleAction='deny',Egress=case=='acl_reply',CidrBlock='11.0.0.0/24',PortRange=dict(From=50000 if case=='acl_reply' else 443,To=50000 if case=='acl_reply' else 443)))
+    r=external_run(inputs);f=r['frontend'];assert r['targets'][0]['backend_status']=='CONDITIONAL_CANDIDATE'
+    if case=='acl_reply':assert f['request_status']=='CONDITIONAL_CANDIDATE' and f['response_status']=='BLOCKED' and f['conditional_first_response_stop']=='SOURCE_NACL_EGRESS'
+    else:assert f['request_status']==('UNKNOWN' if case=='sg_ref' else 'BLOCKED') and f['first_request_stop']==('DESTINATION_NACL_INGRESS' if case=='acl_ingress' else 'DESTINATION_SG_INGRESS') and f['response_status']=='NOT_EVALUATED'
+    assert r['targets'][0]['composition_status']=='UNKNOWN'
+
+@pytest.mark.parametrize('complete',[True,False])
+def test_h1e_external_prefix_sg(inputs,complete):
+    inv=external_alb(inputs);inv['SecurityGroups'][-1]['IpPermissions']=[dict(IpProtocol='tcp',FromPort=443,ToPort=443,PrefixListIds=[dict(PrefixListId='pl-11111111')])]
+    prefix=read('ecs_prefix_list_evidence');prefix['inventory_identity']=_load(raw(inputs['inv']))[0];prefix['prefix_lists'][0].update(entries=['11.0.0.0/24'],complete=complete)
+    f=external_run(inputs,prefix_list_raw=raw(prefix))['frontend'];assert f['request_status']==('CONDITIONAL_CANDIDATE' if complete else 'UNKNOWN')
+    assert f['request'][-1]['reason']==('MATCHING_IPV4_PREFIX_LIST_RULE' if complete else 'SG_RULE_UNRESOLVED')
+
+def test_h1e_mode_type(inputs):
+    with pytest.raises(ValueError):run(inputs,external_client='true')
+
+def test_h1e_external_loopback_rejected(inputs):
+    external_alb(inputs)
+    with pytest.raises(ValueError,match='unicast IPv4'):external_run(inputs,client_ip='127.0.0.1')

@@ -1924,6 +1924,40 @@ document.getElementById('layout-restore').addEventListener('click',()=>restoreLa
 document.getElementById('layout-clear').addEventListener('click',resetAllLayout);
 if(layoutKey){const restored=restoreLayout(true);render();if(restored&&layoutRejected)reportLayout('저장 배치 복원 · 현재 화면에서 적용 불가한 이동 '+layoutRejected+'개는 자동 위치 사용');}
 else {render();reportLayout('입력 지문 없음 · 배치 저장 및 복원 미지원');}
+// S3_VIEW_HISTORY_BEGIN
+// Only explicit S3 navigation stores bounded presentation preferences in this history entry.
+// No graph, resource ID, result, input bytes, credential or token is stored.
+function s3ViewHistory(identity,viewMode,scale,hover,left,top){
+  if(!layoutStorageKey(identity)||!LAYOUT_MODES.includes(viewMode)||
+     typeof scale!=='number'||!Number.isFinite(scale)||scale<MIN_ZOOM||scale>MAX_ZOOM||
+     typeof hover!=='boolean'||![left,top].every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1000000))return null;
+  return {version:1,identity,mode:viewMode,zoom:scale,hover,left,top};
+}
+function readS3ViewHistory(state,identity,navigationType){
+  if(navigationType!=='back_forward'||!state||typeof state!=='object')return null;
+  const v=state.cloudpathS3View;
+  if(!v||typeof v!=='object'||Array.isArray(v)||v.version!==1||v.identity!==identity||
+     Object.keys(v).sort().join(',')!=='hover,identity,left,mode,top,version,zoom')return null;
+  return s3ViewHistory(identity,v.mode,v.zoom,v.hover,v.left,v.top);
+}
+function captureS3View(event){
+  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  const saved=s3ViewHistory(GRAPHS.input_identity,mode,zoom,resourceHoverToggle.checked,viewport.scrollLeft,viewport.scrollTop);
+  if(!saved)return;
+  try{history.replaceState({cloudpathS3View:saved},'');}catch(_){/* Navigation remains available; no alternative storage. */}
+}
+function restoreS3View(){
+  const type=performance.getEntriesByType('navigation')[0]?.type;
+  const saved=readS3ViewHistory(history.state,GRAPHS.input_identity,type);
+  if(!saved)return;
+  if(mode!==saved.mode){mode=saved.mode;render();}
+  resourceHoverToggle.checked=saved.hover;
+  setZoom(saved.zoom);
+  viewport.scrollLeft=saved.left;viewport.scrollTop=saved.top;
+}
+// S3_VIEW_HISTORY_END
+document.querySelector('a[href="/s3"]')?.addEventListener('click',captureS3View);
+restoreS3View();
   </script>
 
   <script>

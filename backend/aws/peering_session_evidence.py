@@ -3,15 +3,18 @@ from ipaddress import IPv4Address, IPv4Network
 
 from backend.aws.peering_evidence import trace_direct_peering, _load
 from backend.aws.policy_evidence import _acl, _sg, _port
+from backend.aws.prefix_list_evidence import load_link_prefix_lists
+from backend.iac.plan_adapter import _read
 
 
 def analyze_peering_session(source_raw, destination_raw, peering_raw, source_ip,
-                            destination_ip, source_port, destination_port):
+                            destination_ip, source_port, destination_port, *, source_prefix_list_raw=None, destination_prefix_list_raw=None):
     if not _port(source_port) or not _port(destination_port):
         raise ValueError('Expected explicit TCP ports in 1..65535')
-    route = trace_direct_peering(source_raw, destination_raw, peering_raw, source_ip, destination_ip)
-    _, _, ai = _load(source_raw)
-    _, _, bi = _load(destination_raw)
+    route = trace_direct_peering(source_raw, destination_raw, peering_raw, source_ip, destination_ip, source_prefix_list_raw=source_prefix_list_raw, destination_prefix_list_raw=destination_prefix_list_raw)
+    aid, a, ai = _load(source_raw)
+    bid, b, bi = _load(destination_raw)
+    (al, bl), _ = load_link_prefix_lists(source_prefix_list_raw, destination_prefix_list_raw, aid, bid, a, b, _read(peering_raw)['collected_at'])
     ae, be = route['source_endpoint'], route['destination_endpoint']
     request, response = [], []
     result = dict(analysis_type='STATIC_AWS_DIRECT_PEERING_TCP_CONSTRAINTS',
@@ -27,6 +30,9 @@ def analyze_peering_session(source_raw, destination_raw, peering_raw, source_ip,
                                'Reply assumes delivered request and tracked TCP connection.',
                                'Host, application, VPC BPA, gateway ingress routing and live state unverified.',
                                'No AWS API calls or packet transmission.'])
+    if source_prefix_list_raw is not None or destination_prefix_list_raw is not None:
+        result['limitations'][2] = 'SG references remain unresolved; inventory-bound IPv4 prefix lists supported for SG and VPC routes only; runtime tracking unverified.'
+
     def reserved(inv, ep):
         subnet = next(s for s in inv['Subnets'] if s['SubnetId']==ep['subnet_id'])
         net=IPv4Network(subnet['CidrBlock']); ip=IPv4Address(ep['private_ip'])
@@ -39,7 +45,7 @@ def analyze_peering_session(source_raw, destination_raw, peering_raw, source_ip,
         return active and evidence['status'] in ('ALLOW_CANDIDATE','CONDITIONAL')
     def run(rows,src,dst,si,di,lookup,port,enabled):
         reply=rows is response
-        sg=lambda inv,ep,peer,egress: _sg({g['GroupId']:g for g in inv['SecurityGroups']},ep,peer,egress,port)
+        sg=lambda inv,ep,peer,egress: _sg({g['GroupId']:g for g in inv['SecurityGroups']},ep,peer,egress,port,prefix_lists=al if inv is ai else bl)
         tracked=dict(status='CONDITIONAL',reason='REQUIRES_ESTABLISHED_TRACKED_REQUEST')
         re=dict(lookup)
         re['status']='ALLOW_CANDIDATE' if lookup['status']=='PEERING_ROUTE_CANDIDATE' else lookup['status']

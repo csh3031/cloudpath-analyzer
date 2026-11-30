@@ -7,11 +7,12 @@ from ipaddress import IPv4Address, IPv4Network
 from backend.aws.local_delivery_evidence import same_subnet_delivery
 from backend.aws.endpoint_evidence import lookup_observed_endpoint
 from backend.aws.route_evidence import lookup_observed_route
+from backend.aws.prefix_list_evidence import load_prefix_lists
 from backend.aws.snapshot import load_aws_snapshot, sanitize_inventory
 from backend.iac.plan_adapter import _read
 
 
-def trace_observed_forwarding(raw: bytes, source_ip: str, destination_ip: str) -> dict:
+def trace_observed_forwarding(raw: bytes, source_ip: str, destination_ip: str, *, prefix_list_raw=None) -> dict:
     """Compose endpoint and route evidence for distinct cross-subnet IPv4 EC2s.
 
     Reverse lookup is independent and hypothetical, even if request is blocked.
@@ -21,6 +22,8 @@ def trace_observed_forwarding(raw: bytes, source_ip: str, destination_ip: str) -
         raise ValueError('Expected immutable AWS inventory bytes')
     _, identity, meta = load_aws_snapshot(raw)
     inv = sanitize_inventory(_read(raw)['inventory'])
+    lists, prefix_summary = load_prefix_lists(prefix_list_raw, identity, meta['region'], meta['collected_at'])
+    route_lists = lists if prefix_list_raw is not None else None
     endpoints = {
         'source': lookup_observed_endpoint(raw, source_ip),
         'destination': lookup_observed_endpoint(raw, destination_ip),
@@ -62,13 +65,13 @@ def trace_observed_forwarding(raw: bytes, source_ip: str, destination_ip: str) -
         if start['eni_id'] == end['eni_id'] or start['private_ip'] == end['private_ip']:
             return finish('UNKNOWN', 'SAME_ENDPOINT_NOT_IN_SCOPE')
         if start['subnet_id'] == end['subnet_id']:
-            local=same_subnet_delivery(inv,start,end)
+            local=same_subnet_delivery(inv,start,end,prefix_lists=route_lists)
             result['local_delivery']=local
             if local['status']!='ALLOW_CANDIDATE': return finish('UNKNOWN',local['reason'])
             add('SAME_SUBNET_DIRECT',start['subnet_id'],conditional_delivery=True)
             add('DESTINATION_ENDPOINT',end['eni_id'],ip=end['private_ip'],subnet_id=end['subnet_id'],instance_id=end['instance_id'])
             return finish('FORWARDING_CANDIDATE',local['reason'])
-        route = lookup_observed_route(raw, start['subnet_id'], end['private_ip'])
+        route = lookup_observed_route(raw, start['subnet_id'], end['private_ip'], prefix_lists=route_lists)
         result['route_lookup'] = route
         table_id = route['route_table_id']
         if table_id is not None:
@@ -97,6 +100,7 @@ def trace_observed_forwarding(raw: bytes, source_ip: str, destination_ip: str) -
                 input_identity=identity, collected_at=meta['collected_at'],
                 vpc_id=meta['vpc_id'], region=meta['region'],
                 endpoints=endpoints, request=request, response=response,
+                **({'prefix_list_evidence':prefix_summary} if prefix_summary is not None else {}),
                 session_status='NOT_EVALUATED', live_observation=False,
                 limitations=[
                     'Candidate paths are not observed packets or session success.',

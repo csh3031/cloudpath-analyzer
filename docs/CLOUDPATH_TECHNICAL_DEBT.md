@@ -149,3 +149,13 @@ CP-DEBT-013/016 PARTIAL, 015/017 OPEN 유지. 기존 S3 원본 통합 증거와 
 ### G5d.2b 추적 메모
 
 CP-DEBT-013/016 PARTIAL, 015/017 OPEN 유지. 같은 계정 기존 IAM 정책 문서/Attachment Overlay의 가상 통합 접근 후보 비교 추가. 원본 증거 및 네트워크 유지, 지원 범위 외 판정 UNKNOWN 또는 NOT_EVALUATED. 가상 거부·허용 경로 부재·고정 경로 차단 구분. 실제 AWS, 교차 계정 가상 비교, Boundary 변경, 런타임 Session 버전 추정, 기존 잔여 브라우저 검수 및 Phase 8 보안 실측 미완료. G5e 편집 UX 개선(문서 변경 없을 때 경고, 덮어쓰기 확인, 변경된 값 및 저장 전 요약 강조) 및 원본/가상 자연어 구분 강화 유지.
+
+- 2026-11-30 / 7-H1a: CP-DEBT-002 PARTIAL 유지. 기존 inventory-bound IPv4 Prefix List 검증을 EC2/ECS/cross-node EKS/내부 ELB-ECS direct 경로의 route selector 및 same-subnet guard와 연결. SG/route 근거 공유, 불명확한 목록/우선순위/전파/비-local 경로 UNKNOWN 및 blackhole 처리 유지. 신규 합성 26; 사용자 전체 회귀 대기. 교차 VPC SG reference, middlebox/translation, Peering/TGW/egress 및 Service route 통합, 외부 ELB, NLB preserve-client, 다중 target/revision, 실제 수집 및 AWS 검증은 미완료. 관련 기술부채와 필수 출시 게이트 유지.
+
+- 2026-11-30 / 7-H1b: CP-DEBT-002 PARTIAL 유지. 기존 공통 prefix list 검증과 route selector를 Peering/TGW VPC-side route 및 양측 SG, Egress NAT/IGW route·SG·조건부 NAT return에 연결. 각 inventory binding과 전체 수집 시간 창 확인, 잘못된 scope/누락 및 opt-in propagation UNKNOWN. TGW table prefix lists, cross-VPC SG 및 middlebox/translation, EKS Service route, legacy 전파, 외부 ELB/NLB preserve-client, 다중 target/revision, 실제 AWS 검증과 H4 web 입력 미완료. 신규 합성 36; 사용자 전체 회귀 대기. 기존 출시 게이트 유지.
+
+- 2026-11-30 / 7-H1c: CP-DEBT-002/003/004/005 PARTIAL 유지. EKS Service DNAT 후보 backend/return에 기존 공통 prefix list route/SG 검증 연결, 전체 6종 증거 시간 창 확인. ECS/EKS direct 및 ECS-ELB cross-subnet legacy propagation guard 통일(UNKNOWN). 실제 CNI/translation, cross-VPC SG/중간장비, TGW 자체 route table, 외부 ELB/NLB, 다중 target/revision, H4 입력, AWS 검증은 미완료. 합성 22, 사용자 전체 회귀 대기. 출시 게이트 유지.
+
+- 2026-11-30 / 7-H1d: CP-DEBT-005 PARTIAL 유지. single IP target group의 대표 다중 등록 및 동일 family ECS rolling PRIMARY/ACTIVE revision을 명시적 deployment/task startedBy/definition 및 기존 ENI/port 증거로 상관 확인. 각 target backend/health 독립 분석, 실제 선택/rollout/health 미확정. weighted/multi-group, 기타 배포 전략, 외부 ELB/NLB preserve-client, cross-VPC SG/중간장비, TGW table, H4 입력 및 실제 AWS 검증 미완료. 합성25, 사용자 전체 회귀 대기. 출시 게이트 유지.
+
+- 2026-11-30 / 7-H1e: CP-DEBT-005 PARTIAL 유지. explicit external IPv4 internet-facing ALB node frontend, public association/IGW/local ingress rules/conditional return route, independent backend/health constraints. 외부 NLB/preserve-client, edge routing, 외부 runtime/DNS/Block Public Access, cross-VPC SG, TGW 자체 table, H4 입력 및 실제 AWS 검증 미완료. 신규 합성32, 사용자 전체 회귀 대기. 출시 게이트 유지.

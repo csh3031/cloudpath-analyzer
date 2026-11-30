@@ -3,6 +3,7 @@ from ipaddress import IPv4Address, IPv4Network
 
 from backend.aws.endpoint_evidence import lookup_observed_endpoint
 from backend.aws.route_evidence import select_subnet_ipv4_route
+from backend.aws.prefix_list_evidence import load_prefix_lists
 from backend.aws.snapshot import load_aws_snapshot, sanitize_inventory, FORMAT_V2
 from backend.iac.plan_adapter import _read
 from backend.aws.translation_evidence import mapping_evidence
@@ -12,7 +13,7 @@ _TARGETS = ('GatewayId', 'NatGatewayId', 'TransitGatewayId', 'VpcPeeringConnecti
             'LocalGatewayId', 'CarrierGatewayId', 'CoreNetworkArn', 'VpcEndpointId')
 
 
-def trace_internet_egress(raw: bytes, source_ip: str, destination_ip: str) -> dict:
+def trace_internet_egress(raw: bytes, source_ip: str, destination_ip: str, *, prefix_list_raw=None) -> dict:
     """Inspect EC2 -> IGW or EC2 -> public NAT -> IGW configuration only.
 
     No network calls, no policy or session verdict, no synthesized NAT mapping.
@@ -23,6 +24,7 @@ def trace_internet_egress(raw: bytes, source_ip: str, destination_ip: str) -> di
     _, identity, meta = load_aws_snapshot(raw)
     doc = _read(raw)
     inv = sanitize_inventory(doc['inventory'], version=doc['format'])
+    lists, summary = load_prefix_lists(prefix_list_raw, identity, meta['region'], meta['collected_at'])
     out = dict(analysis_type='STATIC_AWS_INTERNET_EGRESS', input_identity=identity,
                region=meta['region'], vpc_id=meta['vpc_id'], collected_at=meta['collected_at'],
                source_ip=source_ip, destination_ip=destination_ip, endpoint=None,
@@ -34,6 +36,9 @@ def trace_internet_egress(raw: bytes, source_ip: str, destination_ip: str) -> di
                    ('Address mapping candidates use v2 configuration; runtime NAT state and source port are unknown.' if doc['format']==FORMAT_V2 else 'Inventory v1 does not collect EC2 public IP associations or NAT address mappings.'),
                    'No SG/NACL, gateway ingress routing, translation state or return path evaluation.',
                    'No AWS API calls or packets transmitted.'])
+
+    if summary is not None:
+        out['prefix_list_evidence'] = summary
 
     def finish(status, reason):
         return dict(out, status=status, reason=reason)
@@ -72,9 +77,11 @@ def trace_internet_egress(raw: bytes, source_ip: str, destination_ip: str) -> di
     add('SOURCE_ENDPOINT', endpoint['eni_id'])
 
     def select(subnet_id):
-        selected = select_subnet_ipv4_route(inv, subnet_id, dst)
-        out['route_lookups'].append(dict(selected, source_subnet_id=subnet_id))
+        selected = select_subnet_ipv4_route(inv, subnet_id, dst, prefix_lists=lists if prefix_list_raw is not None else None)
         tid = selected['route_table_id']
+        if prefix_list_raw is not None and tid is not None and tables[tid].get('PropagatingVgws'):
+            selected = dict(selected,status='UNKNOWN',reason='ROUTE_PROPAGATION_NOT_IN_SCOPE')
+        out['route_lookups'].append(dict(selected, source_subnet_id=subnet_id))
         if tid is not None:
             add('ROUTE_LOOKUP', tid)
             if tables[tid].get('PropagatingVgws'):

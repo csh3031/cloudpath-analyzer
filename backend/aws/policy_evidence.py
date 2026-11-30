@@ -140,7 +140,7 @@ def evaluate_observed_policy(raw: bytes, source_ip: str, destination_ip: str, so
     """
     if not _port(source_port) or not _port(destination_port):
         raise ValueError('Expected explicit TCP source and destination ports in 1..65535')
-    forward = trace_observed_forwarding(raw, source_ip, destination_ip)
+    forward = trace_observed_forwarding(raw, source_ip, destination_ip, prefix_list_raw=prefix_list_raw)
     inv = sanitize_inventory(_read(raw)['inventory'])
     prefix_lists, prefix_summary = load_prefix_lists(prefix_list_raw, forward['input_identity'], forward['region'], forward['collected_at'])
     groups = {g['GroupId']:g for g in inv['SecurityGroups']}
@@ -169,5 +169,5 @@ def evaluate_observed_policy(raw: bytes, source_ip: str, destination_ip: str, so
                 session_status='NOT_EVALUATED', live_observation=False,
                 limitations=['Independent policy checks are not traversed packet hops.',
                              'SG reply requires tracked connection evidence/assumption; untracked and runtime tracking behavior not established.',
-                             'Direct same-VPC verified private ENI SG references are supported; other references unresolved; optional version-bound customer-managed IPv4 prefix list evidence only; no prefix-list routes.',
+                             ('Direct same-VPC verified private ENI SG references are supported; other references unresolved; optional version-bound customer-managed IPv4 prefix list evidence only; no prefix-list routes.' if prefix_list_raw is None else 'Direct same-VPC verified private ENI SG references and optional inventory-bound IPv4 prefix lists; route selection only, non-local targets remain unresolved.'),
                              'Snapshot freshness, completeness and authenticity not established; host firewall and application not evaluated.'])

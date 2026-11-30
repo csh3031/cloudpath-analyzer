@@ -103,3 +103,20 @@ def match_prefix_list(pair, lists, ip):
         if IPv4Address(ip) in net:
             return True, dict(detail,matched_cidr=str(net))
     return False, detail
+
+
+def load_link_prefix_lists(source_raw, destination_raw, source_identity, destination_identity,
+                           source_meta, destination_meta, link_time):
+    """Bind each list to its own VPC snapshot; include all supplied evidence times."""
+    times = [source_meta['collected_at'], destination_meta['collected_at'], link_time]
+    for raw in (source_raw, destination_raw):
+        if raw is not None:
+            if not isinstance(raw, bytes) or len(raw) > 5*1024*1024:
+                raise ValueError('Prefix list evidence exceeds input limit or is not bytes')
+            doc = _read(raw)
+            if not isinstance(doc, dict) or 'collected_at' not in doc:
+                raise ValueError('Expected normalized prefix list evidence wrapper')
+            times.append(doc['collected_at'])
+    a, sa = load_prefix_lists(source_raw, source_identity, source_meta['region'], source_meta['collected_at'], additional_times=times)
+    b, sb = load_prefix_lists(destination_raw, destination_identity, destination_meta['region'], destination_meta['collected_at'], additional_times=times)
+    return (a if source_raw is not None else None, b if destination_raw is not None else None), (sa, sb)

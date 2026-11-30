@@ -36,3 +36,39 @@ def test_storage_wiring_scoped_clear_and_revalidation():
     assert 'const saved=decodeSavedLayout(raw,GRAPHS)' in HTML
     assert 'if(validManualPlacement(base,next,g.regions,g.obstacles,g.bounds))placeNode(element,next);else layoutRejected++;' in HTML
     assert 'restoreLayout(true);render()' in HTML
+
+
+# G5e.2p1: S3 same-tab history restores only bounded presentation settings.
+HISTORY_JS=HTML.split('// S3_VIEW_HISTORY_BEGIN\n',1)[1].split('// S3_VIEW_HISTORY_END',1)[0]
+HISTORY_PRE="""const MIN_ZOOM=.2,MAX_ZOOM=2.25,LAYOUT_MODES=['network_graph','reference_graph'];
+const a='sha256-aws-v2:'+'a'.repeat(64),b='sha256-aws-v2:'+'b'.repeat(64);
+function layoutStorageKey(x){return /^sha256-aws-v2:[0-9a-f]{64}$/.test(x)?x:null;}
+const v=s3ViewHistory(a,'network_graph',1.2,false,25,40);
+const state={cloudpathS3View:v};
+"""
+def history_run(code):
+    return json.loads(subprocess.check_output(['node','-e',HISTORY_PRE+HISTORY_JS+'\n'+code],text=True,timeout=10))
+
+
+def test_s3_history_exact_view_state_roundtrip():
+    assert history_run("console.log(JSON.stringify(readS3ViewHistory(state,a,'back_forward')))")==dict(version=1,identity='sha256-aws-v2:'+'a'*64,mode='network_graph',zoom=1.2,hover=False,left=25,top=40)
+
+
+def test_s3_history_rejects_fresh_navigation_reload_and_changed_input():
+    assert history_run("console.log(JSON.stringify([readS3ViewHistory(state,a,'navigate'),readS3ViewHistory(state,a,'reload'),readS3ViewHistory(state,b,'back_forward'),readS3ViewHistory(null,a,'back_forward')]))")==[None]*4
+
+
+def test_s3_history_rejects_invalid_or_extra_fields():
+    assert history_run("console.log(JSON.stringify([{zoom:0},{zoom:9},{zoom:NaN},{hover:'false'},{mode:'bad'},{left:-1},{top:1000001},{version:2},{token:'x'}].map(p=>readS3ViewHistory({cloudpathS3View:{...v,...p}},a,'back_forward'))))")==[None]*9
+
+
+def test_s3_history_capture_restore_uses_actual_zoom_and_no_extra_storage():
+    code="""let mode='network_graph',zoom=1.2,renderCount=0,writeCount=0;
+const GRAPHS={input_identity:a},resourceHoverToggle={checked:false},viewport={scrollLeft:25,scrollTop:40};
+const history={state:null,replaceState(s){this.state=s;writeCount++;}},performance={getEntriesByType(){return [{type:'back_forward'}];}};
+function render(){renderCount++;}function setZoom(z){zoom=z;}
+const event={button:0};captureS3View({...event,ctrlKey:true});captureS3View(event);
+zoom=.4;resourceHoverToggle.checked=true;viewport.scrollLeft=0;viewport.scrollTop=0;restoreS3View();
+console.log(JSON.stringify([zoom,resourceHoverToggle.checked,viewport.scrollLeft,viewport.scrollTop,writeCount,renderCount,Object.keys(history.state.cloudpathS3View).sort()]));"""
+    assert history_run(code)==[1.2,False,25,40,1,0,['hover','identity','left','mode','top','version','zoom']]
+    assert 'restoreS3View();' in HTML and "addEventListener('click',captureS3View)" in HTML

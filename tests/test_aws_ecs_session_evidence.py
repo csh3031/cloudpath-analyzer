@@ -146,3 +146,12 @@ def test_same_subnet(inputs):
     r=run(inputs)
     assert r['request_status']==r['response_status']=='CONDITIONAL_CANDIDATE'
     assert r['request'][1]['status']==r['request'][3]['status']=='NOT_APPLICABLE'
+
+@pytest.mark.parametrize('side',['request','response'])
+def test_h1c_legacy_propagation(inputs,side):
+    original=run(inputs);rtid=next(x for x in original[side] if x['stage']=='LOCAL_ROUTE')['route_evidence']['route_table_id']
+    next(t for t in inputs[0]['inventory']['RouteTables'] if t['RouteTableId']==rtid)['PropagatingVgws']=[{'GatewayId':'vgw-12345678'}]
+    r=run(inputs);route=next(x for x in r[side] if x['stage']=='LOCAL_ROUTE')
+    assert route['status']=='UNKNOWN' and route['reason']=='ROUTE_PROPAGATION_NOT_IN_SCOPE'
+    assert r[side+'_status']=='UNKNOWN' and r['session_status']=='UNKNOWN'
+    if side=='response':assert r['request_status']=='CONDITIONAL_CANDIDATE'

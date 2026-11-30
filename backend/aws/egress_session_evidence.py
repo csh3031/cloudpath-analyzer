@@ -1,6 +1,7 @@
 """Bounded static internet egress TCP policy constraints, not a live session."""
 from backend.aws.egress_evidence import trace_internet_egress
 from backend.aws.policy_evidence import _acl, _sg, _port
+from backend.aws.prefix_list_evidence import load_prefix_lists
 from backend.aws.route_evidence import lookup_observed_route
 from backend.aws.snapshot import sanitize_inventory
 from backend.iac.plan_adapter import _read
@@ -37,10 +38,11 @@ def _port_range_acl(acls, endpoint, peer, low=1024, high=65535):
 
 
 def analyze_internet_egress_session(raw: bytes, source_ip: str, destination_ip: str,
-                                    source_port: int, destination_port: int) -> dict:
+                                    source_port: int, destination_port: int, *, prefix_list_raw=None) -> dict:
     if not _port(source_port) or not _port(destination_port):
         raise ValueError('Expected explicit TCP ports in 1..65535')
-    route = trace_internet_egress(raw, source_ip, destination_ip)
+    route = trace_internet_egress(raw, source_ip, destination_ip, prefix_list_raw=prefix_list_raw)
+    lists, _ = load_prefix_lists(prefix_list_raw, route['input_identity'], route['region'], route['collected_at'])
     doc = _read(raw)
     inv = sanitize_inventory(doc['inventory'], version=doc['format'])
     acls = inv['NetworkAcls']
@@ -77,7 +79,7 @@ def analyze_internet_egress_session(raw: bytes, source_ip: str, destination_ip: 
             append(request,'EGRESS_SCOPE',_result('UNKNOWN',route['reason']))
         else:
             groups = {g['GroupId']:g for g in inv['SecurityGroups']}
-            append(request,'SOURCE_SG_EGRESS',_sg(groups,ep,peer,True,destination_port))
+            append(request,'SOURCE_SG_EGRESS',_sg(groups,ep,peer,True,destination_port,prefix_lists=lists))
             append(request,'SOURCE_NACL_EGRESS',_acl(acls,ep,peer,True,destination_port))
             status = route['status']
             # Split first route from NAT-side route so a later blackhole does not
@@ -116,7 +118,7 @@ def analyze_internet_egress_session(raw: bytes, source_ip: str, destination_ip: 
                 if nat:
                     append(response,'NAT_SUBNET_INGRESS_PORT_RANGE',_port_range_acl(acls,nat_ep,peer))
                     append(response,'NAT_REVERSE_MAPPING',_result('CONDITIONAL','REQUIRES_EXISTING_NAT_STATE'))
-                    back=lookup_observed_route(raw,nat['SubnetId'],source_ip)
+                    back=lookup_observed_route(raw,nat['SubnetId'],source_ip,prefix_lists=lists if prefix_list_raw is not None else None)
                     table=next((t for t in inv['RouteTables'] if t['RouteTableId']==back['route_table_id']),{})
                     bstatus='ALLOW_CANDIDATE' if back['status']=='LOCAL_CANDIDATE' else back['status']
                     if table.get('PropagatingVgws'):
