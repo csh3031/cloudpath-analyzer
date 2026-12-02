@@ -4,6 +4,7 @@ import re
 from ipaddress import IPv4Address, IPv4Network
 from backend.aws.peering_evidence import _load, _timestamp, _primary_only
 from backend.iac.plan_adapter import _read
+from backend.models.service_config import ECS_LAUNCH_TYPES
 
 FORMAT = 'cloudpath-ecs-task-evidence-v1'
 TASK_ARN = re.compile(r'arn:aws:ecs:([a-z0-9-]+):([0-9]{12}):task/([A-Za-z0-9_-]+)/([0-9a-f]{32})')
@@ -59,7 +60,7 @@ def inspect_ecs_task(inventory_raw, ecs_raw, task_id):
     if task.get('lastStatus') != 'RUNNING' or task.get('desiredStatus') != 'RUNNING':
         return unknown('TASK_NOT_RUNNING')
     launch = task.get('launchType')
-    if launch not in ('EC2','FARGATE'):
+    if launch not in ECS_LAUNCH_TYPES:
         return unknown('UNSUPPORTED_LAUNCH_TYPE')
     da = task.get('taskDefinitionArn')
     definition = defs.get(da) if isinstance(da,str) else None

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect configuration from one authorized VPC using AWS CLI v2 Describe calls."""
+"""Legacy inventory fixture adapter; live AWS execution disabled pending SEC/S8 approval."""
 import argparse
 import json
 import os
@@ -12,7 +12,15 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from backend.aws.snapshot import FORMAT, FORMAT_V2, OPERATIONS, sanitize_inventory, load_aws_snapshot, _id
 
 
-def collect(region,vpc_id,profile=None,*,run=subprocess.run,address_evidence=False):
+_LEGACY_PROCESS_RUN = subprocess.run
+
+
+def collect(region,vpc_id,profile=None,*,run=None,address_evidence=False):
+    # The legacy default must not dispatch live requests before the independent
+    # Collector boundary is implemented and verified. Explicit fixture injection
+    # remains for existing tests; it is not a sandbox for arbitrary callbacks.
+    if run is None or run is _LEGACY_PROCESS_RUN or run is subprocess.run:
+        raise ValueError('LEGACY_LIVE_COLLECTION_DISABLED')
     _id(vpc_id,'vpc')
     if not re.fullmatch(r'[a-z]{2}(?:-[a-z0-9]+)+-\d+',region):raise ValueError('Invalid AWS region')
     if profile is not None and not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.@-]{0,127}',profile):raise ValueError('Invalid CLI profile')
@@ -22,7 +30,7 @@ def collect(region,vpc_id,profile=None,*,run=subprocess.run,address_evidence=Fal
         if profile:cmd+=['--profile',profile]
         # CLI v2 handles pagination automatically. No --max-items / --no-paginate.
         try:
-            result=run(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=120,env={**os.environ,'AWS_PAGER':''})
+            result=run(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=120,env={'AWS_PAGER':'','AWS_EC2_METADATA_DISABLED':'true'})
             if len(result.stdout)>32*1024*1024:raise ValueError('AWS response exceeds size limit')
             response=json.loads(result.stdout)
             if not isinstance(response,dict) or not isinstance(response.get(key),list) or response.get('NextToken'):raise ValueError('Incomplete AWS CLI response')

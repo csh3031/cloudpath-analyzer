@@ -1,8 +1,9 @@
 """Bounded direct Pod IPv4 TCP configuration checks, not CNI runtime evidence."""
 import hashlib
+import re
 from ipaddress import IPv4Address, IPv4Network
 from backend.aws.eks_pod_evidence import inspect_eks_pod, index, obj, rows, name
-from backend.aws.eks_service_evidence import labels
+from backend.aws.eks_service_evidence import labels, target_port
 from backend.aws.peering_evidence import _load, _timestamp
 from backend.aws.prefix_list_evidence import load_prefix_lists
 from backend.aws.policy_evidence import _port, _sg, _acl, _result
@@ -61,7 +62,7 @@ def peer_match(peer, other, namespaces, policy_ns, *, external_ip=None):
     return ns_match and pod_match
 
 
-def port_match(rule, destination, port):
+def port_match(rule, destination, port, *, resolve_named_ports=False):
     if set(rule)-{'protocol','port','endPort'}: return None
     proto=rule.get('protocol','TCP')
     if proto in ('UDP','SCTP'): return False
@@ -69,7 +70,16 @@ def port_match(rule, destination, port):
     if 'port' not in rule: return True if 'endPort' not in rule else None
     p=rule['port']; end=rule.get('endPort',p)
     if _port(p) and _port(end) and end>=p: return p<=port<=end
-    # Named policy ports and malformed/unsupported ranges are not inferred.
+    # Only the hypothetical declaration caller opts in. An absent or ambiguous
+    # declaration is not evidence of a mismatch or an open runtime listener.
+    if (resolve_named_ports and isinstance(p, str) and re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,13}[a-z0-9])?", p)
+            and re.search(r"[a-z]", p) and "--" not in p and "endPort" not in rule):
+        declared = [item for c in rows(obj(destination.get("spec")).get("containers", []))
+                    for item in rows(c.get("ports", [])) if item.get("name") == p]
+        if len(declared) != 1:
+            return None
+        resolved = target_port({"port": port, "targetPort": p}, destination)
+        return resolved == port if _port(resolved) else None
     return None
 
 
@@ -77,16 +87,16 @@ def any3(values):
     return True if True in values else None if None in values else False
 
 
-def rule_match(rule, other, namespaces, ns, direction, destination, port, *, external_ip=None):
+def rule_match(rule, other, namespaces, ns, direction, destination, port, *, external_ip=None, resolve_named_ports=False):
     key='from' if direction=='Ingress' else 'to'
     if set(rule)-{key,'ports'}: return None
     peers=rows(rule.get(key,[])); ports=rows(rule.get('ports',[]))
     a=any3([peer_match(p,other,namespaces,ns,external_ip=external_ip) for p in peers]) if peers else True
-    b=any3([port_match(p,destination,port) for p in ports]) if ports else True
+    b=any3([port_match(p,destination,port,resolve_named_ports=resolve_named_ports and external_ip is None) for p in ports]) if ports else True
     return False if False in (a,b) else None if None in (a,b) else True
 
 
-def policy_check(policies, selected, other, namespaces, direction, destination, port, *, external_ip=None):
+def policy_check(policies, selected, other, namespaces, direction, destination, port, *, external_ip=None, resolve_named_ports=False):
     ns=selected['metadata']['namespace']; lab=labels(selected['metadata'].get('labels',{}))
     applicable=[]; matches=[]; unresolved=[]
     for (pns,pname),p in policies.items():
@@ -103,7 +113,7 @@ def policy_check(policies, selected, other, namespaces, direction, destination, 
             continue
         applicable.append(pname)
         for i,r in enumerate(rows(spec.get(direction.lower(),[]))):
-            matched=rule_match(r,other,namespaces,ns,direction,destination,port,external_ip=external_ip)
+            matched=rule_match(r,other,namespaces,ns,direction,destination,port,external_ip=external_ip,resolve_named_ports=resolve_named_ports)
             if matched is True: matches.append({'policy':pname,'rule_index':i})
             elif matched is None: unresolved.append({'policy':pname,'rule_index':i})
     detail=dict(namespace=ns,selected_policies=applicable,matching_rules=matches,unresolved_rules=unresolved)

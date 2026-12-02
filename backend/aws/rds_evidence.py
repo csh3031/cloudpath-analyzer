@@ -3,12 +3,11 @@ import hashlib
 import re
 from backend.aws.peering_evidence import _load, _timestamp
 from backend.iac.plan_adapter import _read
+from backend.models.service_config import valid_port as _port, RDS_ENGINES as ENGINES, RDS_CLUSTER_ENGINES as CLUSTER_ENGINES
 
 FORMAT = 'cloudpath-rds-config-v1'
 IDENT = re.compile(r'[a-z][a-z0-9-]{0,62}')
 HOST = re.compile(r'(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+rds\.amazonaws\.com')
-ENGINES = ('mysql','postgres','mariadb','oracle-ee','oracle-se2','sqlserver-ee','sqlserver-se','sqlserver-ex','sqlserver-web','db2-ae','db2-se')
-CLUSTER_ENGINES = ('aurora-mysql','aurora-postgresql','mysql','postgres')
 
 
 def _identifier(v):
@@ -33,10 +32,6 @@ def _index(v,key):
 
 def _host(v):
     return isinstance(v,str) and HOST.fullmatch(v) is not None
-
-
-def _port(v):
-    return type(v) is int and 1<=v<=65535
 
 
 def inspect_rds_configuration(inventory_raw,rds_raw,kind,identifier):

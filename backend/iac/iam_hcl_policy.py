@@ -314,12 +314,14 @@ def evaluate_hcl_iam_policy_files(sources, address, request_raw, *, tfvars_raw=N
     return result
 
 
-def compose_hcl_iam_policies(documents, principal_address, selections, request_raw, *, overrides=None):
+def compose_hcl_iam_policies(documents, principal_address, selections, request_raw, *, overrides=None, check_selection_coverage=False):
     """Selected root declaration candidates only, not a bound AWS principal.
 
     No names/ARNs are inferred; exact symbolic links through the existing
     projection qualify. Missing boundary is only absence in submitted HCL.
     """
+    if type(check_selection_coverage) is not bool:
+        raise ValueError("Invalid selection coverage mode")
     def valid(a):
         return isinstance(a, str) and len(a) <= 1000 and _ROOT.fullmatch(a)
     if not valid(principal_address) or not isinstance(selections, list) or not 1 <= len(selections) <= 8:
@@ -342,6 +344,9 @@ def compose_hcl_iam_policies(documents, principal_address, selections, request_r
         'identity_documents':[], 'boundary_status':'UNKNOWN', 'selected_identity_status':'UNKNOWN',
         'selected_grant_status':'UNKNOWN', 'authorization_status':'UNKNOWN', 'complete':False,
         'live_observation':False, 'inventory_registration':'NOT_PERFORMED'}
+    if check_selection_coverage:
+        result['selection_coverage'] = _hcl_coverage_result(
+            'UNKNOWN', {'PREREQUISITES_UNRESOLVED'}, None, None, None, len(selections))
     principal_match = PRINCIPAL.fullmatch(request['principal_arn'])
     if principal_match[1] != request['bucket_account']:
         return result
@@ -382,12 +387,80 @@ def compose_hcl_iam_policies(documents, principal_address, selections, request_r
         result['selected_grant_status'] = 'SELECTED_GRANT_NO_ALLOW_CANDIDATE'
     elif identity == 'ALLOW_CANDIDATE' and boundary in ('ALLOW_CANDIDATE','NOT_DECLARED_IN_SUBMITTED_HCL'):
         result['selected_grant_status'] = 'SELECTED_GRANT_ALLOW_CANDIDATE'
+    if check_selection_coverage:
+        result['selection_coverage'] = _hcl_selection_coverage(
+            documents, index, rows, principal_address, kind, selections, result)
     return result
 
 
-def compose_hcl_iam_policy_files(sources, principal_address, selections, request_raw, *, tfvars_raw=None):
+def _hcl_coverage_result(status, reasons, candidate_count, omitted_count, unresolved_count, selected_count):
+    return {'scope': 'SUBMITTED_HCL_ROOT_STANDALONE_DIRECT_POLICIES_ONLY',
+        'status': status, 'reason_codes': sorted(reasons), 'candidate_count': candidate_count,
+        'omitted_count': omitted_count, 'unresolved_count': unresolved_count,
+        'selected_count': selected_count, 'effective_policy_set_complete': False}
+
+
+def _hcl_selection_coverage(documents, index, rows, principal_address, kind, selections, result):
+    """Compare exact standalone declaration pairs, never deployed IAM identity.
+
+    A different declaration is not proof of a different actual principal. Literal
+    names, external policies, unsupported scopes and module calls stay unresolved.
+    """
+    candidates, unresolved, reasons = set(), set(), set()
+    inline = 'aws_iam_' + kind + '_policy'
+    attachment = inline + '_attachment'
+    def mark(address, reason):
+        unresolved.add(address)
+        reasons.add(reason)
+    def targets(address, field):
+        return [x['target'] for x in rows.get(address, {}).get('relationship_candidates', []) if x['field'] == field]
+    for a, r in index.items():
+        k = resource_kind(a)
+        if k in (inline, attachment):
+            link = targets(a, kind)
+            if link != [principal_address]:
+                # Other symbolic targets may name the same deployed identity.
+                mark(a, 'DIRECT_TARGET_UNCORROBORATED'); continue
+            if k == inline:
+                candidates.add((a, None))
+            else:
+                policy = targets(a, 'policy_arn')
+                if len(policy) != 1 or resource_kind(policy[0]) != 'aws_iam_policy':
+                    mark(a, 'MANAGED_POLICY_LINK_UNRESOLVED')
+                else:
+                    candidates.add((policy[0], a))
+        elif a.startswith('aws_iam_') and k not in {
+            'aws_iam_role', 'aws_iam_user', 'aws_iam_policy',
+            'aws_iam_instance_profile', 'aws_iam_openid_connect_provider', 'aws_iam_saml_provider',
+        }:
+            mark(a, 'OTHER_IAM_DECLARATION_UNMODELED')
+    # Module calls are not traversed in this entry point. Count the declaration
+    # category once, not the (unknown) number of resulting instances.
+    if any(d.get('module') for d in documents):
+        mark(None, 'MODULE_SCOPE_UNMODELED')
+    # Legacy inline/managed fields can carry grants outside standalone resources.
+    for key in ('inline_policy', 'managed_policy_arns'):
+        attrs = index[principal_address].attributes
+        if key in attrs and attrs[key] != []:
+            mark(principal_address, 'EMBEDDED_POLICY_UNMODELED')
+    selected = {(s['policy'], s['attachment']) for s in selections}
+    omitted = candidates - selected
+    if omitted:
+        reasons.add('DIRECT_CANDIDATE_NOT_SELECTED')
+    if selected - candidates:
+        reasons.add('SELECTED_LINK_NOT_CORROBORATED')
+    if any(d['document_match_status'] == 'UNKNOWN' for d in result['identity_documents']):
+        reasons.add('SELECTED_DOCUMENT_UNRESOLVED')
+    if result['boundary_status'] == 'UNKNOWN':
+        reasons.add('BOUNDARY_UNRESOLVED')
+    status = ('OMITTED_DIRECT_CANDIDATES' if omitted else 'UNKNOWN' if reasons else
+        'ALL_SUBMITTED_STANDALONE_DIRECT_CANDIDATES_SELECTED')
+    return _hcl_coverage_result(status, reasons, len(candidates), len(omitted), len(unresolved), len(selected))
+
+
+def compose_hcl_iam_policy_files(sources, principal_address, selections, request_raw, *, tfvars_raw=None, check_selection_coverage=False):
     documents, identity = _root_policy_sources(sources)
     overrides, identity = _selected_tfvars(tfvars_raw, identity)
-    result = compose_hcl_iam_policies(documents, principal_address, selections, request_raw, overrides=overrides)
+    result = compose_hcl_iam_policies(documents, principal_address, selections, request_raw, overrides=overrides, check_selection_coverage=check_selection_coverage)
     result['input_identity'] = identity
     return result

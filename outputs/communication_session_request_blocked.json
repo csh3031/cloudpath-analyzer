@@ -1,0 +1,704 @@
+{
+  "scenario": {
+    "source_subnet": "aws_subnet.a",
+    "destination_ip": "10.0.2.20",
+    "protocol": "tcp",
+    "destination_port": 5432,
+    "destination_resource": "aws_instance.b",
+    "request_type": "network",
+    "source_resource": "aws_instance.a",
+    "source_ip": "10.0.1.10",
+    "complete_config": true,
+    "assume_direct_private": true,
+    "complete_nacl_config": true,
+    "assume_unmodified_default_nacl": false,
+    "source_port": 49152
+  },
+  "predicted_connectivity": "BLOCKED",
+  "first_blocker": "F005",
+  "forwarding": {
+    "route_lookup": {
+      "status": "ROUTE_FOUND",
+      "subnet": "aws_subnet.a",
+      "destination": "10.0.2.20",
+      "route_table": "aws_route_table.main",
+      "matched_cidr": "10.0.0.0/16",
+      "next_hop": "local",
+      "reason": "일치하는 라우팅 규칙이 있습니다. 실제 통신 가능 여부는 별도 검증이 필요합니다.",
+      "evidence": [
+        {
+          "check": "route_table_selection",
+          "route_table": "aws_route_table.main"
+        },
+        {
+          "check": "longest_prefix_match",
+          "cidr": "10.0.0.0/16",
+          "source": "aws_vpc.main:implicit_local"
+        },
+        {
+          "check": "next_hop",
+          "target": "local"
+        }
+      ]
+    },
+    "path_complete": true,
+    "hops": [
+      {
+        "sequence": 1,
+        "stage": "SOURCE_ENDPOINT",
+        "resource": "aws_instance.a",
+        "ip": "10.0.1.10",
+        "subnet": "aws_subnet.a",
+        "vpc": "aws_vpc.main"
+      },
+      {
+        "sequence": 2,
+        "stage": "ROUTE_LOOKUP",
+        "resource": "aws_route_table.main",
+        "subnet": "aws_subnet.a",
+        "status": "ROUTE_FOUND",
+        "matched_cidr": "10.0.0.0/16",
+        "next_hop": "local"
+      },
+      {
+        "sequence": 3,
+        "stage": "VPC_LOCAL",
+        "resource": "aws_vpc.main",
+        "source_subnet": "aws_subnet.a",
+        "destination_subnet": "aws_subnet.b"
+      },
+      {
+        "sequence": 4,
+        "stage": "DESTINATION_ENDPOINT",
+        "resource": "aws_instance.b",
+        "ip": "10.0.2.20",
+        "subnet": "aws_subnet.b",
+        "vpc": "aws_vpc.main"
+      }
+    ],
+    "packet_stopped": null,
+    "note": "정적 전달 후보 경로입니다. 정책 통과와 응답 경로는 별도 검증합니다.",
+    "status": "REACHED_DESTINATION",
+    "route_lookups": [
+      {
+        "status": "ROUTE_FOUND",
+        "subnet": "aws_subnet.a",
+        "destination": "10.0.2.20",
+        "route_table": "aws_route_table.main",
+        "matched_cidr": "10.0.0.0/16",
+        "next_hop": "local",
+        "reason": "일치하는 라우팅 규칙이 있습니다. 실제 통신 가능 여부는 별도 검증이 필요합니다.",
+        "evidence": [
+          {
+            "check": "route_table_selection",
+            "route_table": "aws_route_table.main"
+          },
+          {
+            "check": "longest_prefix_match",
+            "cidr": "10.0.0.0/16",
+            "source": "aws_vpc.main:implicit_local"
+          },
+          {
+            "check": "next_hop",
+            "target": "local"
+          }
+        ]
+      }
+    ],
+    "reason": "Same-VPC local forwarding candidate; policies and response excluded.",
+    "path_kind": "STATIC_FORWARDING_CANDIDATE",
+    "assumptions": [
+      "No live packet transmission or policy evaluation.",
+      "Complete routing configuration asserted: True",
+      "Direct private communication asserted: True"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F001",
+      "check": "routing",
+      "status": "PASS",
+      "evaluation_mode": "PREDICTED_PATH",
+      "resource": "aws_route_table.main",
+      "reason": "일치하는 라우팅 규칙이 있습니다. 실제 통신 가능 여부는 별도 검증이 필요합니다.",
+      "evidence": [
+        {
+          "check": "route_table_selection",
+          "route_table": "aws_route_table.main"
+        },
+        {
+          "check": "longest_prefix_match",
+          "cidr": "10.0.0.0/16",
+          "source": "aws_vpc.main:implicit_local"
+        },
+        {
+          "check": "next_hop",
+          "target": "local"
+        }
+      ],
+      "assumptions": [],
+      "dependencies": []
+    },
+    {
+      "id": "F002",
+      "check": "security_group",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_instance.a",
+      "reason": "EGRESS: 하나 이상의 연결된 SG 허용 규칙이 일치합니다.",
+      "evidence": [
+        {
+          "direction": "egress",
+          "group": "aws_security_group.a",
+          "rule": "aws_security_group.a.egress[0]",
+          "match": "MATCH"
+        }
+      ],
+      "assumptions": [
+        "라우팅 규칙만 확인되었으며 실제 종단 간 전달은 미검증",
+        "입력된 주소는 해당 검사 지점에서 보이는 패킷 주소라고 가정합니다.",
+        "초기 TCP/UDP 연결의 정적 SG 검사이며 실제 전달 및 응답은 미검증입니다.",
+        "사용자가 SG 및 연결 정보가 완전한 구성이라고 지정했습니다.",
+        "같은 VPC의 직접 사설 주소 통신이며 중간 장비가 주소를 바꾸지 않는다고 가정합니다."
+      ],
+      "dependencies": [
+        "routing"
+      ]
+    },
+    {
+      "id": "F003",
+      "check": "security_group",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_instance.b",
+      "reason": "INGRESS: 하나 이상의 연결된 SG 허용 규칙이 일치합니다.",
+      "evidence": [
+        {
+          "direction": "ingress",
+          "group": "aws_security_group.b",
+          "rule": "aws_security_group.b.ingress[0]",
+          "match": "MATCH"
+        }
+      ],
+      "assumptions": [
+        "라우팅 규칙만 확인되었으며 실제 종단 간 전달은 미검증",
+        "입력된 주소는 해당 검사 지점에서 보이는 패킷 주소라고 가정합니다.",
+        "초기 TCP/UDP 연결의 정적 SG 검사이며 실제 전달 및 응답은 미검증입니다.",
+        "사용자가 SG 및 연결 정보가 완전한 구성이라고 지정했습니다.",
+        "같은 VPC의 직접 사설 주소 통신이며 중간 장비가 주소를 바꾸지 않는다고 가정합니다."
+      ],
+      "dependencies": [
+        "routing"
+      ]
+    },
+    {
+      "id": "F004",
+      "check": "network_acl",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_subnet.a",
+      "reason": "EGRESS: 첫 일치 규칙 100: allow",
+      "evidence": [
+        {
+          "direction": "egress",
+          "subnet": "aws_subnet.a",
+          "acl": "aws_network_acl.a",
+          "applicable": true
+        },
+        {
+          "direction": "egress",
+          "acl": "aws_network_acl.a",
+          "rule": "aws_network_acl.a.egress[0]",
+          "rule_number": 100,
+          "action": "allow",
+          "match": "MATCH"
+        }
+      ],
+      "assumptions": [
+        "라우팅 규칙만 확인되었으며 실제 종단 간 전달은 미검증",
+        "초기 요청 방향의 정적 NACL 검사입니다. 응답 방향은 미검증입니다.",
+        "직접 동일 VPC 통신 및 입력 주소가 해당 인터페이스의 주소라고 가정합니다."
+      ],
+      "dependencies": [
+        "routing"
+      ]
+    },
+    {
+      "id": "F005",
+      "check": "network_acl",
+      "status": "BLOCKED",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_subnet.b",
+      "reason": "INGRESS: 일치 규칙 없음: 암묵적 기본 거부",
+      "evidence": [
+        {
+          "direction": "ingress",
+          "subnet": "aws_subnet.b",
+          "acl": "aws_network_acl.b",
+          "applicable": true
+        },
+        {
+          "direction": "ingress",
+          "acl": "aws_network_acl.b",
+          "rule": "aws_network_acl_rule.allow_https",
+          "rule_number": 100,
+          "action": "allow",
+          "match": "NO_MATCH"
+        },
+        {
+          "direction": "ingress",
+          "acl": "aws_network_acl.b",
+          "rule_number": "*",
+          "action": "deny",
+          "match": "MATCH"
+        }
+      ],
+      "assumptions": [
+        "라우팅 규칙만 확인되었으며 실제 종단 간 전달은 미검증",
+        "초기 요청 방향의 정적 NACL 검사입니다. 응답 방향은 미검증입니다.",
+        "직접 동일 VPC 통신 및 입력 주소가 해당 인터페이스의 주소라고 가정합니다."
+      ],
+      "dependencies": [
+        "routing"
+      ]
+    },
+    {
+      "id": "F006",
+      "check": "request_forwarding",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_instance.b",
+      "reason": "Same-VPC local forwarding candidate; policies and response excluded.",
+      "evidence": [
+        {
+          "sequence": 1,
+          "stage": "SOURCE_ENDPOINT",
+          "resource": "aws_instance.a",
+          "ip": "10.0.1.10",
+          "subnet": "aws_subnet.a",
+          "vpc": "aws_vpc.main"
+        },
+        {
+          "sequence": 2,
+          "stage": "ROUTE_LOOKUP",
+          "resource": "aws_route_table.main",
+          "subnet": "aws_subnet.a",
+          "status": "ROUTE_FOUND",
+          "matched_cidr": "10.0.0.0/16",
+          "next_hop": "local"
+        },
+        {
+          "sequence": 3,
+          "stage": "VPC_LOCAL",
+          "resource": "aws_vpc.main",
+          "source_subnet": "aws_subnet.a",
+          "destination_subnet": "aws_subnet.b"
+        },
+        {
+          "sequence": 4,
+          "stage": "DESTINATION_ENDPOINT",
+          "resource": "aws_instance.b",
+          "ip": "10.0.2.20",
+          "subnet": "aws_subnet.b",
+          "vpc": "aws_vpc.main"
+        }
+      ],
+      "assumptions": [],
+      "dependencies": []
+    },
+    {
+      "id": "F007",
+      "check": "return_network_acl",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_subnet.b",
+      "reason": "EGRESS: 첫 일치 규칙 100: allow",
+      "evidence": [
+        {
+          "direction": "egress",
+          "subnet": "aws_subnet.b",
+          "acl": "aws_network_acl.b",
+          "applicable": true
+        },
+        {
+          "direction": "egress",
+          "acl": "aws_network_acl.b",
+          "rule": "aws_network_acl_rule.allow_response",
+          "rule_number": 100,
+          "action": "allow",
+          "match": "MATCH"
+        }
+      ],
+      "assumptions": [
+        "Hypothetical reverse tuple; unchanged configuration."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "F008",
+      "check": "return_network_acl",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_subnet.a",
+      "reason": "INGRESS: 첫 일치 규칙 100: allow",
+      "evidence": [
+        {
+          "direction": "ingress",
+          "subnet": "aws_subnet.a",
+          "acl": "aws_network_acl.a",
+          "applicable": true
+        },
+        {
+          "direction": "ingress",
+          "acl": "aws_network_acl.a",
+          "rule": "aws_network_acl.a.ingress[0]",
+          "rule_number": 100,
+          "action": "allow",
+          "match": "MATCH"
+        }
+      ],
+      "assumptions": [
+        "Hypothetical reverse tuple; unchanged configuration."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "F009",
+      "check": "return_security_group",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_instance.b",
+      "reason": "Tracked response assumed; no new SG connection evaluation.",
+      "evidence": [
+        {
+          "direction": "egress",
+          "match": "ASSUMED_TRACKED_RESPONSE"
+        }
+      ],
+      "assumptions": [
+        "Original request permitted, tracking state valid and capacity available."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "F010",
+      "check": "return_forwarding",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_instance.a",
+      "reason": "Same-VPC local forwarding candidate; policies and response excluded.",
+      "evidence": [
+        {
+          "sequence": 1,
+          "stage": "SOURCE_ENDPOINT",
+          "resource": "aws_instance.b",
+          "ip": "10.0.2.20",
+          "subnet": "aws_subnet.b",
+          "vpc": "aws_vpc.main"
+        },
+        {
+          "sequence": 2,
+          "stage": "ROUTE_LOOKUP",
+          "resource": "aws_route_table.main",
+          "subnet": "aws_subnet.b",
+          "status": "ROUTE_FOUND",
+          "matched_cidr": "10.0.0.0/16",
+          "next_hop": "local"
+        },
+        {
+          "sequence": 3,
+          "stage": "VPC_LOCAL",
+          "resource": "aws_vpc.main",
+          "source_subnet": "aws_subnet.b",
+          "destination_subnet": "aws_subnet.a"
+        },
+        {
+          "sequence": 4,
+          "stage": "DESTINATION_ENDPOINT",
+          "resource": "aws_instance.a",
+          "ip": "10.0.1.10",
+          "subnet": "aws_subnet.a",
+          "vpc": "aws_vpc.main"
+        }
+      ],
+      "assumptions": [],
+      "dependencies": []
+    },
+    {
+      "id": "F011",
+      "check": "return_security_group",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_instance.a",
+      "reason": "Tracked response assumed; no new SG connection evaluation.",
+      "evidence": [
+        {
+          "direction": "ingress",
+          "match": "ASSUMED_TRACKED_RESPONSE"
+        }
+      ],
+      "assumptions": [
+        "Original request permitted, tracking state valid and capacity available."
+      ],
+      "dependencies": []
+    }
+  ],
+  "coverage": {
+    "checks": {
+      "routing": {
+        "state": "EVALUATED",
+        "reason": "단일 서브넷의 라우팅 규칙 선택만 분석했습니다."
+      },
+      "security_group": {
+        "state": "EVALUATED",
+        "reason": "등록된 정책 검사기가 결과를 반환했습니다."
+      },
+      "network_acl": {
+        "state": "EVALUATED",
+        "reason": "등록된 정책 검사기가 결과를 반환했습니다."
+      },
+      "return_path": {
+        "state": "EVALUATED",
+        "reason": "Static reverse checks; conditional if request not passed."
+      },
+      "full_path_simulation": {
+        "state": "NOT_EVALUATED",
+        "reason": "General packet simulation outside direct scope not implemented."
+      },
+      "forwarding_candidate": {
+        "state": "EVALUATED",
+        "reason": "Same-VPC local forwarding candidate; policies and response excluded."
+      },
+      "session_static": {
+        "state": "EVALUATED",
+        "reason": "Bounded ordered static session prediction."
+      }
+    },
+    "evaluated": 6,
+    "unknown": 0,
+    "not_evaluated": 1
+  },
+  "conditional_blockers": [],
+  "first_blocker_step": "REQ04",
+  "analysis_type": "STATIC_IAC_PREDICTION",
+  "session_trace": {
+    "schema_version": "1.0",
+    "scope": "DIRECT_SAME_VPC_IPV4_TCP_UDP",
+    "scope_supported": true,
+    "assumptions": {
+      "tracked_response": true,
+      "complete_routing_config": true
+    },
+    "request": {
+      "status": "BLOCKED",
+      "steps": [
+        {
+          "id": "REQ01",
+          "stage": "SG_EGRESS",
+          "status": "PASS",
+          "resource": "aws_instance.a",
+          "finding_id": "F002",
+          "reason": "EGRESS: 하나 이상의 연결된 SG 허용 규칙이 일치합니다.",
+          "evaluation_mode": "PREDICTED_PATH"
+        },
+        {
+          "id": "REQ02",
+          "stage": "NACL_EGRESS",
+          "status": "PASS",
+          "resource": "aws_subnet.a",
+          "finding_id": "F004",
+          "reason": "EGRESS: 첫 일치 규칙 100: allow",
+          "evaluation_mode": "PREDICTED_PATH"
+        },
+        {
+          "id": "REQ03",
+          "stage": "FORWARDING",
+          "status": "PASS",
+          "resource": "aws_instance.b",
+          "finding_id": "F006",
+          "reason": "Same-VPC local forwarding candidate; policies and response excluded.",
+          "evaluation_mode": "PREDICTED_PATH"
+        },
+        {
+          "id": "REQ04",
+          "stage": "NACL_INGRESS",
+          "status": "BLOCKED",
+          "resource": "aws_subnet.b",
+          "finding_id": "F005",
+          "reason": "INGRESS: 일치 규칙 없음: 암묵적 기본 거부",
+          "evaluation_mode": "PREDICTED_PATH"
+        },
+        {
+          "id": "REQ05",
+          "stage": "SG_INGRESS",
+          "status": "PASS",
+          "resource": "aws_instance.b",
+          "finding_id": "F003",
+          "reason": "INGRESS: 하나 이상의 연결된 SG 허용 규칙이 일치합니다.",
+          "evaluation_mode": "CONDITIONAL"
+        }
+      ]
+    },
+    "response": {
+      "status": "UNKNOWN",
+      "hypothetical_status": "PASS",
+      "conditional": true,
+      "steps": [
+        {
+          "id": "RET01",
+          "stage": "SG_EGRESS",
+          "status": "PASS",
+          "resource": "aws_instance.b",
+          "finding_id": "F009",
+          "reason": "Tracked response assumed; no new SG connection evaluation.",
+          "evaluation_mode": "CONDITIONAL"
+        },
+        {
+          "id": "RET02",
+          "stage": "NACL_EGRESS",
+          "status": "PASS",
+          "resource": "aws_subnet.b",
+          "finding_id": "F007",
+          "reason": "EGRESS: 첫 일치 규칙 100: allow",
+          "evaluation_mode": "CONDITIONAL"
+        },
+        {
+          "id": "RET03",
+          "stage": "FORWARDING",
+          "status": "PASS",
+          "resource": "aws_instance.a",
+          "finding_id": "F010",
+          "reason": "Same-VPC local forwarding candidate; policies and response excluded.",
+          "evaluation_mode": "CONDITIONAL"
+        },
+        {
+          "id": "RET04",
+          "stage": "NACL_INGRESS",
+          "status": "PASS",
+          "resource": "aws_subnet.a",
+          "finding_id": "F008",
+          "reason": "INGRESS: 첫 일치 규칙 100: allow",
+          "evaluation_mode": "CONDITIONAL"
+        },
+        {
+          "id": "RET05",
+          "stage": "SG_INGRESS",
+          "status": "PASS",
+          "resource": "aws_instance.a",
+          "finding_id": "F011",
+          "reason": "Tracked response assumed; no new SG connection evaluation.",
+          "evaluation_mode": "CONDITIONAL"
+        }
+      ],
+      "forwarding": {
+        "route_lookup": {
+          "status": "ROUTE_FOUND",
+          "subnet": "aws_subnet.b",
+          "destination": "10.0.1.10",
+          "route_table": "aws_route_table.main",
+          "matched_cidr": "10.0.0.0/16",
+          "next_hop": "local",
+          "reason": "일치하는 라우팅 규칙이 있습니다. 실제 통신 가능 여부는 별도 검증이 필요합니다.",
+          "evidence": [
+            {
+              "check": "route_table_selection",
+              "route_table": "aws_route_table.main"
+            },
+            {
+              "check": "longest_prefix_match",
+              "cidr": "10.0.0.0/16",
+              "source": "aws_vpc.main:implicit_local"
+            },
+            {
+              "check": "next_hop",
+              "target": "local"
+            }
+          ]
+        },
+        "path_complete": true,
+        "hops": [
+          {
+            "sequence": 1,
+            "stage": "SOURCE_ENDPOINT",
+            "resource": "aws_instance.b",
+            "ip": "10.0.2.20",
+            "subnet": "aws_subnet.b",
+            "vpc": "aws_vpc.main"
+          },
+          {
+            "sequence": 2,
+            "stage": "ROUTE_LOOKUP",
+            "resource": "aws_route_table.main",
+            "subnet": "aws_subnet.b",
+            "status": "ROUTE_FOUND",
+            "matched_cidr": "10.0.0.0/16",
+            "next_hop": "local"
+          },
+          {
+            "sequence": 3,
+            "stage": "VPC_LOCAL",
+            "resource": "aws_vpc.main",
+            "source_subnet": "aws_subnet.b",
+            "destination_subnet": "aws_subnet.a"
+          },
+          {
+            "sequence": 4,
+            "stage": "DESTINATION_ENDPOINT",
+            "resource": "aws_instance.a",
+            "ip": "10.0.1.10",
+            "subnet": "aws_subnet.a",
+            "vpc": "aws_vpc.main"
+          }
+        ],
+        "packet_stopped": null,
+        "note": "정적 전달 후보 경로입니다. 정책 통과와 응답 경로는 별도 검증합니다.",
+        "status": "REACHED_DESTINATION",
+        "route_lookups": [
+          {
+            "status": "ROUTE_FOUND",
+            "subnet": "aws_subnet.b",
+            "destination": "10.0.1.10",
+            "route_table": "aws_route_table.main",
+            "matched_cidr": "10.0.0.0/16",
+            "next_hop": "local",
+            "reason": "일치하는 라우팅 규칙이 있습니다. 실제 통신 가능 여부는 별도 검증이 필요합니다.",
+            "evidence": [
+              {
+                "check": "route_table_selection",
+                "route_table": "aws_route_table.main"
+              },
+              {
+                "check": "longest_prefix_match",
+                "cidr": "10.0.0.0/16",
+                "source": "aws_vpc.main:implicit_local"
+              },
+              {
+                "check": "next_hop",
+                "target": "local"
+              }
+            ]
+          }
+        ],
+        "reason": "Same-VPC local forwarding candidate; policies and response excluded.",
+        "path_kind": "STATIC_FORWARDING_CANDIDATE",
+        "assumptions": [
+          "No live packet transmission or policy evaluation.",
+          "Complete routing configuration asserted: True",
+          "Direct private communication asserted: True"
+        ]
+      },
+      "tuple": {
+        "source_ip": "10.0.2.20",
+        "destination_ip": "10.0.1.10",
+        "source_port": 5432,
+        "destination_port": 49152,
+        "protocol": "tcp"
+      }
+    },
+    "limitations": [
+      "No live traffic, application listener, host firewall, NAT translation or ALB analysis.",
+      "SG tracked response is an explicit assumption, not observed state."
+    ]
+  },
+  "input_identity": "sha256-files-v1:17519da8858241c7af89f263ff932daa0c3a2a554ae4a349719f0d8541290246"
+}

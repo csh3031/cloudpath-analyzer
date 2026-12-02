@@ -16,42 +16,8 @@ _ACTIONS = (['no-op'], ['create'], ['update'], ['delete', 'create'], ['create', 
 _POLICY_ARN = re.compile(r'arn:aws:iam::([0-9]{12}):policy/[A-Za-z0-9_+=,.@/-]{1,512}', re.ASCII)
 
 
-def compose_planned_iam_policies(plan_raw, principal_address, selections, request_raw):
-    """Assess a bounded selected direct identity grant + boundary, never effective access.
-
-    selections: list of {policy: address, attachment: address or None}; inline
-    policies use None. Boundary is resolved by exact known ARN in the Plan.
-    Group grants, external policies, and unselected documents are not composed.
-    """
-    def address(a):
-        return isinstance(a, str) and len(a) <= 1000 and resource_kind(a) is not None
-    if not address(principal_address) or not isinstance(selections, list) or not 1 <= len(selections) <= 8:
-        raise ValueError('Invalid selected principal or policy set')
-    if any(not isinstance(s, dict) or set(s) != {'policy', 'attachment'} or not address(s['policy']) or
-           (s['attachment'] is not None and not address(s['attachment'])) for s in selections):
-        raise ValueError('Invalid policy selection')
-    if len({s['policy'] for s in selections}) != len(selections):
-        raise ValueError('Duplicate selected policy')
-    attachments = [s['attachment'] for s in selections if s['attachment'] is not None]
-    if len(set(attachments)) != len(attachments):
-        raise ValueError('Duplicate selected attachment')
-    doc = _bounded_json(plan_raw, MAX_PLAN)
-    req = _bounded_json(request_raw, MAX_REQUEST)
-    # Reuse full request validation even if the selected principal is unavailable.
-    first = evaluate_planned_iam_policy(plan_raw, selections[0]['policy'], request_raw)
-    _, identity, snapshot = load_plan(plan_raw)
-    result = {'schema': 'cloudpath-iac-planned-iam-composition-v1', 'input_identity': identity,
-              'request_identity': first['request_identity'], 'source': 'TERRAFORM_PLAN_JSON',
-              'layer': 'PLANNED', 'scope': 'EXPLICIT_SELECTED_DIRECT_POLICY_SET_ONLY',
-              'principal_status': 'UNKNOWN', 'provider_scope': 'UNCONFIRMED', 'identity_documents': [], 'boundary_status': 'UNKNOWN',
-              'selected_identity_status': 'UNKNOWN', 'selected_grant_status': 'UNKNOWN',
-              'authorization_status': 'UNKNOWN', 'complete': False, 'live_observation': False,
-              'inventory_registration': 'NOT_PERFORMED'}
-    if doc.get('complete') is not True or doc.get('deferred_changes') or doc.get('action_invocations'):
-        return result
-    match = PRINCIPAL.fullmatch(req['principal_arn'])
-    if match[1] != req['bucket_account']:
-        return result
+def _plan_link_context(doc, snapshot):
+    """Shared validated Plan field and provider lookup; no values exported."""
     eligible = {r['address']: r['kind'] for r in snapshot['iac_common_model']['iam_declarations']['resources']}
     rows, changes = {}, {}
     pending = [doc['planned_values']['root_module']]
@@ -95,6 +61,56 @@ def compose_planned_iam_policies(plan_raw, principal_address, selections, reques
         if not isinstance(p, dict) or p.get('full_name') != 'registry.terraform.io/hashicorp/aws':
             return None
         return key
+    return eligible, rows, changes, field, provider
+
+
+def compose_planned_iam_policies(plan_raw, principal_address, selections, request_raw, *, check_selection_coverage=False):
+    """Assess a bounded selected direct identity grant + boundary, never effective access.
+
+    selections: list of {policy: address, attachment: address or None}; inline
+    policies use None. Boundary is resolved by exact known ARN in the Plan.
+    Group grants, external policies, and unselected documents are not composed.
+    """
+    if type(check_selection_coverage) is not bool:
+        raise ValueError("Invalid selection coverage mode")
+    def address(a):
+        return isinstance(a, str) and len(a) <= 1000 and resource_kind(a) is not None
+    if not address(principal_address) or not isinstance(selections, list) or not 1 <= len(selections) <= 8:
+        raise ValueError('Invalid selected principal or policy set')
+    if any(not isinstance(s, dict) or set(s) != {'policy', 'attachment'} or not address(s['policy']) or
+           (s['attachment'] is not None and not address(s['attachment'])) for s in selections):
+        raise ValueError('Invalid policy selection')
+    if len({s['policy'] for s in selections}) != len(selections):
+        raise ValueError('Duplicate selected policy')
+    attachments = [s['attachment'] for s in selections if s['attachment'] is not None]
+    if len(set(attachments)) != len(attachments):
+        raise ValueError('Duplicate selected attachment')
+    doc = _bounded_json(plan_raw, MAX_PLAN)
+    req = _bounded_json(request_raw, MAX_REQUEST)
+    # Reuse full request validation even if the selected principal is unavailable.
+    first = evaluate_planned_iam_policy(plan_raw, selections[0]['policy'], request_raw)
+    _, identity, snapshot = load_plan(plan_raw)
+    result = {'schema': 'cloudpath-iac-planned-iam-composition-v1', 'input_identity': identity,
+              'request_identity': first['request_identity'], 'source': 'TERRAFORM_PLAN_JSON',
+              'layer': 'PLANNED', 'scope': 'EXPLICIT_SELECTED_DIRECT_POLICY_SET_ONLY',
+              'principal_status': 'UNKNOWN', 'provider_scope': 'UNCONFIRMED', 'identity_documents': [], 'boundary_status': 'UNKNOWN',
+              'selected_identity_status': 'UNKNOWN', 'selected_grant_status': 'UNKNOWN',
+              'authorization_status': 'UNKNOWN', 'complete': False, 'live_observation': False,
+              'inventory_registration': 'NOT_PERFORMED'}
+    if check_selection_coverage:
+        result['selection_coverage'] = {
+            'scope': 'SUBMITTED_PLAN_ROOT_STANDALONE_DIRECT_POLICIES_ONLY',
+            'status': 'UNKNOWN', 'reason_codes': ['PREREQUISITES_UNRESOLVED'],
+            'candidate_count': None, 'omitted_count': None,
+            'unresolved_count': None, 'selected_count': len(selections),
+            'effective_policy_set_complete': False,
+        }
+    if doc.get('complete') is not True or doc.get('deferred_changes') or doc.get('action_invocations'):
+        return result
+    match = PRINCIPAL.fullmatch(req['principal_arn'])
+    if match[1] != req['bucket_account']:
+        return result
+    eligible, rows, changes, field, provider = _plan_link_context(doc, snapshot)
     provider_key = provider(principal_address)
     if provider_key is None:
         return result
@@ -158,4 +174,95 @@ def compose_planned_iam_policies(plan_raw, principal_address, selections, reques
         result['selected_grant_status'] = 'SELECTED_GRANT_NO_ALLOW_CANDIDATE'
     elif identity_status == 'ALLOW_CANDIDATE' and boundary in ('ALLOW_CANDIDATE', 'NOT_APPLICABLE_IN_SELECTED_PLAN'):
         result['selected_grant_status'] = 'SELECTED_GRANT_ALLOW_CANDIDATE'
+    if check_selection_coverage:
+        result['selection_coverage'] = _selection_coverage(
+            rows, changes, eligible, kind, principal_address, name, provider_key,
+            field, provider, managed_arn, selections, result,
+        )
     return result
+
+
+def _selection_coverage(rows, changes, eligible, kind, principal_address, name,
+                        provider_key, field, provider, managed_arn, selections, result):
+    """Compare selections against submitted standalone candidates, never live IAM.
+
+    Unknown links and unsupported grant mechanisms prevent a positive coverage
+    result. No policy documents, identifier values, or resource addresses escape.
+    The caller has already validated the principal, Plan and request.
+    """
+    candidates = set()
+    unresolved = set()
+    reasons = set()
+    inline = 'aws_iam_' + kind + '_policy'
+    attachment = inline + '_attachment'
+    # A policy ARN index avoids quadratic scans over the submitted Plan.
+    arn_index = {}
+    for a, k in eligible.items():
+        if k == 'aws_iam_policy':
+            arn = managed_arn(a)
+            if arn is not _MISSING:
+                arn_index.setdefault(arn, []).append(a)
+    for a, row in rows.items():
+        k = row.get('type')
+        if k in (inline, attachment):
+            target = field(a, kind)
+            if not isinstance(target, str) or not target:
+                unresolved.add(a); reasons.add('DIRECT_TARGET_UNRESOLVED')
+                continue
+            if target != name:
+                continue
+            if provider(a) != provider_key or eligible.get(a) != k:
+                unresolved.add(a); reasons.add('DIRECT_SCOPE_UNRESOLVED')
+                continue
+            if k == inline:
+                candidates.add((a, None))
+            else:
+                arn = field(a, 'policy_arn')
+                matches = arn_index.get(arn, []) if isinstance(arn, str) else []
+                if len(matches) != 1 or provider(matches[0]) != provider_key:
+                    unresolved.add(a); reasons.add('MANAGED_POLICY_LINK_UNRESOLVED')
+                else:
+                    candidates.add((matches[0], a))
+        elif isinstance(k, str) and k.startswith('aws_iam_') and k not in {
+            'aws_iam_role', 'aws_iam_user', 'aws_iam_policy',
+            'aws_iam_instance_profile', 'aws_iam_openid_connect_provider',
+            'aws_iam_saml_provider',
+        }:
+            # Unsupported IAM resources may affect grants (e.g. generic/exclusive
+            # attachments, group membership). Do not guess they are unrelated.
+            unresolved.add(a); reasons.add('OTHER_IAM_DECLARATION_UNMODELED')
+    # Embedded legacy role policy fields are not standalone resources. Detect
+    # their presence in values or masks without treating absence as proof.
+    row = rows[principal_address]
+    change = changes[principal_address]['change']
+    for key in ('inline_policy', 'managed_policy_arns'):
+        containers = (row.get('values'), row.get('sensitive_values'),
+                      change.get('after'), change.get('after_unknown'),
+                      change.get('after_sensitive'))
+        if any(isinstance(m, dict) and key in m for m in containers):
+            v = field(principal_address, key)
+            if v is _MISSING or (v is not None and v != []):
+                unresolved.add(principal_address); reasons.add('EMBEDDED_POLICY_UNMODELED')
+    selected = {(s['policy'], s['attachment']) for s in selections}
+    omitted = candidates - selected
+    if omitted:
+        reasons.add('DIRECT_CANDIDATE_NOT_SELECTED')
+    if selected - candidates:
+        reasons.add('SELECTED_LINK_NOT_CORROBORATED')
+    if any(d['document_match_status'] == 'UNKNOWN' for d in result['identity_documents']):
+        reasons.add('SELECTED_DOCUMENT_UNRESOLVED')
+    if result['boundary_status'] == 'UNKNOWN':
+        reasons.add('BOUNDARY_UNRESOLVED')
+    if omitted:
+        status = 'OMITTED_DIRECT_CANDIDATES'
+    elif reasons:
+        status = 'UNKNOWN'
+    else:
+        status = 'ALL_SUBMITTED_STANDALONE_DIRECT_CANDIDATES_SELECTED'
+    return {
+        'scope': 'SUBMITTED_PLAN_ROOT_STANDALONE_DIRECT_POLICIES_ONLY',
+        'status': status, 'reason_codes': sorted(reasons),
+        'candidate_count': len(candidates), 'omitted_count': len(omitted),
+        'unresolved_count': len(unresolved), 'selected_count': len(selected),
+        'effective_policy_set_complete': False,
+    }

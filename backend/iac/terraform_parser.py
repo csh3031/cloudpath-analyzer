@@ -46,6 +46,33 @@ def clean_value(value):
     return value
 
 
+# HCL quoted-string subset, not a JSON/Plan fallback. The pinned parser retains
+# lexical quotes and escapes; generic clean_value strips quotes without decoding.
+# Exclude HCL templates, non-HCL JSON escapes, surrogate code points and other
+# unsupported expressions. A rejected quoted value stays quoted, so it cannot
+# be mistaken for a JSON array by the ECS evaluator.
+_ECS_QUOTED_LITERAL = re.compile(r'"(?:[^"\\\r\n]|\\(?:["\\nrt]|u[0-9a-fA-F]{4}))*"')
+
+
+def _ecs_container_literal(raw):
+    if not isinstance(raw, str) or not raw.startswith('"'):
+        return raw
+    if len(raw) > 262144 or '${' in raw or '%{' in raw or not _ECS_QUOTED_LITERAL.fullmatch(raw):
+        return raw
+    try:
+        value = json.loads(raw)
+        if type(value) is not str or '${' in value or '%{' in value:
+            return raw
+        if len(value.encode('utf8')) > 262144:
+            return raw
+        # HCL supports Unicode scalar values, not JSON surrogate-pair syntax.
+        if re.search(r'\\u[dD][89a-fA-F][0-9a-fA-F]{2}', raw):
+            return raw
+        return value
+    except (ValueError, UnicodeError, RecursionError):
+        return raw
+
+
 def parse_terraform(file_path):
     """
     Terraform HCL 파일을 공통 인프라 모델로 변환한다.
@@ -77,13 +104,17 @@ def resources_from_document(terraform_data):
                     ("unknown", resource_type)
                 )
 
+                normalized_attributes = clean_value(attributes)
+                if resource_type == "aws_ecs_task_definition" and isinstance(attributes.get("container_definitions"), str):
+                    normalized_attributes["container_definitions"] = _ecs_container_literal(attributes["container_definitions"])
+
                 resource = InfrastructureResource(
                     id=f"{resource_type}.{resource_name}",
                     provider=resource_type.split("_")[0],
                     type=category,
                     resource_type=normalized_type,
                     name=resource_name,
-                    attributes=clean_value(attributes)
+                    attributes=normalized_attributes
                 )
 
                 resources.append(resource)

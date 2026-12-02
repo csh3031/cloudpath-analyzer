@@ -686,3 +686,75 @@ H2f.3c4b3c3c1 user evidence: 4384/171/5, focus884, SHA574, exit0. Opt-in compose
 ### H2f.3c4b.3c3c3 - Fixed multilevel IAM forwarding
 
 H2f.3c4b3c3c2 user evidence: 4414/171/5, focus914, SHA575, exit0. Opt-in compose_multilevel_iam_policy_zip follows exact non-sensitive output and variable links across two distinct fixed local branches, depth <= 8 per branch, with only source-only calls on the producer and common ancestor, one explicit input per consumer call. Default AWS scope only; static local boundary or UNKNOWN; existing policy evaluator. No ARN materialization, remote fetch, actual identity or effective authorization. New30 PASS/1 missing hcl2; focus923 PASS/22 missing hcl2; engine96/JS171/topology5 PASS; full4445 collected not run. Actual parser and user regression pending. Repeated links, aliases, completeness, API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3c4b3c3d - Indexed multilevel IAM forwarding
+
+H2f.3c4b3c3c3 user evidence: 4445/171/5, focus945, SHA576, exit0. Existing compose_multilevel_iam_policy_zip opt-in explicit_repeated_modules=True accepts exact bounded literal count and primitive for_each map instances. Reject mismatched indices, ambiguous keys, expressions for iteration membership, self-referential module calls and nondefault providers. Existing mode preserved. No live AWS, ARN materialization or effective authorization. New27 PASS/1 missing hcl2; focus950 PASS/23 missing hcl2; engine96/JS171/topology5 PASS; full4473 collected not run. Dynamic iteration expressions, indexed cross-module IAM resources, aliases, completeness, API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3c4b3c3e - Multilevel IAM provider alias bindings
+
+H2f.3c4b3c3d user evidence: 4473/171/5, focus973, SHA577, exit0. Opt-in explicit_provider_aliases validates root slots and all traversed child mappings using existing helpers; selected principal, attachment, policy and resolved boundary must use the same root configuration. No actual account match or authorization. Optional existing indexed module mode retained. New21 PASS/1 missing hcl2; focus971 PASS/24 missing hcl2; engine96/JS171/topology5 PASS; full4495 collected not run. Dynamic iterations, indexed IAM resource links, completeness, API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN. Refresh stale top-level verified baseline metadata.
+
+
+### H2f.3c4b3c3f - Literal indexed IAM resource forwarding
+
+H2f.3c4b3c3e user evidence: 4495/171/5, focus995, SHA578, exit0. User reports GitHub push confirmed; exact remote commit not independently verified. Opt-in explicit_repeated_iam validates selected literal count/for_each membership for principal, attachment, policy, and local boundary; exact indexed principal and output links required. Existing repeated Module and provider alias modes retained. No dynamic index or iteration-dependent document evaluation in this cross-module mode. Effective authorization UNKNOWN. New27 PASS/1 missing hcl2; focus998 PASS/25 missing hcl2; engine96/JS171/topology5 PASS; full4523 collected not run. H2D/H2E/CP-PRED, completeness, API/UI, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3c4b3c3g - Bounded iteration forwarding
+
+H2f.3c4b3c3f user evidence: 4523/171/5, focus1023, SHA579, exit0. Opt-in explicit_iteration_forwarding resolves exact count.index/each.key links in the declaration or consumer call that owns the iteration; direct count.index/each.key/each.value expressions in the selected literal IAM policy and boundary only. No dynamic output index, arbitrary expression, external input, actual account or authorization. Effective authorization UNKNOWN. New22 PASS/1 missing hcl2; focus1020 PASS/26 missing hcl2; engine96/JS171/topology5 PASS; full4546 collected not run. H2D/H2E/CP-PRED, completeness, API/UI, mandatory readiness and Phase 8 OPEN. Historical archive H2f.3c4b3c3d has mismatched embedded installer; reconstruction used its CHANGESET.diff and verified the complete 577-file target manifest, then e/f payloads and 579 hashes. Do not use historical d installer for fresh reconstruction.
+
+
+### H2f.3d1 - Submitted Plan direct policy selection coverage
+
+H2f.3c4b3c3g user evidence: 4546/171/5, focus1046, SHA580, exit0. Opt-in check_selection_coverage on compose_planned_iam_policies compares selected policy/attachment pairs to corroborated standalone direct root Plan candidates. Omitted candidates, unresolved targets, external or ambiguous managed policy links, unmodeled IAM declarations, embedded policy fields and unresolved boundary/documents prevent a positive scoped coverage conclusion. No returned raw policy, ARN or address. The selected grant result is unchanged and effective authorization remains UNKNOWN; complete and effective_policy_set_complete remain false even if all submitted standalone candidates are selected. No live AWS, registration or ambient inputs. New31 PASS; focus1051 PASS/26 missing hcl2; engine96/JS171/topology5 PASS; full4577 collected not run. HCL/module coverage, group and other grant mechanisms, API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3d2a - Submitted HCL root direct policy selection coverage
+
+H2f.3d1 user evidence: 4577/171/5, focus1077, SHA581, exit0. Opt-in check_selection_coverage on root HCL document and file composition compares exact standalone direct declaration candidates to selected pairs. Unknown or literal targets, unsupported/repeated declarations, external policies, embedded grants, module calls, unresolved selected documents and boundary prevent positive scoped coverage. No raw policy or address returned; selected result unchanged; actual authorization UNKNOWN and effective_policy_set_complete false. New30 PASS/1 missing hcl2; focus1081 PASS/27 missing hcl2; engine96/JS171/topology5 PASS; full4608 collected not run. Module coverage, API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3d2b - Selected local Module direct policy selection coverage
+
+H2f.3d2a user evidence: 4608/171/5, focus1108, SHA582, exit0. Opt-in check_selection_coverage reuses HCL root direct coverage on full selected local Module documents, with existing Provider validation and Module inputs. Scope is selected Module instance only, including selected repeated Module with fixed IAM declarations. Other Modules and ancestor resources are outside scope. Repeated IAM projection contains only selected instances and must return UNKNOWN with no candidate counts, never falsely indicate completeness. Early unresolved prerequisites retain UNKNOWN. No raw policy or addresses exposed; legacy result unchanged, effective authorization UNKNOWN. Local new22 PASS/1 missing hcl2; focus1103 PASS/28 missing hcl2; engine96/JS171/topology5 PASS; full4631 collected not run. Repeated IAM and cross-module coverage, API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3d2c1 - Repeated local IAM original declaration selection coverage
+
+H2f.3d2b user evidence: 4631/171/5, focus1131, SHA583, exit0. Explicit check_repeated_selection_coverage (requires check_selection_coverage and explicit_repeated_iam) enumerates original selected Module IAM declarations, bounded to 300 instances, using existing iteration and reference resolution. Candidate and omission counts are scoped to exact symbolic links to selected principal; other targets remain unresolved. Unresolved expansion returns UNKNOWN without counts. Child calls and unsupported grants remain unresolved, no raw addresses or policy values exposed. Existing result and legacy selection coverage unchanged; effective authorization UNKNOWN. Local new16 PASS/1 missing hcl2; focus1119 PASS/29 missing hcl2; engine96/JS171/topology5 PASS; full4648 collected not run. Cross-module coverage, API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3d2c2 - Selected cross-Module direct grant declaration coverage
+
+H2f.3d2c1 user evidence 4648/171/5, focus1148, SHA584, exit0. Opt-in check_selection_coverage in multilevel forwarding mode preserves legacy output, reports omitted exact-target standalone grant declaration instances in original consumer Module after validating selected path. Bounded literal count/for_each enumeration, same Provider configuration validation, unresolved targets and additional attachment policy links remain unverified. Counts are declaration instances, not resolved policy documents. No positive completeness claim; other Module scopes always unverified; no actual AWS identity or authorization. New21 PASS/1 missing hcl2; focus1140 PASS/30 missing hcl2; engine96/JS171/topology5 PASS; full4670 collected not run. Whole project policy set coverage, unsupported grants, API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3d2c3 - Reachable local Module IAM declaration screening
+
+H2f.3d2c2 user evidence 4670/171/5, focus1170, SHA585, exit0. Opt-in check_project_selection_coverage requires check_selection_coverage and validated selected forwarding path. Traverse only archive-local reachable Module calls, literal count/for_each, up to depth 8, bounded to 300 visits/pending/unresolved branches and 3000 IAM declaration visits. Counts templates per visited Module instance, not expanded IAM resource instances or resolved policy membership. Root included; unreachable directories excluded. Invalid/nonlocal, cycle, inactive and unsupported declaration branches remain unverified. No raw addresses or values exposed; no provider identity, no completeness or effective authorization claim. New25 PASS/1 missing hcl2; focus1165 PASS/31 missing hcl2; engine96/JS171/topology5 PASS; full4696 collected not run. Cross-scope grant membership, API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3d2c4 - Project fixed outside-consumer target links
+
+H2f.3d2c3 user evidence 4696/171/5, focus1196, SHA586, exit0. Opt-in check_project_grant_links requires project and direct selection coverage. Reuses bounded reachable local traversal. Trace exact single references to the selected fixed Role/User name/id through non-sensitive output and input declarations, in fixed default-provider scopes only, up to 32 reference steps. Additional matching direct policy/attachment templates outside the consumer scope are target link candidates only; policy document linkage and runtime identity not verified. Repeated/alias modes, indirect or other grants, unknown values, cycles, unsupported provider scope remain unresolved. No raw addresses or values exposed; no positive completeness or authorization claim. Legacy modes unchanged. Local 1195 pass /32 missing hcl2; engine96/JS171/topology5; full4727 collected not run. API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3d2c5 - Explicit project Module-instance and Provider target link scope
+
+H2f.3d2c4 user evidence 4727/171/5, focus1227, SHA587, exit0. Opt-in check_project_grant_scope requires project grant links, project screening and direct selection coverage. Validate exact indexed local Module paths, literal repeat membership, non-sensitive input/output forwarding and matching root Provider configuration for fixed IAM direct target declarations. Count templates per Module instance outside the selected consumer; different instances and provider slots remain uncorroborated. No dynamic indices, repeated IAM expansion, policy membership or actual authorization claim. Legacy behavior unchanged. Local new22 PASS/1 missing hcl2; focus1217 PASS/33 missing hcl2; engine96/JS171/topology5 PASS; full4750 collected not run. API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3d2c6 - Project repeated outside-consumer target instances
+
+H2f.3d2c5 user evidence 4750/171/5, focus1250, SHA588, exit0. Opt-in check_project_grant_instances requires check_project_grant_scope and its prerequisite coverage flags. Expands direct outside-consumer Role/User grant declarations with bounded literal count/for_each, up to 128 per declaration and 3000 expanded instances across visited scopes. Counts are direct target declaration instances, not verified policy documents. Unknown repetition templates counted separately. Exact count.index/each.key substitution is enabled only by existing explicit_iteration_forwarding, with owning declaration or Module-call context, never Output context. Provider and selected identity scope checks preserved. No arbitrary dynamic expressions, effective grant completeness, live authorization, credentials or source values emitted. Previous modes unchanged. Local 1243 pass /34 missing hcl2; engine96/JS171/topology5; full4777 collected not run. H2f.3d integration, API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+
+### H2f.3d3 - Planned IAM coverage integration contract
+
+H2f.3d2c6 user evidence 4777/171/5, focus1277, SHA589, exit0. summarize_iam_coverage accepts only existing internal planned composition result shapes and presents separate direct selection, project declaration screening and outside-consumer target link sections. Count units are never aggregated; unresolved expansion templates retain their separate field. Absent sections remain NOT_REQUESTED, malformed or unsupported sections UNKNOWN, and null counts never become zero. The source evaluator and original reason codes remain unchanged; this summary is not a provenance verifier and must not accept uploaded result JSON as trusted evidence. Effective policy set completeness remains false and authorization UNKNOWN. No API/UI route, AWS access, registration, or policy document extraction added. Indirect/group/exclusive or embedded policy mechanisms, arbitrary dynamic expressions, actual account identity, missing/remote sources, bounded traversal and unverified policy documents remain limitations; no release requirement waived. Local new28 pass, focus1271 pass /34 missing hcl2; engine96/JS171/topology5; full4805 collected not run. H2f.3e API/UI, H2D/H2E/CP-PRED, mandatory readiness and Phase 8 OPEN.
+
+- 2026-12-01 / H2f.4c14: c13 baseline verified with monitored OPEN incident CP-INC-20261201-01. Persistent transport diagnostics acceptance gate and managed-service exit coverage audit; full regression and Windows acceptance pending; no new V1 exclusions or mandatory gate closures.

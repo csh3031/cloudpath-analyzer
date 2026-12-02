@@ -4,6 +4,7 @@ import re
 from ipaddress import IPv4Address, IPv4Network
 from backend.aws.peering_evidence import _load, _timestamp, _primary_only, TARGET_KEYS
 from backend.iac.plan_adapter import _read
+from backend.models.service_config import ENDPOINT_TYPES
 
 FORMAT = 'cloudpath-vpc-endpoints-v1'
 
@@ -65,7 +66,7 @@ def inspect_vpc_endpoint(inventory_raw, endpoint_raw, endpoint_id):
         return unknown('ENDPOINT_VPC_OR_REGION_MISMATCH')
     if row.get('State')!='available': return unknown('ENDPOINT_STATE_UNCONFIRMED')
     kind=row.get('VpcEndpointType'); service=row.get('ServiceName')
-    if kind not in ('Interface','Gateway'): return unknown('ENDPOINT_TYPE_UNSUPPORTED')
+    if kind not in ENDPOINT_TYPES: return unknown('ENDPOINT_TYPE_UNSUPPORTED')
     prefix='com.amazonaws.'+meta['region']+'.'
     if not isinstance(service,str) or not service.startswith(prefix) or not re.fullmatch(r'[a-z0-9][a-z0-9.-]{0,100}',service[len(prefix):]) or service[len(prefix):].startswith('vpce-svc-'):
         return unknown('ENDPOINT_SERVICE_SCOPE_UNSUPPORTED')

@@ -6,3 +6,4 @@ Pygments==2.21.0
 pytest==9.2.0
 python-hcl2==8.2.0
 regex==2026.11.9
+PyYAML==6.0.4

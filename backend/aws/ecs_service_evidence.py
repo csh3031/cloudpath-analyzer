@@ -7,6 +7,7 @@ from backend.aws.elb_target_evidence import inspect_elb_targets
 from backend.aws.load_balancer_evidence import _arn, _id, _port
 from backend.aws.peering_evidence import _load, _timestamp
 from backend.iac.plan_adapter import _read
+from backend.models.service_config import awsvpc_tcp_mapping
 
 FORMAT = 'cloudpath-ecs-service-evidence-v1'
 SERVICE_ARN = re.compile(r'arn:aws:ecs:([a-z0-9-]+):([0-9]{12}):service/([A-Za-z0-9_-]+)/([A-Za-z0-9_-]+)')
@@ -64,7 +65,7 @@ def inspect_ecs_service(inventory_raw, ecs_raw, service_raw, elbv2_raw, health_r
     def mapping_reason(d):
         containers=[c for c in _rows(d.get('containerDefinitions',[])) if c.get('name')==container]
         if len(containers)!=1: return 'CONTAINER_DEFINITION_UNCONFIRMED'
-        mappings=[m for m in _rows(containers[0].get('portMappings',[])) if type(m.get('containerPort')) is int and m['containerPort']==port and m.get('protocol','tcp')=='tcp' and type(m.get('hostPort',port)) is int and m.get('hostPort',port)==port and 'containerPortRange' not in m]
+        mappings=[m for m in _rows(containers[0].get('portMappings',[])) if awsvpc_tcp_mapping(m, port)]
         return None if len(mappings)==1 else 'CONTAINER_PORT_MAPPING_UNCONFIRMED'
     reason=mapping_reason(definition)
     if reason: return finish(reason)

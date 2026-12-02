@@ -41,3 +41,6 @@ Analyzer(웹 서버, 분석 엔진, 브라우저 UI)는 외부 네트워크 요�
 ## 5. Phase 8 실측 검수 설계
 
 `docs/CLOUDPATH_PHASE8_SECURITY_ACCEPTANCE.md`의 S8-01~09 검수 초안을 유지한다. native/Docker 격리, 관측의 양성 대조, 브라우저 네트워크, 자격 증명 격리, 승인된 Collector 범위 및 실제 AWS 감사 증거가 대상이다. 모든 검수는 NOT_PERFORMED이며 CP-DEBT-017 OPEN 유지.
+
+## 6. 사용자 독립 검증 및 통제 (2026-12-02 승인)
+SEC-001~016의 기존 계약을 변경하지 않는다. V1 필수 보강 게이트 SEC-UV-01(배포본/소스/출처 대조), SEC-UV-02(독립 IAM·OS·AWS 감사 및 양성 대조 재현), SEC-UV-03(사용자 승인/권한 제한/취소 및 Collector 미사용 오프라인 대안), SEC-UV-04(가이드/실측 보고서에 실패·누락·범위·한계 및 정제 증거 공개)를 추가한다. 모두 OPEN/NOT_VERIFIED. 개발자 도구 자기 보고만으로 합격 불가; 기존 실제 금지 동작은 검수에서도 금지. 독립 제3자 인증으로 표현하지 않는다.

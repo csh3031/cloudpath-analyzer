@@ -3,6 +3,7 @@ import hashlib
 import re
 from backend.aws.peering_evidence import _load, _timestamp
 from backend.iac.plan_adapter import _read
+from backend.models.service_config import valid_port as _port, supported_listener, supported_target, valid_forward_weight
 
 FORMAT = 'cloudpath-elbv2-evidence-v1'
 ARN = re.compile(r'arn:aws:elasticloadbalancing:([a-z0-9-]+):([0-9]{12}):(loadbalancer/(?:app|net)/[A-Za-z0-9-]+/[0-9a-f]{16}|listener/(?:app|net)/[A-Za-z0-9-]+/[0-9a-f]{16}/[0-9a-f]{16}|targetgroup/[A-Za-z0-9-]+/[0-9a-f]{16})')
@@ -28,10 +29,6 @@ def _rows(rows, field, kind):
             raise ValueError('Duplicate ELBv2 ARN')
         indexed[key] = row
     return indexed
-
-
-def _port(value):
-    return type(value) is int and 1 <= value <= 65535
 
 
 def _id(arn):
@@ -103,7 +100,7 @@ def inspect_load_balancer(inventory_raw, evidence_raw, load_balancer_id, listene
     if (lr,ac) != (region,account) or res.rsplit('/',1)[0] != resource.replace('loadbalancer/','listener/',1):
         return finish('LISTENER_PARENT_MISMATCH')
     protocol = listener.get('Protocol')
-    if protocol not in ({'application':('HTTP','HTTPS'),'network':('TCP','TLS')}[kind]):
+    if not supported_listener(kind, protocol):
         return finish('UNSUPPORTED_LISTENER_PROTOCOL')
     result['listener'] = dict(id=_id(la), protocol=protocol, port=listener_port)
     actions = listener.get('DefaultActions')
@@ -121,7 +118,7 @@ def inspect_load_balancer(inventory_raw, evidence_raw, load_balancer_id, listene
             if not isinstance(row,dict) or not isinstance(row.get('TargetGroupArn'),str):
                 return finish('FORWARD_CONFIG_UNCONFIRMED')
             w = row.get('Weight')
-            if w is not None and (type(w) is not int or not 0 <= w <= 999):
+            if w is not None and not valid_forward_weight(w):
                 return finish('FORWARD_WEIGHT_INVALID')
             refs.append((row['TargetGroupArn'],w))
         if 'TargetGroupArn' in action and (len(refs)!=1 or action['TargetGroupArn']!=refs[0][0]):
@@ -140,8 +137,7 @@ def inspect_load_balancer(inventory_raw, evidence_raw, load_balancer_id, listene
         if not group or (gr,gac)!=(region,account) or group.get('VpcId')!=meta['vpc_id'] or group.get('LoadBalancerArns')!=[arn]:
             return finish('TARGET_GROUP_LINK_UNCONFIRMED')
         gp=group.get('Protocol'); gt=group.get('TargetType')
-        allowed = ('HTTP','HTTPS') if kind=='application' else ('TCP',) if protocol=='TCP' else ('TCP','TLS')
-        if gp not in allowed or gt not in ('instance','ip') or not _port(group.get('Port')) or group.get('IpAddressType','ipv4')!='ipv4':
+        if not supported_target(kind, protocol, gp, gt, group.get('Port'), group.get('IpAddressType','ipv4')):
             return finish('UNSUPPORTED_TARGET_GROUP_CONFIGURATION')
         pending.append(dict(id=_id(ga), protocol=gp, port=group['Port'], target_type=gt, configured_weight=w))
     result['default_target_groups']=pending

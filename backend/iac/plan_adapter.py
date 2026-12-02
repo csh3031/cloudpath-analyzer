@@ -76,7 +76,7 @@ def _read(raw):
         raise ValueError('Invalid Terraform Plan JSON') from exc
 
 
-def load_plan(raw, name='plan.json', max_resources=300):
+def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None):
     doc=_read(raw)
     version=doc.get('format_version')
     if not isinstance(version,str) or not re.fullmatch(r'1\.\d+',version):
@@ -260,6 +260,19 @@ def load_plan(raw, name='plan.json', max_resources=300):
             item["iam_relationship_detail_incomplete"] = iam_incomplete
     from backend.iac.common_model import project_common_model
     common_model = project_common_model(resources, source="TERRAFORM_PLAN_JSON", provenance=provenance)
+    from backend.iac.managed_services import project_plan_services
+    request_context_complete=True
+    if managed_request is not None:
+        active_changes={r['address']:r for r in doc['resource_changes'] if r.get('mode')=='managed' and not r.get('deposed')}
+        parsed_addresses={row['address'] for row,*_ in parsed}
+        request_context_complete=(doc.get('complete') is True and not doc.get('deferred_changes') and not doc.get('action_invocations')
+            and len(parsed)==len(rows) and all(rid==row['address'] for row,rid,*_ in parsed)
+            and all(row['address'] in active_changes and all(k not in active_changes[row['address']] or active_changes[row['address']][k]==row.get(k) for k in ('type','name','provider_name')) for row,*_ in parsed)
+            and all(c.get('actions')==['delete'] for a,c in changes.items() if a not in parsed_addresses))
+    services = project_plan_services(parsed, changes, masked=lambda mask, key: _has_mask(_mask_at(mask, key)),
+        request=managed_request,context_complete=request_context_complete)
+    if services['resources'] or managed_request is not None:
+        common_model['managed_services'] = services
     identity='sha256-plan-v2:'+hashlib.sha256(raw).hexdigest()
     return resources,identity,{'files':[{'name':name,'bytes':len(raw)}], 'resource_count':len(resources),
         'analysis_restricted':restricted,'warnings':sorted(reasons),'input_type':'TERRAFORM_PLAN_JSON',

@@ -267,6 +267,10 @@ def create_server(app, port=8001):
                 return self.reply(200, (ROOT/'frontend/static/workload_viewer.html').read_bytes(), 'text/html; charset=utf-8')
             if urlsplit(self.path).path == '/endpoints':
                 return self.reply(200, (ROOT/'frontend/static/endpoint_viewer.html').read_bytes(), 'text/html; charset=utf-8')
+            if urlsplit(self.path).path == '/iac-services':
+                return self.reply(200, (ROOT/'frontend/static/iac_service_viewer.html').read_bytes(), 'text/html; charset=utf-8')
+            if urlsplit(self.path).path == '/iac-iam':
+                return self.reply(200, (ROOT/'frontend/static/iac_iam_viewer.html').read_bytes(), 'text/html; charset=utf-8')
             if urlsplit(self.path).path == '/iam':
                 return self.reply(200, (ROOT/'frontend/static/iam_viewer.html').read_bytes(), 'text/html; charset=utf-8')
             if urlsplit(self.path).path == '/s3':
@@ -281,14 +285,21 @@ def create_server(app, port=8001):
             if not self.host_ok() or self.headers.get('Origin') != 'http://' + self.headers.get('Host','') or not secrets.compare_digest(self.headers.get('X-CloudPath-Token',''),app.token):
                 return self.reply(403, {'error':'Local origin/token required'})
             path = urlsplit(self.path).path
-            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam'):
+            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services'):
                 return self.reply(404, {'error':'Not found'})
             try:
                 length = int(self.headers.get('Content-Length','0'))
-                limit = MAX_BODY if path in ('/api/upload','/api/aws-evidence','/api/aws-peering','/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam') else 16384
+                limit = MAX_BODY if path in ('/api/upload','/api/aws-evidence','/api/aws-peering','/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services') else 16384
                 if not 0 < length <= limit or self.headers.get_content_type() != 'application/json' or self.headers.get('Transfer-Encoding'):
                     raise ValueError('JSON body required within size limit')
-                body = json.loads(self.rfile.read(length))
+                raw_body = self.rfile.read(length)
+                if path in ('/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services'):
+                    from backend.iac.plan_adapter import _read
+                    if len(raw_body) != length:
+                        raise ValueError('Incomplete JSON body')
+                    body = _read(raw_body)
+                else:
+                    body = json.loads(raw_body)
                 if path == '/api/upload':
                     if not isinstance(body, dict) or not {'input_identity','files'} <= set(body) <= {'input_identity','files','root','tfvars'} or body['input_identity'] != app.identity:
                         raise ValueError('Stale input; reload the page')
@@ -315,6 +326,21 @@ def create_server(app, port=8001):
                 elif path == '/api/aws-endpoint':
                     from backend.aws.vpc_endpoint_web import analyze_endpoint_upload
                     result = analyze_endpoint_upload(body, app.identity)
+                elif path == '/api/iac-services':
+                    from backend.iac.managed_service_web import analyze_managed_service_upload
+                    result = analyze_managed_service_upload(body, app.identity)
+                elif path == '/api/iac-iam-pairing':
+                    from backend.iac.iam_pairing_web import suggest_iam_pairs
+                    result = suggest_iam_pairs(body, app.identity)
+                elif path == '/api/iac-iam-discovery':
+                    from backend.iac.iam_discovery_web import discover_iam_addresses
+                    result = discover_iam_addresses(body, app.identity)
+                elif path == '/api/iac-iam-plan':
+                    from backend.iac.iam_planned_web import analyze_planned_iam_upload
+                    result = analyze_planned_iam_upload(body, app.identity)
+                elif path == '/api/iac-iam-hcl':
+                    from backend.iac.iam_hcl_web import analyze_hcl_iam_upload
+                    result = analyze_hcl_iam_upload(body, app.identity)
                 elif path == '/api/aws-iam':
                     from backend.aws.iam_web import analyze_iam_upload
                     result = analyze_iam_upload(body, app.identity)
@@ -331,6 +357,16 @@ def create_server(app, port=8001):
             except (ValueError, TypeError, UnicodeError, TimeoutError) as exc:
                 if path == '/api/upload':
                     return self.reply(400, {'error':str(exc) if isinstance(exc, ValueError) else 'Invalid upload'})
+                if path == '/api/iac-services':
+                    return self.reply(400, {'error':'IaC 관리형 서비스 입력 오류: 파일, 지원 범위, 요청 및 현재 입력 지문을 확인하세요.'})
+                if path == '/api/iac-iam-pairing':
+                    return self.reply(400, {'error':'IAM 연결 후보 입력 오류'})
+                if path == '/api/iac-iam-discovery':
+                    return self.reply(400, {'error':'IAM 선언 후보 탐색 입력 오류'})
+                if path == '/api/iac-iam-plan':
+                    return self.reply(400, {'error':'IaC IAM 입력 오류: Plan JSON, 선택 정책, 요청 JSON 및 현재 입력 지문을 확인하세요.'})
+                if path == '/api/iac-iam-hcl':
+                    return self.reply(400, {'error':'IaC IAM 입력 오류: HCL/ZIP, 분석 모드, 선택 정책, 요청 JSON 및 현재 입력 지문을 확인하세요.'})
                 if path == '/api/aws-iam':
                     return self.reply(400, {'error':'IAM 입력 오류: JSON 형식, 파일 역할, 크기, 현재 입력 지문, 원본·Overlay·관계의 일치 여부 및 조회 대상을 확인하세요.'})
                 if path == '/api/aws-s3':

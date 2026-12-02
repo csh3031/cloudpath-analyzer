@@ -129,4 +129,9 @@ def project_common_model(resources, *, source, provenance=()):
     iam = project_iam_declarations(resources, source=source, provenance=provenance)
     if iam['resources']:
         result['iam_declarations'] = iam
+    if not plan:
+        from backend.iac.managed_services import project_hcl_services
+        services = project_hcl_services(resources)
+        if services['resources']:
+            result['managed_services'] = services
     return result

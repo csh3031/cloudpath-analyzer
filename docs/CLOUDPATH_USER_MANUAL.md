@@ -103,3 +103,6 @@ API snapshot/context adds `mask_detail` to each `plan_attribute_status` row: all
 
 ### H2e.4a 공통 IaC 근거 (개발 후보)
 `/api/context`의 `snapshot.iac_common_model`에서 HCL 선언 참조와 Plan ID 관계를 동일한 주소/필드 구조로 확인할 수 있습니다. 출처는 각각 `EXACT_HCL_DECLARATION_LINK`, `RESOLVED_PLAN_ID_LINK`로 구분합니다. 정책 필드의 존재/값 상태만 나타내며 정책 동등성이나 통신 성공을 판단하지 않습니다. 기존 분석 제한은 변경하지 않습니다. 한국어 전용 UI는 H4에서 통합 예정입니다.
+
+## 사용자 독립 보안 검증
+`CLOUDPATH_USER_SECURITY_VERIFICATION.md`와 `CLOUDPATH_SECURITY_EVIDENCE_REPORT.md`를 참조한다. 현재 개발 초안이며 실제 보안 실측 완료가 아니다. Collector 사용은 선택 사항이며 독립 오프라인 입력 경로를 유지한다.

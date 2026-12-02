@@ -1,0 +1,219 @@
+{
+  "scenario": {
+    "source_subnet": "aws_subnet.a",
+    "destination_ip": "10.0.2.20",
+    "protocol": "tcp",
+    "destination_port": 443,
+    "destination_resource": "aws_instance.b",
+    "request_type": "network",
+    "source_resource": "aws_instance.a",
+    "source_ip": "10.0.1.10",
+    "complete_config": true,
+    "assume_direct_private": true,
+    "complete_nacl_config": true,
+    "assume_unmodified_default_nacl": false
+  },
+  "predicted_connectivity": "UNKNOWN",
+  "first_blocker": null,
+  "forwarding": {
+    "route_lookup": {
+      "status": "ROUTE_FOUND",
+      "subnet": "aws_subnet.a",
+      "destination": "10.0.2.20",
+      "route_table": "aws_route_table.main",
+      "matched_cidr": "10.0.0.0/16",
+      "next_hop": "local",
+      "reason": "일치하는 라우팅 규칙이 있습니다. 실제 통신 가능 여부는 별도 검증이 필요합니다.",
+      "evidence": [
+        {
+          "check": "route_table_selection",
+          "route_table": "aws_route_table.main"
+        },
+        {
+          "check": "longest_prefix_match",
+          "cidr": "10.0.0.0/16",
+          "source": "aws_vpc.main:implicit_local"
+        },
+        {
+          "check": "next_hop",
+          "target": "local"
+        }
+      ]
+    },
+    "path_complete": false,
+    "hops": [],
+    "packet_stopped": null,
+    "note": "종단 간 경로 시뮬레이션은 미구현이며 다음 홉을 실제 경유 경로로 간주하지 않습니다."
+  },
+  "findings": [
+    {
+      "id": "F001",
+      "check": "routing",
+      "status": "PASS",
+      "evaluation_mode": "PREDICTED_PATH",
+      "resource": "aws_route_table.main",
+      "reason": "일치하는 라우팅 규칙이 있습니다. 실제 통신 가능 여부는 별도 검증이 필요합니다.",
+      "evidence": [
+        {
+          "check": "route_table_selection",
+          "route_table": "aws_route_table.main"
+        },
+        {
+          "check": "longest_prefix_match",
+          "cidr": "10.0.0.0/16",
+          "source": "aws_vpc.main:implicit_local"
+        },
+        {
+          "check": "next_hop",
+          "target": "local"
+        }
+      ],
+      "assumptions": [],
+      "dependencies": []
+    },
+    {
+      "id": "F002",
+      "check": "security_group",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_instance.a",
+      "reason": "EGRESS: 하나 이상의 연결된 SG 허용 규칙이 일치합니다.",
+      "evidence": [
+        {
+          "direction": "egress",
+          "group": "aws_security_group.a",
+          "rule": "aws_security_group.a.egress[0]",
+          "match": "MATCH"
+        }
+      ],
+      "assumptions": [
+        "라우팅 규칙만 확인되었으며 실제 종단 간 전달은 미검증",
+        "입력된 주소는 해당 검사 지점에서 보이는 패킷 주소라고 가정합니다.",
+        "초기 TCP/UDP 연결의 정적 SG 검사이며 실제 전달 및 응답은 미검증입니다.",
+        "사용자가 SG 및 연결 정보가 완전한 구성이라고 지정했습니다.",
+        "같은 VPC의 직접 사설 주소 통신이며 중간 장비가 주소를 바꾸지 않는다고 가정합니다."
+      ],
+      "dependencies": [
+        "routing"
+      ]
+    },
+    {
+      "id": "F003",
+      "check": "security_group",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_instance.b",
+      "reason": "INGRESS: 하나 이상의 연결된 SG 허용 규칙이 일치합니다.",
+      "evidence": [
+        {
+          "direction": "ingress",
+          "group": "aws_security_group.b",
+          "rule": "aws_security_group.b.ingress[0]",
+          "match": "MATCH"
+        }
+      ],
+      "assumptions": [
+        "라우팅 규칙만 확인되었으며 실제 종단 간 전달은 미검증",
+        "입력된 주소는 해당 검사 지점에서 보이는 패킷 주소라고 가정합니다.",
+        "초기 TCP/UDP 연결의 정적 SG 검사이며 실제 전달 및 응답은 미검증입니다.",
+        "사용자가 SG 및 연결 정보가 완전한 구성이라고 지정했습니다.",
+        "같은 VPC의 직접 사설 주소 통신이며 중간 장비가 주소를 바꾸지 않는다고 가정합니다."
+      ],
+      "dependencies": [
+        "routing"
+      ]
+    },
+    {
+      "id": "F004",
+      "check": "network_acl",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_subnet.a",
+      "reason": "EGRESS: 첫 일치 규칙 100: allow",
+      "evidence": [
+        {
+          "direction": "egress",
+          "subnet": "aws_subnet.a",
+          "acl": "aws_network_acl.a",
+          "applicable": true
+        },
+        {
+          "direction": "egress",
+          "acl": "aws_network_acl.a",
+          "rule": "aws_network_acl.a.egress[0]",
+          "rule_number": 100,
+          "action": "allow",
+          "match": "MATCH"
+        }
+      ],
+      "assumptions": [
+        "라우팅 규칙만 확인되었으며 실제 종단 간 전달은 미검증",
+        "초기 요청 방향의 정적 NACL 검사입니다. 응답 방향은 미검증입니다.",
+        "직접 동일 VPC 통신 및 입력 주소가 해당 인터페이스의 주소라고 가정합니다."
+      ],
+      "dependencies": [
+        "routing"
+      ]
+    },
+    {
+      "id": "F005",
+      "check": "network_acl",
+      "status": "PASS",
+      "evaluation_mode": "CONDITIONAL_CHECK",
+      "resource": "aws_subnet.b",
+      "reason": "INGRESS: 첫 일치 규칙 100: allow",
+      "evidence": [
+        {
+          "direction": "ingress",
+          "subnet": "aws_subnet.b",
+          "acl": "aws_network_acl.b",
+          "applicable": true
+        },
+        {
+          "direction": "ingress",
+          "acl": "aws_network_acl.b",
+          "rule": "aws_network_acl_rule.allow_https",
+          "rule_number": 100,
+          "action": "allow",
+          "match": "MATCH"
+        }
+      ],
+      "assumptions": [
+        "라우팅 규칙만 확인되었으며 실제 종단 간 전달은 미검증",
+        "초기 요청 방향의 정적 NACL 검사입니다. 응답 방향은 미검증입니다.",
+        "직접 동일 VPC 통신 및 입력 주소가 해당 인터페이스의 주소라고 가정합니다."
+      ],
+      "dependencies": [
+        "routing"
+      ]
+    }
+  ],
+  "coverage": {
+    "checks": {
+      "routing": {
+        "state": "EVALUATED",
+        "reason": "단일 서브넷의 라우팅 규칙 선택만 분석했습니다."
+      },
+      "security_group": {
+        "state": "EVALUATED",
+        "reason": "등록된 정책 검사기가 결과를 반환했습니다."
+      },
+      "network_acl": {
+        "state": "EVALUATED",
+        "reason": "등록된 정책 검사기가 결과를 반환했습니다."
+      },
+      "return_path": {
+        "state": "NOT_EVALUATED",
+        "reason": "이 단계에 해당 분석기가 연결되지 않았습니다."
+      },
+      "full_path_simulation": {
+        "state": "NOT_EVALUATED",
+        "reason": "이 단계에 해당 분석기가 연결되지 않았습니다."
+      }
+    },
+    "evaluated": 3,
+    "unknown": 0,
+    "not_evaluated": 2
+  },
+  "analysis_type": "STATIC_IAC_PREDICTION"
+}
