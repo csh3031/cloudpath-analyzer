@@ -24,9 +24,12 @@ def canonical(obj):
 
 
 def plan_digest(job):
-    if type(job) is not str or not re.fullmatch(r'[0-9a-f]{32}', job):
+    if type(job) is not str or not re.fullmatch(r'(?:[0-9a-f]{32}|[0-9a-f]{64})', job):
         raise ValueError('invalid synthetic job')
-    return hashlib.sha256(canonical({'job': job, 'purpose': 'OFFLINE_SYNTHETIC_APPROVAL_ONLY', 'dispatch': False})).hexdigest()
+    # Legacy 128-bit synthetic IDs retain their exact digest and state semantics.
+    purpose = ('OFFLINE_SYNTHETIC_APPROVAL_ONLY' if len(job) == 32
+               else 'OFFLINE_BOUND_COLLECTION_JOB_V1')
+    return hashlib.sha256(canonical({'job': job, 'purpose': purpose, 'dispatch': False})).hexdigest()
 
 
 def policy(roles):

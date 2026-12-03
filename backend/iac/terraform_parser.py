@@ -1,4 +1,5 @@
 import ipaddress
+import itertools
 import json
 import math
 import re
@@ -154,7 +155,7 @@ def _scalar(raw):
 _MAX_COLLECTION = 128
 _MAX_INT = 2**53 - 1
 _IDENT = re.compile(r'[A-Za-z_][A-Za-z0-9_-]*', re.ASCII)
-_TOKEN = re.compile(r'\s*(?:([A-Za-z_][A-Za-z0-9_-]*)|([0-9]{1,16})|("[^"\\\r\n]*")|(=>|[.(),\[\]{}:+*\-]))', re.ASCII)
+_TOKEN = re.compile(r'\s*(?:([A-Za-z_][A-Za-z0-9_-]*)|([0-9]{1,16})|("[^"\\\r\n]*")|(=>|==|!=|<=|>=|&&|\|\||[.(),\[\]{}:=+*\-!?<>%]))', re.ASCII)
 
 
 class _Unresolved(Exception):
@@ -166,32 +167,269 @@ def _require(condition):
         raise _Unresolved()
 
 
-def _bounded(value, depth=0, budget=None):
+def _bounded(value, depth=0, budget=None, *, typed_null=False):
     """Copy/validate a literal tree; reject ambiguous keys and unsafe templates."""
     if budget is None:
         budget = [2048]
     budget[0] -= 1
     _require(depth <= 12 and budget[0] >= 0)
+    if typed_null and value is None:
+        return None
     if type(value) is frozenset:
         _require(len(value) <= _MAX_COLLECTION and all(type(x) is str and _scalar(x) is not _MISSING for x in value))
         return value
     if type(value) is list:
         _require(len(value) <= _MAX_COLLECTION)
-        return [_bounded(x, depth+1, budget) for x in value]
+        return [_bounded(x, depth+1, budget, typed_null=typed_null) for x in value]
     if type(value) is dict:
         _require(len(value) <= _MAX_COLLECTION)
         result = {}
         for k, v in value.items():
             key = _scalar(k)
             _require(type(key) is str and key not in result and key != '__is_block__')
-            result[key] = _bounded(v, depth+1, budget)
+            result[key] = _bounded(v, depth+1, budget, typed_null=typed_null)
         return result
     value = _scalar(value)
     _require(value is not _MISSING and (type(value) is not int or abs(value) <= _MAX_INT))
     return value
 
 
+def _literal_string(value):
+    # Explicitly avoid Python's True/False spelling and lossy float formatting.
+    _require(type(value) in (str, int, bool))
+    return ('true' if value else 'false') if type(value) is bool else str(value)
+
+
+def _network_literal(prefix):
+    # Exact canonical network prefixes only; legacy leading zero octets,
+    # host bits and scoped IPv6 addresses remain unsupported.
+    _require(type(prefix) is str and re.fullmatch(r'[0-9A-Fa-f:.]+/(?:0|[1-9][0-9]{0,2})', prefix))
+    try:
+        return ipaddress.ip_network(prefix, strict=True)
+    except ValueError:
+        raise _Unresolved() from None
+
+
+def _matchkey_indices(keys, search):
+    # Keys must be known, homogeneous primitives; never compare runtime IDs.
+    _require(type(keys) is list and type(search) in (list, frozenset))
+    _require(all(type(k) in (str, int, bool) for k in keys) and
+             all(type(k) in (str, int, bool) for k in search))
+    _require(len({type(k) for k in [*keys, *search]}) <= 1)
+    wanted = set(search)
+    return [i for i,k in enumerate(keys) if k in wanted]
+
+
 def _function(name, args):
+    # Address allocation, selection and naming of declared resources. No
+    # address allocation against a live network; all operands are literals.
+    if name in ('cidrhost', 'cidrnetmask', 'cidrsubnets'):
+        args = [_bounded(x) for x in args]
+        _require(len(args) >= 1)
+        net = _network_literal(args[0])
+        if name == 'cidrnetmask':
+            _require(len(args) == 1 and net.version == 4)
+            return str(net.netmask)
+        if name == 'cidrhost':
+            _require(len(args) == 2 and type(args[1]) is int)
+            offset = args[1]
+            _require(-net.num_addresses <= offset < net.num_addresses)
+            return str(net.network_address + (offset % net.num_addresses))
+        _require(2 <= len(args) <= 16)
+        result = []
+        cursor = int(net.network_address)
+        end = cursor + net.num_addresses
+        for bits in args[1:]:
+            _require(type(bits) is int and 1 <= bits <= min(32, net.max_prefixlen-net.prefixlen))
+            prefixlen = net.prefixlen + bits
+            size = 1 << (net.max_prefixlen-prefixlen)
+            cursor = ((cursor + size - 1) // size) * size
+            _require(cursor + size <= end)
+            result.append(str(type(net)((cursor, prefixlen))))
+            cursor += size
+        return _bounded(result)
+    if name in ('startswith', 'endswith', 'strcontains', 'trimprefix', 'trimsuffix', 'trimspace'):
+        args = [_bounded(x) for x in args]
+        _require(len(args) == (1 if name == 'trimspace' else 2) and
+                 all(type(x) is str and (not x or x.isascii()) for x in args))
+        text = args[0]
+        if name == 'trimspace': return _bounded(text.strip(" \t\n\v\f\r"))
+        part = args[1]
+        if name == 'startswith': return text.startswith(part)
+        if name == 'endswith': return text.endswith(part)
+        if name == 'strcontains': return part in text
+        if name == 'trimprefix': return _bounded(text.removeprefix(part))
+        return _bounded(text.removesuffix(part))
+    if name in ('setproduct', 'matchkeys'):
+        args = [_bounded(x) for x in args]
+        if name == 'matchkeys':
+            _require(len(args)==3 and type(args[0]) is list and type(args[1]) is list
+                     and len(args[0])==len(args[1]))
+            values, keys, search = args
+            _require(all(type(v) in (str,int,bool) for v in values) and len({type(v) for v in values})<=1)
+            return [values[i] for i in _matchkey_indices(keys,search)]
+        # List inputs preserve ordering. Set-valued tuple results and implicit
+        # element coercions are outside this evaluator's type contract.
+        _require(2 <= len(args) <= 16 and all(type(x) is list for x in args))
+        _require(all(all(type(v) in (str,int,bool) for v in x) and len({type(v) for v in x})<=1 for x in args))
+        total = math.prod(len(x) for x in args)
+        _require(total <= _MAX_COLLECTION and total*(len(args)+1)+1<=2048)
+        return _bounded([list(row) for row in itertools.product(*args)])
+    # Closed deterministic functions for generated instances and policy values.
+    # Strict types and existing bounds prevent guessing provider/runtime values.
+    if name in ('range', 'contains', 'index', 'element', 'setunion',
+                'setintersection', 'setsubtract', 'alltrue', 'anytrue',
+                'join', 'split', 'lower', 'upper', 'min', 'max', 'sum'):
+        args = [_bounded(x) for x in args]
+        if name == 'range':
+            _require(1 <= len(args) <= 3 and all(type(x) is int for x in args))
+            start, end = (0, args[0]) if len(args) == 1 else args[:2]
+            step = args[2] if len(args) == 3 else (1 if end >= start else -1)
+            _require(step != 0 and (start == end or (end > start) == (step > 0)))
+            seq = range(start, end, step)
+            _require(len(seq) <= _MAX_COLLECTION)
+            return list(seq)
+        if name in ('contains', 'index', 'element'):
+            _require(len(args) == 2 and type(args[0]) in ((list, frozenset) if name == 'contains' else (list,)))
+            items, key = args
+            _require(all(type(x) in (str, int, bool) for x in items))
+            if name == 'element':
+                _require(type(key) is int and key >= 0 and bool(items))
+                return items[key % len(items)]
+            _require(type(key) in (str, int, bool))
+            matches = [i for i, x in enumerate(items) if type(x) is type(key) and x == key]
+            if name == 'contains':
+                return bool(matches)
+            _require(bool(matches))
+            return matches[0]
+        if name in ('setunion', 'setintersection', 'setsubtract'):
+            _require(len(args) == 2 if name == 'setsubtract' else 1 <= len(args) <= 16)
+            _require(all(type(x) in (list, frozenset) and all(type(v) is str for v in x) for x in args))
+            result = set(args[0])
+            for seq in args[1:]:
+                if name == 'setunion': result.update(seq)
+                elif name == 'setintersection': result.intersection_update(seq)
+                else: result.difference_update(seq)
+                _require(len(result) <= _MAX_COLLECTION)
+            return _bounded(frozenset(result))
+        if name in ('alltrue', 'anytrue'):
+            _require(len(args) == 1 and type(args[0]) is list)
+            _require(all(type(x) is bool or (type(x) is str and x in ('true','false')) for x in args[0]))
+            flags = [x is True or x == 'true' for x in args[0]]
+            return all(flags) if name == 'alltrue' else any(flags)
+        if name in ('join', 'split'):
+            _require(len(args) == 2 and type(args[0]) is str and args[0].isascii())
+            sep, items = args
+            if name == 'join':
+                _require(type(items) is list and all(type(x) is str and x.isascii() for x in items))
+                return _bounded(sep.join(items))
+            _require(bool(sep) and type(items) is str and items.isascii())
+            return _bounded(items.split(sep))
+        if name in ('lower', 'upper'):
+            _require(len(args) == 1 and type(args[0]) is str and args[0].isascii())
+            return _bounded(args[0].lower() if name == 'lower' else args[0].upper())
+        if name == 'sum':
+            _require(len(args) == 1 and type(args[0]) is list and bool(args[0]))
+            args = args[0]
+        _require(bool(args) and all(type(x) is int for x in args))
+        return _bounded(sum(args) if name == 'sum' else min(args) if name == 'min' else max(args))
+    if name in ('flatten', 'zipmap', 'compact', 'slice', 'chunklist'):
+        # Validate all operands, including discarded entries. Preserve the
+        # existing bounded literal contract; never resolve symbolic IDs here.
+        args = [_bounded(x) for x in args]
+        _require(len(args) == {'flatten': 1, 'zipmap': 2, 'compact': 1,
+                               'slice': 3, 'chunklist': 2}[name])
+        items = args[0]
+        _require(type(items) is list)
+        if name == 'flatten':
+            result = []
+            def visit(seq):
+                for item in seq:
+                    if type(item) is list:
+                        visit(item)
+                    else:
+                        # Maps are leaves: do not flatten lists inside them.
+                        _require(type(item) is not frozenset and len(result) < _MAX_COLLECTION)
+                        result.append(item)
+            visit(items)
+            return _bounded(result)
+        if name == 'zipmap':
+            values = args[1]
+            _require(type(values) is list and len(items) == len(values)
+                     and all(type(k) is str and k != '__is_block__' for k in items)
+                     and all(type(v) in (str, int, bool) for v in values)
+                     and len({type(v) for v in values}) <= 1)
+            return dict(zip(items, values))
+        if name == 'compact':
+            _require(all(type(v) is str for v in items))
+            return [v for v in items if v != '']
+        if name == 'slice':
+            start, end = args[1:]
+            _require(type(start) is int and type(end) is int
+                     and 0 <= start <= end <= len(items))
+            return items[start:end]
+        size = args[1]
+        _require(type(size) is int and 1 <= size <= _MAX_INT
+                 and all(type(v) in (str, int, bool) for v in items)
+                 and len({type(v) for v in items}) <= 1)
+        return _bounded([items[i:i+size] for i in range(0, len(items), size)])
+    if name in ('tostring', 'tonumber', 'tobool', 'tolist', 'tomap'):
+        _require(len(args) == 1)
+        value = _bounded(args[0])
+        if name == 'tostring':
+            return _literal_string(value)
+        if name == 'tonumber':
+            if type(value) is int:
+                return value
+            # Only canonical decimal integers within the existing exact range.
+            _require(type(value) is str and re.fullmatch(r'0|-?[1-9][0-9]{0,15}', value))
+            number = int(value)
+            _require(abs(number) <= _MAX_INT)
+            return number
+        if name == 'tobool':
+            if type(value) is bool:
+                return value
+            _require(type(value) is str and value in ('true', 'false'))
+            return value == 'true'
+        _require(type(value) is (list if name == 'tolist' else dict))
+        items = value if name == 'tolist' else list(value.values())
+        kinds = {type(item) for item in items}
+        _require(kinds <= {str, int, bool})
+        # Only unification with an explicit string operand is supported.
+        # No arbitrary nested type inference or unordered set-to-list indexing.
+        if len(kinds) > 1:
+            _require(str in kinds)
+            return ([_literal_string(x) for x in value] if name == 'tolist'
+                    else {k: _literal_string(v) for k, v in value.items()})
+        return value
+    # Closed literal collection operations. Validate the entire operand even
+    # where the operation would discard values; do not inspect unknown IDs.
+    if name in ('keys', 'values', 'sort', 'reverse', 'distinct', 'concat'):
+        args = [_bounded(x) for x in args]
+        if name in ('keys', 'values'):
+            _require(len(args) == 1 and type(args[0]) is dict)
+            mapping = args[0]
+            keys = sorted(mapping)
+            _require(all(k.isascii() for k in keys))
+            if name == 'keys':
+                return keys
+            items = [mapping[k] for k in keys]
+        else:
+            _require((1 <= len(args) <= 16 if name == 'concat' else len(args) == 1)
+                     and all(type(x) is list for x in args))
+            items = [v for arg in args for v in arg]
+        # Avoid implicit collection element coercion, numeric precision loss,
+        # and equality/order on provider-dependent symbolic identifiers.
+        _require(len(items) <= _MAX_COLLECTION and len({type(x) for x in items}) <= 1
+                 and all(type(x) in (str, int, bool) for x in items))
+        if name == 'sort':
+            _require(all(type(x) is str and x.isascii() for x in items))
+            return sorted(items)
+        if name == 'reverse':
+            return list(reversed(items))
+        if name == 'distinct':
+            return list(dict.fromkeys(items))
+        return items
     if name == 'cidrsubnet':
         _require(len(args) == 3 and type(args[0]) is str and all(type(x) is int for x in args[1:]))
         prefix, bits, index = args
@@ -223,6 +461,16 @@ def _function(name, args):
     raise _Unresolved()
 
 
+def _literal_conditional_shape(value):
+    # Exact tuple/object shape only; no implicit conversion of branches.
+    if type(value) is list:
+        return (list, tuple(_literal_conditional_shape(x) for x in value))
+    if type(value) is dict:
+        return (dict, tuple((k, _literal_conditional_shape(value[k])) for k in sorted(value)))
+    _require(type(value) in (str, int, bool))
+    return type(value)
+
+
 class _Expression:
     """Small recursive descent evaluator over a closed token grammar."""
     def __init__(self, text, lookup, work=None):
@@ -238,7 +486,7 @@ class _Expression:
         self.i = 0
         self.lookup = lookup
         self.bindings = {}
-        self.allow_for = True
+        self.for_depth = 0
         self.work = work if work is not None else [10000]
 
     def word(self, word):
@@ -250,7 +498,7 @@ class _Expression:
         _require(self.work[0] >= 0)
         child = object.__new__(_Expression)
         child.tokens, child.i, child.lookup = tokens, 0, self.lookup
-        child.bindings, child.allow_for, child.work = bindings, False, self.work
+        child.bindings, child.for_depth, child.work = bindings, self.for_depth + 1, self.work
         return child.parse()
 
     def segment(self, delimiters):
@@ -269,12 +517,12 @@ class _Expression:
         raise _Unresolved()
 
     def comprehension(self, closing):
-        # Single-level tuple/object for. No grouping or implicit coercion.
-        _require(self.allow_for and self.take() == (0, 'for'))
+        # Bounded nested comprehensions. No grouping or implicit coercion.
+        _require(self.for_depth < 4 and self.take() == (0, 'for'))
         names = []
         while True:
             kind, name = self.take()
-            _require(kind == 0 and name not in names and name not in {'var','local','count','each','module','data','self','path','terraform','true','false','null','for','in','if'} and not name.startswith('aws_'))
+            _require(kind == 0 and name not in names and name not in self.bindings and name not in {'var','local','count','each','module','data','self','path','terraform','true','false','null','for','in','if'} and not name.startswith('aws_'))
             names.append(name)
             if not self.peek(','):
                 break
@@ -282,7 +530,7 @@ class _Expression:
         _require(self.take() == (0, 'in'))
         source = self.segment({(3, ':')}); self.take(':')
         collection = self.subexpression(source, self.bindings)
-        _require(type(collection) in (list, dict, frozenset) and 0 < len(collection) <= _MAX_COLLECTION)
+        _require(type(collection) in (list, dict, frozenset) and len(collection) <= _MAX_COLLECTION)
         choices = (sorted(collection.items()) if type(collection) is dict else
                    [(v,v) for v in sorted(collection)] if type(collection) is frozenset else list(enumerate(collection)))
         first = self.segment({(3, '=>'), (3, closing), (0, 'if')})
@@ -296,6 +544,11 @@ class _Expression:
         self.take(closing)
         _require(bool(first) and (second is None or bool(second)) and (predicate is None or bool(predicate)))
         result = [] if closing == ']' else {}
+        if not choices:
+            # Without values we cannot validate arbitrary bodies. Only a bare
+            # identity projection is admitted; unknown/external functions stay blocked.
+            _require(closing == ']' and predicate is None and first == [(0, names[-1])])
+            return result
         for key, value in choices:
             bindings = {**self.bindings, names[-1]: value}
             if len(names) == 2:
@@ -335,23 +588,57 @@ class _Expression:
 
     def expr(self, depth, minimum=0):
         _require(depth <= 24)
-        if self.peek('-'):
-            self.take('-')
-            value = self.atom(depth+1)
-            _require(type(value) is int)
-            value = -value
+        if self.peek('-') or self.peek('!'):
+            _, op = self.take()
+            value = self.expr(depth+1, 7)
+            if op == '-':
+                _require(type(value) is int)
+                value = -value
+            else:
+                _require(type(value) is bool)
+                value = not value
         else:
             value = self.atom(depth+1)
         while self.i < len(self.tokens):
             kind, op = self.tokens[self.i]
-            precedence = {'+':1, '-':1, '*':2}.get(op, 0) if kind == 3 else 0
+            precedence = {'||':1, '&&':2, '==':3, '!=':3,
+                          '<':4, '<=':4, '>':4, '>=':4,
+                          '+':5, '-':5, '*':6, '%':6}.get(op, 0) if kind == 3 else 0
             if not precedence or precedence < minimum:
                 break
             self.take()
             other = self.expr(depth+1, precedence+1)
-            _require(type(value) is int and type(other) is int)
-            value = value+other if op=='+' else value-other if op=='-' else value*other
-            _require(abs(value) <= _MAX_INT)
+            if op in ('&&', '||'):
+                _require(type(value) is bool and type(other) is bool)
+                value = (value and other) if op == '&&' else (value or other)
+            elif op in ('==', '!='):
+                _require(type(value) in (int, str, bool) and type(other) is type(value))
+                value, other = _bounded(value), _bounded(other)
+                value = (value == other) if op == '==' else (value != other)
+            elif op in ('<', '<=', '>', '>='):
+                _require(type(value) is int and type(other) is int)
+                value = {'<': value < other, '<=': value <= other,
+                         '>': value > other, '>=': value >= other}[op]
+            else:
+                _require(type(value) is int and type(other) is int)
+                if op == '%':
+                    _require(value >= 0 and other > 0)
+                    value %= other
+                else:
+                    value = value+other if op=='+' else value-other if op=='-' else value*other
+                _require(abs(value) <= _MAX_INT)
+        if minimum == 0 and self.peek('?'):
+            self.take('?')
+            _require(type(value) is bool)
+            yes = self.expr(depth+1)
+            self.take(':')
+            no = self.expr(depth+1)
+            # Both branches must be independently known, with identical
+            # exact primitive/tuple/object shape. No implicit conversion or
+            # unknown suppression; unequal collection shapes stay unresolved.
+            yes, no = _bounded(yes), _bounded(no)
+            _require(_literal_conditional_shape(yes) == _literal_conditional_shape(no))
+            value = yes if value else no
         return value
 
     def atom(self, depth):
@@ -365,15 +652,29 @@ class _Expression:
             if self.word('for'):
                 value = self.comprehension(closing)
             else:
-                _require(token == '[')
-                value = []
-                while not self.peek(']'):
-                    _require(len(value) < _MAX_COLLECTION)
-                    value.append(self.expr(depth+1))
-                    if not self.peek(','):
-                        break
-                    self.take(',')
-                self.take(']')
+                if token == '[':
+                    value = []
+                    while not self.peek(']'):
+                        _require(len(value) < _MAX_COLLECTION)
+                        value.append(self.expr(depth+1))
+                        if not self.peek(','):
+                            break
+                        self.take(',')
+                    self.take(']')
+                else:
+                    value = {}
+                    while not self.peek('}'):
+                        _require(len(value) < _MAX_COLLECTION)
+                        k, key = self.take()
+                        _require(k in (0, 2))
+                        key = _scalar(key)
+                        _require(type(key) is str and key != '__is_block__' and key not in value)
+                        _require(self.take() in ((3, '='), (3, ':')))
+                        value[key] = self.expr(depth+1)
+                        if not self.peek(','):
+                            break
+                        self.take(',')
+                    self.take('}')
                 value = _bounded(value)
         elif kind == 1:
             # Leading zeros are deliberately unsupported, as are floats and exponents.
@@ -456,7 +757,7 @@ def _reference_steps(tail):
                 value = ' '.join(t[1] for t in tokens)
                 _require(len(value) <= 256)
                 result.append(('index', value))
-    _require(sum(k == 'splat' for k, _ in result) <= 1)
+    _require(sum(k == 'splat' for k, _ in result) <= 3)
     return result
 
 
@@ -500,50 +801,113 @@ def _evaluate(raw, lookup, depth=0, budget=None, work=None):
     return _bounded(raw)
 
 
-def _matches_type(constraint, value):
-    """Bounded exact object/list/map primitive subset; no Terraform coercions."""
-    if not isinstance(constraint,str) or len(constraint)>2048: return False
+def _convert_composite_type(constraint, value):
+    """Bounded composite types and explicitly defaulted optional fields.
+
+    Canonical integer strings may convert to number; known extra object
+    fields may be dropped. Only explicit optional defaults replace literal
+    null. Unknown values are never replaced. Defaults are closed literals.
+    """
+    if not isinstance(constraint, str) or len(constraint) > 2048:
+        return _MISSING
     text = constraint.strip()
-    if text.startswith('${') and text.endswith('}'): text=text[2:-1].strip()
-    token = re.compile(r'\s*([A-Za-z_][A-Za-z0-9_-]*|"[A-Za-z_][A-Za-z0-9_-]*"|[(){},=:])',re.ASCII)
-    tokens=[]; pos=0
-    while pos<len(text):
-        m=token.match(text,pos)
-        if not m or len(tokens)>=512: return False
-        tokens.append(m[1]); pos=m.end()
+    if text.startswith('${') and text.endswith('}'):
+        text = text[2:-1].strip()
+    token = re.compile(r'\s*([A-Za-z_][A-Za-z0-9_-]*|"[^"\\\r\n]*"|-?[0-9]{1,16}|[(){}\[\],=:])', re.ASCII)
+    tokens = []; pos = 0
+    while pos < len(text):
+        m = token.match(text, pos)
+        if not m or len(tokens) >= 512:
+            return _MISSING
+        tokens.append(m[1]); pos = m.end()
     def take(expected=None):
-        if not tokens: raise _Unresolved()
-        got=tokens.pop(0)
-        if expected is not None and got!=expected: raise _Unresolved()
+        _require(bool(tokens))
+        got = tokens.pop(0)
+        _require(expected is None or got == expected)
         return got
-    def parse(depth=0):
-        if depth>12: raise _Unresolved()
-        name=take()
-        if name in ('string','number','bool'): return name
-        if name in ('list','map'):
-            take('('); child=parse(depth+1); take(')'); return (name,child)
-        if name=='object':
-            take('('); take('{'); fields={}
-            while tokens and tokens[0]!='}':
-                k=take().strip('"')
-                if not _IDENT.fullmatch(k) or k in fields or take() not in ('=',':'): raise _Unresolved()
-                fields[k]=parse(depth+1)
-                if tokens and tokens[0]==',': take(',')
-                elif tokens and tokens[0]!='}': raise _Unresolved()
-            take('}'); take(')'); return (name,fields)
+    def sequence(close, item):
+        items = []
+        while tokens and tokens[0] != close:
+            _require(len(items) < _MAX_COLLECTION)
+            items.append(item())
+            if tokens and tokens[0] == ',': take(',')
+            elif tokens and tokens[0] != close: raise _Unresolved()
+        take(close)
+        return items
+    def literal(depth=0):
+        _require(depth <= 12)
+        t = take()
+        if t == '[': return sequence(']', lambda: literal(depth+1))
+        if t == '{':
+            def field():
+                key = take().strip('"')
+                _require(_IDENT.fullmatch(key) and take() in ('=', ':'))
+                return key, literal(depth+1)
+            pairs = sequence('}', field)
+            result = dict(pairs); _require(len(result) == len(pairs))
+            return result
+        if t == 'true': return True
+        if t == 'false': return False
+        if t.startswith('"'): return _bounded(t)
+        if re.fullmatch(r'-?(?:0|[1-9][0-9]*)', t): return _bounded(int(t))
         raise _Unresolved()
-    def matches(schema,v):
-        if schema=='string': return type(v) is str
-        if schema=='number': return type(v) in (int,float)
-        if schema=='bool': return type(v) is bool
-        if not isinstance(schema,tuple): return False
-        name,child=schema
-        if name=='list': return type(v) is list and all(matches(child,x) for x in v)
-        if name=='map': return type(v) is dict and all(matches(child,x) for x in v.values())
-        return type(v) is dict and set(v)==set(child) and all(matches(t,v[k]) for k,t in child.items())
+    def parse(depth=0, optional_allowed=False):
+        _require(depth <= 12)
+        name = take()
+        if name in ('string', 'number', 'bool'): return name
+        if name in ('list', 'map'):
+            take('('); child = parse(depth+1); take(')'); return (name, child)
+        if name == 'tuple':
+            take('('); take('['); children = sequence(']', lambda: parse(depth+1)); take(')')
+            return (name, children)
+        if name == 'optional':
+            _require(optional_allowed)
+            take('('); child = parse(depth+1); take(','); default = literal(depth+1); take(')')
+            # Validate defaults even when the caller supplies a value.
+            default = convert(child, default)
+            return (name, child, default)
+        if name == 'object':
+            take('('); take('{')
+            def field():
+                k = take().strip('"')
+                _require(_IDENT.fullmatch(k) and take() in ('=', ':'))
+                return k, parse(depth+1, optional_allowed=True)
+            pairs = sequence('}', field); fields = dict(pairs)
+            _require(len(fields) == len(pairs)); take(')'); return (name, fields)
+        raise _Unresolved()
+    def convert(schema, v):
+        if schema == 'string': _require(type(v) is str); return v
+        if schema == 'number':
+            if type(v) is str and re.fullmatch(r'-?(?:0|[1-9][0-9]{0,15})', v):
+                v = int(v)
+            _require(type(v) in (int, float) and (type(v) is not int or abs(v) <= _MAX_INT)); return v
+        if schema == 'bool': _require(type(v) is bool); return v
+        name, child = schema[:2]
+        if name == 'optional': return schema[2] if v is None else convert(child, v)
+        if name == 'list':
+            _require(type(v) is list); return [convert(child, x) for x in v]
+        if name == 'map':
+            _require(type(v) is dict); return {k: convert(child, x) for k, x in v.items()}
+        if name == 'tuple':
+            _require(type(v) is list and len(v) == len(child))
+            return [convert(t, x) for t, x in zip(child, v)]
+        _require(name == 'object' and type(v) is dict)
+        out = {}
+        for k, t in child.items():
+            if k in v: out[k] = convert(t, v[k])
+            else:
+                _require(isinstance(t, tuple) and t[0] == 'optional')
+                out[k] = t[2]
+        return out
     try:
-        schema=parse(); return not tokens and matches(schema,value)
-    except _Unresolved: return False
+        schema = parse(); _require(not tokens)
+        return _bounded(convert(schema, value))
+    except (_Unresolved, RecursionError, ValueError, TypeError):
+        return _MISSING
+
+
+def _matches_type(constraint, value):
+    return _convert_composite_type(constraint, value) is not _MISSING
 
 
 def _var_value(spec, raw):
@@ -553,8 +917,14 @@ def _var_value(spec, raw):
         return _MISSING
     if spec.get('sensitive', False) is not False or type(spec.get('nullable', True)) is not bool:
         return _MISSING
+    # An explicit null for a non-nullable variable with a declared default
+    # selects that default. Do not substitute a default for unknown/sensitive
+    # inputs, nullable values, missing values, or an invalid/null default.
+    if raw is None and spec.get('nullable', True) is False:
+        raw = spec.get('default', _MISSING)
+        if raw is None: return _MISSING
     try:
-        value = _bounded(raw)
+        value = _bounded(raw, typed_null=isinstance(spec.get('type'), str))
     except _Unresolved:
         return _MISSING
     constraint = spec.get('type')
@@ -563,7 +933,7 @@ def _var_value(spec, raw):
     if not isinstance(constraint, str):
         return _MISSING
     # python-hcl2 represents a primitive type traversal as ${string} (or bare
-    # string in older serializers). No coercion; bounded exact composite subset.
+    # string in older serializers). Bounded integer coercion via composite fallback.
     name = constraint.strip()
     if name.startswith('${') and name.endswith('}'):
         name = name[2:-1].strip()
@@ -581,9 +951,7 @@ def _var_value(spec, raw):
             types = {'string': (str,), 'number': (int, float), 'bool': (bool,)}[primitive]
             if all(type(x) in types for x in items):
                 return value
-    if _matches_type(constraint, value):
-        return value
-    return _MISSING
+    return _convert_composite_type(constraint, value)
 
 
 def _allowed_value(resource_type, path, value):
@@ -784,22 +1152,12 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
         saved = dict(iteration)
         try:
             for block in raw:
-                _require(type(block) is dict)
-                labels = [(clean_value(k), v) for k,v in block.items() if k != '__is_block__']
-                _require(len(labels) == 1)
-                label, spec = labels[0]
-                _require(label in supported and label not in generated and type(spec) is dict)
-                _require(set(spec) <= {'for_each','iterator','content','__is_block__'} and {'for_each','content'} <= set(spec))
-                iterator = spec.get('iterator', label)
-                if isinstance(iterator, str) and iterator.startswith('${') and iterator.endswith('}'):
-                    iterator = iterator[2:-1].strip()
-                _require(type(iterator) is str and _IDENT.fullmatch(iterator) and not iterator.startswith('aws_') and iterator not in {'var','local','count','each','true','false','null','aws','module','data','self','path','terraform'})
-                collection = safe_evaluate(spec['for_each'])
+                from backend.iac.dynamic_declaration import dynamic_spec
+                label, iterator, expression, body = dynamic_spec(block)
+                _require(label in supported and label not in generated)
+                collection = safe_evaluate(expression)
                 _require(type(collection) in (dict,list,frozenset))
                 choices = sorted(collection.items()) if type(collection) is dict else [(v,v) for v in sorted(collection)] if type(collection) is frozenset else enumerate(collection)
-                content = spec['content']
-                _require(type(content) is list and len(content) == 1 and type(content[0]) is dict)
-                body = {k:v for k,v in content[0].items() if k != '__is_block__'}
                 fields = ({'protocol','from_port','to_port','cidr_blocks','security_groups','self','description'} if typ == 'aws_security_group' else
                           {'protocol','from_port','to_port','cidr_block','rule_no','action'} if label != 'route' else
                           {'cidr_block','gateway_id','nat_gateway_id','network_interface_id','transit_gateway_id','vpc_peering_connection_id'})

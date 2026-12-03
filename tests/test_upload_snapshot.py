@@ -936,7 +936,11 @@ def test_h2c3_collection_expression(expr,expected):
 ])
 def test_h2c3_collection_unresolved(expr):
     from backend.iac.terraform_parser import _Expression, _MISSING, _Unresolved
-    with pytest.raises(_Unresolved): _Expression(expr,lambda *_:_MISSING).parse()
+    if expr == '[for v in [1]: [for x in [2]: x]]':
+        # H2g.1k: bounded nesting now supported; preserve the original test ID.
+        assert _Expression(expr,lambda *_:_MISSING).parse() == [[2]]
+    else:
+        with pytest.raises(_Unresolved): _Expression(expr,lambda *_:_MISSING).parse()
 
 @pytest.mark.parametrize('mode',['set_function','set_variable','for_map'])
 def test_h2c3_collection_network_session(mode,monkeypatch):

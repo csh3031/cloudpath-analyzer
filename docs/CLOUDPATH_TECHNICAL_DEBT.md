@@ -240,3 +240,211 @@ CP-DEBT-PUBLIC-001 DEFERRED 유지. QA 파일의 129 OPEN은 G5e.2 파일럿 RTM
 - 2026-11-30 / 7-H2e.5: CP-DEBT-001/007 OPEN 유지. H2e.4b 사용자3672/171/5 집중172 SHA547 확인. 통합 합성21 PASS, 집중191 PASS/2 hcl2 미설치, 전체3693 수집만, JS171/topology5 PASS. `docs/PHASE_7_H2E_CLEARANCE.md` H2E-R01~05 OPEN. 기존 HCL 명시 local + implicit local 중복 UNKNOWN과 Plan의 인정된 local 정리 결과 차이를 H2E-R03에 등록; 실제 Terraform 공식 비교 및 공통 경로 의미론 구현 전 제한 해제 금지. 기존 H2D-R01~05, CP-PRED-01~05, RTM129, 보안 및 필수 청산 게이트 유지. 제품 실행 코드 변경 없음. 신규 V1 제외 없음.
 
 - 2026-12-01 / 7-H2f.4c14: CP-INC-20261201-01 OPEN_NOT_REPRODUCED_MONITORED; CP-DEBT-008/010 remain OPEN. 4 consecutive transport-v3 browser passes permit development resume per user decision, not root-cause closure. See incident record. Persistent browser transport evidence gate, fail on recurrence or incomplete evidence. H4/8-C stability and performance preparation and measured verification remain required.
+
+- 2026-12-03 / 7-H2f.5aw candidate: H2f.5av user 7017/237, snapshot 881, offline integration regression only. CP-DEBT-017 and release security contract remain OPEN. Fixed offline child capture/cancellation candidate; production authentication, real SDK/transport/credentials, active durable revocation, complete process-tree observation, reboot/backup durability, real data/UI and native/Docker acceptance remain unverified. No release scope reduction.
+
+### H2g 준비 및 H2 종료 검수 순서 (청산 아님)
+- H2D-R01~05 및 H2E-R01~05: 기존 청산 문서의 각 요구사항별 미완료 조건 유지. 먼저 대표 로컬 Module/반복/표현식 및 정책의 공식 Terraform 오프라인 증거를 준비하고, 지원 프로파일 및 버전을 고정한 후 주소·관계·정책·미확정 값·local 경로 의미를 비교한다. 실제 공식 증거 미제공 시 미검증으로 기록한다. Analyzer 내부 Terraform/Provider 실행 또는 네트워크 금지.
+- CP-PRED-01~05: 제약조건 전파, 명시 가정/범위 및 UI 검수 잔여를 기존 요구사항과 연결. 가정 결과를 관측 결과로 승격 금지.
+- Collector: 기존 오프라인 모듈 및 실측을 재사용하되 실제 운영 경계 및 SDK 통신, 수명주기 및 UI 실측과 별도 증거를 요구한다. H2g의 Terraform 비교는 운영 수집 활성화와 독립적으로 진행 가능하다.
+- H2 완료 여부는 기존 청산 대장, 필수 요구사항 및 검수 증거를 대조하여 결정한다. H3 선행 개발 가능 여부와 H2 청산 승인 여부를 분리한다. 위 목록은 새 제외 범위나 요구사항 완료 판정이 아니다.
+
+- 2026-12-03 / 7-H2g.1a 후보: H2f.5aw 사용자 7030/237 snapshot 882 확인. 사용자 결정으로 CP-DEBT-001~017 전량 기존 V1 범위 내 출시 전 청산, H2D/H2E/CP-PRED 및 보안 게이트 유지. 인라인/독립 SG 선언 비교와 주소/관계/기존 NACL·RT 인라인 비교 CLI 후보. 실제 공식 Terraform 및 HCL 파서 증거 미확보. 어떤 부채도 CLOSED 처리하지 않음. 상세 `docs/PHASE_7_H2G_CROSS_INPUT_AUDIT.md`.
+
+
+## 2026-12-03 / H2g.1u — 구현 진척과 최종 청산 분리
+
+기존 대장의 17개 ID, 원래 완료 조건, H2D-R01~05/H2E-R01~05/CP-PRED-01~05 및 기존 보안 계약을 변경하지 않는다. 기존 OPEN/PARTIAL/VERIFIED는 최종 청산 관점으로 유지한다. V1.1 이관 없음. 신규 관리는 개별 기능의 구현, 개발 회귀, Phase 8 검수, 최종 청산을 별도 기록한다. 전체 실측/사용자 종합 검수는 Phase 8 영역별 계획서에 따라 진행하며 결함 발견 시 해당 구현을 재개한다. 기능 자체의 정확성 판단에 필요한 공식 증거는 미룬 것으로 완료 인정하지 않는다.
+
+### 확인된 개별 기능 구현 (H2g.1r 기준, 지원 계약 한정)
+
+| 부채/요구 | 구현 완료된 하위 기능 | 남은 구현 또는 검수 |
+|---|---|---|
+| 001 / H2D-R01,R04 | 정적 schema 선언 검사, 중첩/빈 dynamic, 비활성 module 선언 검사, provider alias 상속·재매핑 진단 | provider 의미론/데이터값, 제한된 표현식 잔여, 실제 공식 증거 |
+| 001 / H2D-R05, H2E-R05 | HCL/Plan/Schema 비교 CLI 및 웹 화면 | H3/H4 공통 모델, 실제 산출물 비교 |
+| 001 / H2D-R02,R03 | bounded nested for/splat 및 명시적 optional 기본값 등 기존 지원 범위 | 일반 coercion, legacy splat, 표현식 미지원 잔여 |
+| 002 / H2E-R01 | 기존 명시 SG 선언 원자 비교 | prefix list 및 실효 의미론 잔여 |
+| 003 | 기존 지원 직접 동일 subnet 세션 엔진 | 공통 모델 통합 및 최종 검수 |
+| 013 | 기존 RDS/S3/IAM 지원 프로파일 핵심 평가 | 전체 경로 및 공통 모델 통합, 실제 증거 |
+| 009 | IaC 비교 화면, Windows Native 12/12 사용자 보고 | 전체 사용자 워크플로우/Phase 8 E2E |
+| 001,007 / H2E-R04 | 기존 단일/양쪽 가상 IP 가정 평가 | 후보 제약/증거 통합 잔여 |
+| 001 / H2E-R01 | H2g.1u 후보: 독립 NACL/Route의 제한된 IPv4 선언 비교 | 사용자 적용 검수 대기; IPv6/Prefix List/전파/기본값 및 실효 의미론 잔여 |
+
+나머지 부채 004~008,010~012,015~017 및 위 항목의 통합 잔여 구현은 기존 대장 기준으로 계속 추적한다. 014는 실측/출시 증거 중심으로 Phase 8에서 관리하되 필요한 구현 및 준비는 기존 완료 조건을 유지한다. 위 표는 부채 전체의 구현 완료 또는 최종 청산을 선언하지 않는다.
+
+### Phase 8 검수 대기 등록
+
+- P8-QA-PROVIDER-01: H2g.1t 별도 오프라인 Terraform/Provider 6개 사례. 사용자 보고서 NOT_VERIFIED, 0/6, 증거 디렉터리 없음(사용자 화면), 오류 class ValueError. 제품 변경 없음. 신뢰할 수 있는 로컬 실행본 및 승인된 격리 환경, 자격 증명 없음, 19개 증거 파일 및 출처 대조, 누락 원인과 실패 단계 기록, 한국어 절차와 자동 수집/배치 도구 개발을 검수 준비 항목으로 등록한다. Analyzer 내부 Terraform/Provider 실행 또는 AWS 연결은 금지한다. 기존 고정 provider-free 표현식 14건 회귀와 별개다.
+- P8-QA-UI-01: H2g.1s 사용자 Windows 브라우저 12/12 PASS (합성 입력, 외부 페이지 요청 시도/오류 0). 전체 UI E2E, OS-level 네트워크 및 자격증명 격리, 실제 Provider 비교는 대체하지 않는다.
+
+현재 최종 청산 0/17, 출시 PENDING, live DENIED. H2g.1u 후보의 전체 회귀는 사용자 환경 검수 후 승격한다.
+
+
+### H2g.1v 구현 진척 업데이트
+
+- CP-DEBT-001/002, H2E-R01: H2g.1u 독립/인라인 IPv4 NACL 및 Route 비교 하위 기능 사용자 회귀 검증 완료. H2g.1v 후보에서 명시적 IPv6 CIDR 및 관리형 Prefix List 논리 참조 비교 추가 구현, 사용자 회귀 대기. Prefix List 목록 내용/실효 정책, 경로 통합 및 미지원 대상/전파 의미론은 완료 아님.
+- Phase 8: P8-QA-PROVIDER-01 실측 대기 유지, H2g.1t 자동 수집/배치 도구 준비 항목 유지. 제품과 별도이며 신규 evidence 디렉터리 불필요.
+- 기존 부채 17개 완료 조건 유지, 전체 최종 청산 0/17, 출시 PENDING, live DENIED.
+
+
+### H2g.1w 구현 진척 업데이트
+
+- CP-DEBT-001/002, H2E-R01: H2g.1v 명시 IPv6 NACL/Route 및 Prefix List 논리 참조 하위 기능 사용자 회귀 완료. H2g.1w 후보에서 명시 ICMP/ICMPv6 및 ENI Route 논리 참조 비교 추가 구현, 사용자 회귀 대기. 미지원 기본값/전파/실효 정책/다른 대상/경로 통합 잔여.
+- Phase 8 P8-QA-PROVIDER-01 검수대기 유지, 기존 evidence 디렉터리 불필요. 기존 부채 17개 완료 조건 유지, 전체 최종 청산 0/17, 출시 PENDING, live DENIED.
+
+
+### H2g.1x 구현 진척 업데이트
+
+- CP-DEBT-001/002, H2E-R01: H2g.1w ICMP/ICMPv6 및 ENI Route 선언 비교 사용자 회귀 완료. H2g.1x 후보: VGW/TGW/peering/endpoint/IPv6 egress-only Route 논리 참조와 명시 VGW 전파 선언 비교 구현, 사용자 회귀 대기. 실제 전파·실효 정책/복합 경로/기본값/기타 미지원 대상은 잔여.
+- Phase 8 P8-QA-PROVIDER-01 대기, 기존 완료 조건 및 17개 전량 청산 방침 유지. 출시 PENDING, live DENIED.
+
+
+### H2g.1y 구현 진척 업데이트
+
+- CP-DEBT-001/002, H2E-R01: H2g.1x Route/VGW 전파 선언 지원 범위 사용자 회귀 완료. H2g.1y 후보에서 명시 관리형 Prefix List IPv4/IPv6 목록/주소족/용량 비교 추가 구현, 사용자 회귀 대기. 참조/목록의 선언 일치와 실효 정책 구분. 잔여 기본값·미지원 대상·공통 경로 연계 유지.
+- H2D/R01~05 및 H2E/R01~05 구현 상태 재대조는 PHASE_7_H2E_CLEARANCE.md H2g.1y 항목에 기록. 구현 완료와 Phase 8 검수 대기를 분리하되 부채 전체 최종 완료 조건 변경 없음. P8-QA-PROVIDER-01 검수대기 유지. 기존 evidence 디렉터리 불필요. 최종 청산 0/17, 출시 PENDING, live DENIED.
+
+### H2g.1z 구현 진척 업데이트
+
+- H2g.1y 사용자 회귀 7764 Python / 237 JS / 고정 표현식 14 MATCH / 복원 해시 925 일치. Prefix List 목록 비교의 지원 범위 개발 검수 완료.
+- CP-DEBT-001/002, H2E-R01: 독립 NACL HCL의 egress 생략 및 전체 프로토콜 포트 정규화 구현. 누락 Plan 값, null, symbolic, 민감값은 추정하지 않음. 전체 프로토콜 인라인 포트는 명시 0 유지. 사용자 전체 회귀 대기.
+- H2D/H2E 잔여 및 H3/H4 연계 조건 유지. Phase 8 실측과 최종 청산 분리. 실제 AWS DENIED, 출시 PENDING, 부채 완료 조건 변경 없음.
+
+
+## H2g.1aa — 확정 컬렉션 함수 및 구조적 symbolic 순서 변환
+
+- H2g.1z 사용자 보고서: Python 7764→7813, JS237, 14/14 고정 provider-free 비교, 원시 ID 유실 0, 23439/23439 phase records, ZIP SHA 8/8, 복원 소스 926/926 해시 일치.
+- H2D-R02/R03: literal keys/values/sort/reverse/distinct/concat 추가. 정확한 자료형의 확정 값 및 제한된 컬렉션 크기만 지원. keys/values의 ASCII 키 정렬, ASCII 문자열 sort, homogeneous primitive values/reverse/distinct/concat; 자료형 암묵 변환, 중첩 컬렉션 연산 및 Unicode 정규화는 미지원. 구조적 symbolic reverse는 알려진 목록 순서만 변경하고 ID 값은 해석하거나 비교하지 않는다. symbolic sort/distinct 및 미확정·민감·외부 함수는 기존 제한 유지. 원본 변경 및 session admission 변경 없음.
+- 참고: https://developer.hashicorp.com/terraform/language/functions/keys ; https://developer.hashicorp.com/terraform/language/functions/values ; https://developer.hashicorp.com/terraform/language/functions/sort ; https://developer.hashicorp.com/terraform/language/functions/reverse ; https://developer.hashicorp.com/terraform/language/functions . 공식 실행 비교는 아직 미수행.
+- 신규 56 PASS, 집중 383 PASS (기존 실제 HCL 의존 8개는 hcl2 부재로 실패 후 정확히 제외), JS237 PASS, 수집 7813→7869 기존 로컬 ID 유실 0. 사용자 전체 회귀 및 기존 14식 고정 증거 비교 대기.
+- 일반 symbolic 연산/함수 의미론, legacy splat, Provider 의미론, H2D/H2E 필수 잔여 및 H3/H4 연계 유지. Phase8 실측 및 최종 청산 분리. 실제 AWS DENIED, 출시 PENDING, 기술부채 전체 최종 청산 0/17.
+
+
+## H2g.1ab — 명시적 타입 변환 지원 범위 확대
+
+- H2g.1aa 사용자 검수: Python 7813→7869, JS237, 14/14 기존 고정 provider-free 표현식, 원시 ID 유실 0, 23607/23607 target phase records, ZIP SHA 8/8, 복원 소스 927/927.
+- H2D-R02/R03: 확정 리터럴 tostring/tonumber/tobool/tolist/tomap 추가. 정수 범위 및 canonical decimal 문자열, 정확한 bool 문자열, primitive homogeneous list/map 및 명시 문자열이 있는 경우에만 혼합 primitive string 통일. null, float, exponent, noncanonical number, unordered set-to-list, nested type inference, 미확정·민감·실제 ID 연산은 제한 유지. 기존 선언 지원 범위 외 session admission 정책 변경 없음.
+- 공식 문서: https://developer.hashicorp.com/terraform/language/functions/tostring ; https://developer.hashicorp.com/terraform/language/functions/tonumber ; https://developer.hashicorp.com/terraform/language/functions/tobool ; https://developer.hashicorp.com/terraform/language/functions/tolist ; https://developer.hashicorp.com/terraform/language/functions/tomap . 신규 공식 Terraform 실행 비교는 미수행.
+- 신규71 PASS, 집중454 PASS (기존 실제 HCL 의존 8개는 hcl2 부재로 실패 후 정확히 제외), JS237 PASS, 수집7869→7940, 이전 로컬 ID 유실0. 로컬과 사용자 기존 ID 52개씩 차이; 정확한 사용자 ID 및 전체 전후 회귀는 적용 시 검증.
+- 일반 symbolic, 복합 타입·legacy splat 및 H2D/H2E/H3/H4 잔여 유지. Phase8 실측 및 최종 청산 분리. 실제 AWS DENIED, 출시 PENDING, 기술부채 최종 청산0/17.
+
+
+## H2g.1ac — 제한된 컬렉션 전개·재구성
+
+- H2g.1ab 사용자 보고서: Python 7869→7940, JS237, 기존 고정 provider-free 14 MATCH, ZIP SHA 8/8, setup/call/teardown 23820/23820, 기존 원시 ID 유실 0, 복원본 928/928 SHA 일치. 보고서 SHA-256: 03566ae3a88e90215d3613e07ba64621150dca7f641b4aae6bac60b8a2ff3c36.
+- H2D-R02/R03: 확정 리터럴 flatten(직접 중첩 list만 전개, map 내부 list 유지, 직접 Set leaf 제한), zipmap(문자열 key, 동일 길이, homogeneous primitive values, 중복 key 마지막 값), compact(문자열의 빈 값만 제거; null 미지원), slice(범위 검증된 양의/0 정수 index), chunklist(양의 정수 size와 동종 primitive). 기존 최대 collection/tree/정수 제한 및 전체 operand 검증 유지. 외부 함수, 미확정·민감·실제 ID 연산, 자료형 암묵 변환은 계속 제한. Session admission 변경 없음.
+- 공식 문서: https://developer.hashicorp.com/terraform/language/functions/flatten ; https://developer.hashicorp.com/terraform/language/functions/zipmap ; https://developer.hashicorp.com/terraform/language/functions/compact ; https://developer.hashicorp.com/terraform/language/functions/slice ; https://developer.hashicorp.com/terraform/language/functions/chunklist . 신규 함수 공식 Terraform 실행 비교 미수행.
+- 제작 환경 신규 70 PASS(집중 524 PASS에 포함), JS237 PASS, 기존 HCL 의존 8개 제외, 전체 수집 7940→8010 기존 로컬 ID 유실 0. 전체 사용자 회귀 및 기존 14식 비교 대기. 기존 17개 부채와 H2D-R01~05/H2E-R01~05, CP-PRED-01~05 완료 조건 유지. 실제 AWS DENIED, 출시 PENDING.
+
+### 기준선 H2g.1ab — 구현 진척 요약 (최종 청산과 분리)
+
+| ID | 구현 진척 (전체 부채 구현 완료 아님) | 잔여 구현 중심 |
+|---|---|---|
+| 001 | 변수/반복/로컬 module, Dynamic, Provider 선언 비교, 제한된 표현식 기능 구현 및 회귀 | 일반 symbolic/복합 타입/Provider 및 공통 모델 |
+| 002 | SG 및 Prefix List의 제한된 평가와 선언 비교 | 교차 VPC/중간장비/증거 연결 |
+| 003 | 직접 동일 subnet 경로 핵심 분석 | 공통 경로/화면 연계 |
+| 004 | 조건부 동일 node Pod 경로 | Hairpin/SNAT 등 |
+| 005 | 제한된 ELB/ECS 경로 | 연속 경로/복합 전달 |
+| 006 | Collector 기반 | 운영/수집 통합 |
+| 007 | 공통 모델의 기반/선언 비교 | H3/H4 통합 |
+| 008 | 로컬 보안 기능 일부 | 운영/격리 통합 |
+| 009 | 개별 UI 기능/브라우저 검수 | 전체 작업 흐름 및 결함 |
+| 010 | 잔여 개발 | 규모/시간/취소 등 |
+| 011 | DNAT/CNI 제한된 분석 | 증거 정규화/연계 |
+| 012 | 런타임 제한 및 증거 관리 일부 | 지원 정책과 공통 경로 |
+| 013 | RDS/S3/IAM 핵심 지원 프로파일 | 공통 경로/증거 연결 |
+| 014 | 실측/출시 증거 중심 | Phase 8 검수 준비 및 실행 |
+| 015 | 잔여 개발 | Docker 패키징/격리 |
+| 016 | 일부 자연어 진단 | 전체 화면 통합 |
+| 017 | 보안 계약/Collector 기반 구현 | 운영/격리 및 검수 준비 |
+
+기존 상태 OPEN 10, PARTIAL 7, VERIFIED 0. 전체 부채 구현 완료로 승인된 항목 0; 개별 기능 구현 성과와 분리. 014의 검수 책임은 별도. 위 분류는 개발 기록 요약이며 원래 완료 조건을 대체하지 않는다. H2g.1ac 신규 구현은 사용자 전체 회귀 전 후보. Phase 8 Provider 비교(P8-QA-PROVIDER-01)는 검수 대기 유지.
+
+
+## H2g.1ad — 통합 개발 및 Phase 8 검수 준비
+
+- H2g.1ac 사용자 검수: Python 8010, JS237, 14식 MATCH, 929 해시 복원 확인, 원시 단계 24030/24030 및 기존 ID 유실 0.
+- 연관 기능 통합 패치: 리터럴 생성/조건/집합/문자열/정수 함수 16종, opaque symbolic 구조 함수 5종 및 Module 정적 세션 연계 시험. 신규129, 집중1209, JS237, 기존 HCL 의존11 제외, 로컬 수집8010→8139, 기존 ID 유실0. 전체 사용자 회귀 대기.
+- `PROJECT_VISION.md` 사용자 결정 및 `docs/PHASE_7_H2_VERIFICATION_READINESS.md`에 H2D/H2E/CP-PRED의 구현 증거·잔여 구현·Phase8 검수 항목 연결. 구현 완료와 최종 청산을 구분하며 실측을 H2 종료 선행조건으로 강제하지 않음. 미구현 필수 기능은 계속 추적. H2 종료 및 모든 부채 청산 미선언. 실제 AWS DENIED, 출시 PENDING.
+
+
+## H2g.1ae — 주소 생성·반복 조합·정확한 참조 선택 통합
+
+- H2g.1ad 사용자 검수: Python 8010→8139, JS237, 고정 provider-free 표현식 14/14 MATCH, 기존 원시 ID 유실 0, 24417/24417 단계별 PASS, 보고서 SHA 8/8, 복원 소스 931/931 SHA 일치. 회귀 59.44→63.37초.
+- H2D-R02/R03: canonical CIDR 주소 생성(cidrhost, cidrnetmask, cidrsubnets), ASCII 문자열 선택 및 접두/접미 처리 6종, 목록 기반 setproduct 및 matchkeys. matchkeys는 알려진 키만 비교하고 symbolic 참조의 원래 ID와 목록 순서를 유지. 실제 ID·미확정·민감 값의 비교 및 변환 금지.
+- 생성된 주소 및 논리 참조를 로컬/중첩 Module의 EC2 정적 요청·반환 분석에 연결한 합성 테스트 4개 포함. 실제 IP 할당, AWS 접속 또는 패킷 송신 없음. 주소 계산 결과는 AWS 예약 IP 및 실제 할당 가능성에 대한 보증이 아니다. 기존 session admission 변경 없음.
+- 기존 지원 계약 유지: strict network prefix, CIDR host offset 범위, cidrsubnets 양의 newbits 1~32 및 기존 작업 제한, 목록 product(집합 결과·암묵 변환 미지원), homogeneous primitive keys, ASCII 문자열, 외부 및 Provider 함수 금지. IPv6 주소 계산은 실제 IPv6 통신 엔진 지원과 다름.
+- 공식 함수 명세 근거: https://developer.hashicorp.com/terraform/language/functions/cidrhost ; https://developer.hashicorp.com/terraform/language/functions/cidrnetmask ; https://developer.hashicorp.com/terraform/language/functions/cidrsubnets ; https://developer.hashicorp.com/terraform/language/functions/setproduct ; https://developer.hashicorp.com/terraform/language/functions/matchkeys ; https://developer.hashicorp.com/terraform/language/functions . 신규 공식 실행 비교 미수행.
+- 신규 99/99 PASS, 확대 집중 1825 PASS (신규 포함, 기존 actual_hcl/real_hcl/real_parser 이름 기반 33개 선택 제외; 첫 확대 실행에서 parser 부재 실패 8건 확인), JS237 PASS. 동일 로컬 수집 8139→8238, 기존 ID 유실 0. 사용자 전체 회귀 및 적용 전후 무결성 검수 대기.
+- H2 필수 종료: 아직 미충족. H2D/H2E 및 CP-PRED 기존 필수 요구사항, H3/H4 기존 연계 책임, Phase8 실측 및 최종 청산 유지. 실제 AWS DENIED, 출시 PENDING.
+
+### H2g.1ad 검증 기준선 / H2g.1ae 적용 후보 — 구현·검수 분리 현황
+
+아래는 기존 대장과 최근 구현 증거를 기준으로 한 개발 분류. 기존 공식 상태와 완료 조건은 변경하지 않으며, 전체 부채 구현 완료로 승인된 항목은 아직 0개. 014는 Phase 8 검수 중심이다.
+
+| ID | 검증된 주요 구현 또는 진척 | 잔여 구현 / 별도 검수 |
+|---|---|---|
+| 001 | HCL/Plan, Module/반복/Dynamic, Provider 선언 교차 비교, bounded literal 및 symbolic 함수, 웹 비교. 1ad 생성·조건·집합 함수 사용자 회귀 완료 | 1ae 주소·조합·참조 선택 적용 검수 대기. 잔여 symbolic/복합 타입 및 Provider 유효성, 공통 모델 연계; 공식 표현식 비교 확대 Phase8 |
+| 002 | 직접 SG 및 조건부 Prefix List 분석·선언 비교 | 교차 VPC·중간장비·목록 실효 증거 연계 |
+| 003 | 직접 동일 Subnet 경로 핵심 엔진 | 공통 경로·화면 연계 및 실측 |
+| 004 | 조건부 동일 node Pod 경로 | Hairpin/SNAT 및 동일 Pod 등 |
+| 005 | 제한된 ELB/ECS 경로 | 연속 경로·복합 전달 |
+| 006 | Collector 모의 운영·보안 기반 | 운영 수집 통합·원본 정규화 및 실측 |
+| 007 | 공통 주소·선언 및 정책 증거 비교 | H3/H4 공통 분석·연속 경로 통합 |
+| 008 | 로컬 운영 보안 기반 | 운영/격리 통합 및 독립 실측 |
+| 009 | 개별 UI 및 IaC 선언 비교 브라우저 검수 | 전체 작업 흐름·결함 및 E2E |
+| 010 | 일부 입력/연산 제한 | 규모·시간·취소 구현 및 성능 측정 |
+| 011 | 제한된 DNAT/CNI 분석 | 증거 정규화·연계 |
+| 012 | 일부 런타임 제한 및 증거 관리 | 지원 정책 및 공통 경로 |
+| 013 | RDS/S3/IAM 핵심 지원 프로파일 | 공통 경로·증거 연계 |
+| 014 | 비교 도구 및 검수 기반 | Phase8 독립 실측·출시 증거 |
+| 015 | 출시 요구사항 명시 | Docker 패키징·격리 및 독립 호스트 검수 |
+| 016 | 일부 자연어 진단 | H4 전체 화면 통합 |
+| 017 | 보안 계약 및 Collector 기반 | 운영/격리 통합 및 실측 검수 |
+
+공식 OPEN 10 / PARTIAL 7 / VERIFIED 0 / DEFERRED 0. H2g.1ae에서 직접 변경된 구현 영역: 001. 007의 입력 생성 증거 기반 보강(공통 모델 자체 변경 없음). 003·013의 기존 핵심 엔진 상태 변경 없음. 14개 고정 공식 표현식 비교는 신규 함수 비교 증거가 아니다. 17개 V1 전량 청산 유지.
+
+
+## H2g.1af — 확정 리터럴 조건 및 반복 필터 통합
+
+- H2g.1ae 사용자 검수: Python 8139→8238, JS237, 보고서 SHA 8/8, 기존 ID 유실 0, 24714/24714 단계별 PASS, 복원 소스 932/932 SHA 일치. 고정 provider-free 표현식 14/14 MATCH. 보고서 SHA-256 `13d714216f47c83dcf8c37260325ab4bb1987e1c44c6c4ccb71edd9040d91df0`.
+- H2D-R02/R03 및 CP-DEBT-001: bool 논리, 동종 primitive equality, 정수 비교, 양의 divisor 및 음이 아닌 dividend의 remainder, 동일 primitive 타입의 양쪽 확정 조건식. Terraform 공식 연산자 우선순위 반영. 반복 필터 및 값 생성 합성 root scope 검수.
+- 신규 68 PASS. 확대 집중 1366 PASS / 기존 실제 HCL 의존 17 FAIL(ModuleNotFoundError hcl2). JS237 PASS. 동일 환경 전체 수집 8238→8306, 기존 ID 유실 0. 전체 사용자 회귀 및 기존 공식 14식 검수 대기.
+- 검수 진입점: `tests/test_h2g_literal_predicates.py`. Phase 8 독립 Terraform 실행 비교에는 우선순위, 동종/이종 타입, 조건부 count/for, 오류·미확정·민감 입력, 생성 결과 비교를 포함. 신규 공식 실행 비교 미수행.
+- 일반 symbolic 조건식, lazy/unknown 처리, division, 음수 remainder, 복합/암묵 타입 통합, 실제 HCL 파서 검수 및 공통 모델은 잔여. 미확정/민감·실제 리소스 ID 비교 및 세션 admission 완화 없음.
+- 공식 문서: https://developer.hashicorp.com/terraform/language/expressions/operators ; https://developer.hashicorp.com/terraform/language/expressions/conditionals .
+- 부채: 001의 주소 생성·참조 선택은 1ae 사용자 회귀 완료, 1af 조건/필터는 적용 대기. 007 입력 증거 기반 보강은 기존 유지, 공통 모델 구현 완료 아님. 003/013 핵심 엔진 구현 완료·통합 잔여, 014 Phase8 중심. 공식 OPEN10/PARTIAL7/VERIFIED0/DEFERRED0, 전체 부채 구현 완료0. H2 종료 미충족, 실제 AWS DENIED, 출시 PENDING.
+
+
+## H2g.1ag — H2 잔여 통합 패치 A (구조적 조건·참조 선택 및 명시 null)
+
+- H2g.1af 사용자 검수 확정: Python 8306, JS237, 고정 Terraform 표현식 14/14 MATCH, 보고서 SHA 8/8, 기존 ID 유실 0, 24918/24918 단계별 PASS. 복원 관리 소스 933/933 SHA 일치. 보고서 SHA-256 `b0c824a589e93656de5e23165ff99b417e317c2d08c868b5b583d0b0cb99037c`. 실제 사용자 PC에서 새로 export한 소스가 아닌 검증된 복원본이며 Git 원격 미검증.
+- H2D-R02/R03, CP-DEBT-001: 확정 bool 조건의 양쪽 분기를 독립 평가하고 exact primitive/tuple/object 형태가 같은 경우 선택. 로컬 Module의 opaque ID 참조, 동일 형태 복합 출력, 그룹화된 선택 후 속성/인덱스/splat, 반복 필터의 확정 loop key/index와 scalar predicate, 반복 결과 후속 traversal. 리터럴 root 조건식의 exact composite 선택, 명시적으로 제공된 Python null과 nullable=false인 유효 기본값(루트 override 및 자식 입력)만 연결. 실제 HCL null 직렬화 형태 전수 검증 아님.
+- 합성 모듈의 정책 소속 선택을 정적 SG 요청 허용/차단과 응답 PASS, 민감/미확정/잘못된 분기 및 ID 비교 시 세션 제한, NACL 포트 기본값으로 연결. 원본 비변경. Terraform 전체 엔진 재구현, 실제 ID 값 연산, 미확정 분기 은폐, 외부 함수/통신/Provider 호출 및 admission 완화 없음.
+- 제작 환경 신규 84/84 PASS, JS237/237 PASS. 전체 실행 전 7767 PASS / 474 FAIL / 17 SKIP / 48 ERROR, 후 7851 PASS / 474 FAIL / 17 SKIP / 48 ERROR. 동일 제작 환경 기존 8306개 수집 ID 및 관측 단계 결과 변동 0; 신규 84개 setup/call/teardown 252/252 PASS. 기존 실패는 hcl2 부재 및 권한/역할 등 환경 차이가 포함되어 전체 무실패는 아님. 사용자와 제작 환경 사이 hashed node ID 52개씩 상이(원인 미확정); 동일 환경 전후 비교만 인증. 실제 사용자 ID 8306개는 적용 전후 별도 exact gate로 유지. 기존 `true ? [1] : [2]` 테스트 ID와 검증을 보존하면서, 기존 미지원 단언 1건을 새 지원 결과 단언으로 명시 변경.
+- 사용자 WSL 적용 목표 Python 8390 / JS237 / 934개 관리 해시 / 기존 고정 14식 MATCH. 전체 전후 회귀와 기존 ID 보존/신규 ID 84개/원본 plan 해시 및 실패 롤백 유지. 신규 표현식 공식 Terraform 실행 비교, 실제 HCL parser, 실제 AWS 및 Phase8 검수 미수행.
+- 잔여: 런타임 미확정/민감 참조 처리, 분기 타입 암묵 통합/복합 변환, 일반 null/optional 및 legacy/잔여 반복 표현식, Provider/data source/비활성 선언의 의미론 및 실제 정책 연계 중 필수 범위는 후속 통합 검토. 지원하지 않는 기능을 구현 완료/제외로 바꾸지 않음. H3/H4 책임, H2D/H2E/CP-PRED 및 보안 계약 유지. H2 종료 미충족, 실제 AWS DENIED, 출시 PENDING.
+
+### 기술부채 갱신 — 17개 유지
+
+| ID | 공식 상태 | 이번 변경 / 잔여 |
+|---|---|---|
+| 001 | OPEN | 1af 사용자 검수 완료; 1ag 구조적 조건·참조·반복 및 명시 null 구현 후보; WSL 검수 대기. 잔여 복합 변환/Provider/공통 모델 |
+| 002 | PARTIAL | 실효 SG/Prefix List 교차 관계 유지 |
+| 003 | PARTIAL | 동일 subnet 핵심 엔진 상태 유지; 공통 경로 연계 |
+| 004 | PARTIAL | 동일 Node/Pod, Hairpin/SNAT 잔여 |
+| 005 | PARTIAL | ELB/ECS 연속 경로 잔여 |
+| 006 | OPEN | Collector 운영·수집 통합 잔여 |
+| 007 | OPEN | 정확한 입력 참조 선택 증거 보강; 공통 분석 모델 자체 미변경 |
+| 008 | OPEN | 로컬 운영·격리 잔여 |
+| 009 | OPEN | 통합 UI 작업 흐름 잔여 |
+| 010 | OPEN | 대규모 입력·성능·취소 잔여 |
+| 011 | PARTIAL | DNAT/CNI 증거 연계 잔여 |
+| 012 | OPEN | 런타임 분석 잔여 |
+| 013 | PARTIAL | 관리형 서비스/IAM 핵심 엔진 상태 유지; 공통 연계 |
+| 014 | OPEN | Phase8 실측 및 출시 증거 |
+| 015 | OPEN | Docker 배포/격리 잔여 |
+| 016 | PARTIAL | 자연어 진단 통합 잔여 |
+| 017 | OPEN | Analyzer/Collector 운영 보안 통합 및 검수 잔여 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0 / DEFERRED 0. 전체 부채 구현 완료 0, 최종 청산 0/17, 이번 공식 상태 변경 0. 001 직접 진척, 007 입력 증거 보강; 타 부채 상태 및 필수 청산 조건 유지.

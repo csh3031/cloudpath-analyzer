@@ -6,7 +6,7 @@ from pathlib import PurePosixPath
 
 from backend.iac.resource_address import ROOT_ADDRESS
 from backend.iac.terraform_parser import (clean_value, resolve_root_documents, resources_from_document,
-    _MISSING, _var_value, _IDENT, _MAX_COLLECTION, _bounded, _Unresolved, _scalar, _allowed_value, _reference_steps, _Expression, _require)
+    _MISSING, _var_value, _IDENT, _MAX_COLLECTION, _bounded, _Unresolved, _scalar, _allowed_value, _reference_steps, _Expression, _require, _matchkey_indices)
 
 _CALL_OUTPUT = re.compile(r'module\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
 _LOCAL_PATH = re.compile(r'local\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
@@ -58,7 +58,9 @@ def _input_tree(spec, value):
     # Surrogates are only for type checking and are never emitted as IDs.
     try: candidate = _tree(value, placeholder=True)
     except _Unresolved: return False
-    return (_var_value(spec, candidate) is not _MISSING and
+    converted = _var_value(spec, candidate)
+    return (converted is not _MISSING and converted == candidate and
+            not (_has_symbol(value) and re.search(r'\boptional\s*\(', str(spec.get('type','')))) and
             ('default' not in spec or _var_value(spec, spec['default']) is not _MISSING))
 
 
@@ -188,6 +190,9 @@ def _audit_empty_tree(child, spec, directory, ancestors, get_docs, budget):
                     seen.add((typ,name))
                     if 'count' in attrs and 'for_each' in attrs:
                         issues.add('Empty local Module conflicting resource repetition')
+                    from backend.iac.dynamic_declaration import inspect_inactive_resource
+                    for finding in inspect_inactive_resource(attrs):
+                        issues.add('Empty local Module resource declaration: '+finding)
     try:
         nested = _blocks(child, 'module')
     except (ValueError, TypeError, AttributeError):
@@ -343,7 +348,8 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
         def select(value, steps, context, depth=0):
             # Full splat projects the *remaining* traversal onto each list
             # element, not onto the resulting collection. No implicit wrapping,
-            # maps/sets, nested splats, or empty collection inference.
+            # maps/sets or empty collection inference. Nested projections retain shape.
+            if depth > 12: return _MISSING
             for i, (kind, index) in enumerate(steps):
                 if kind == 'splat':
                     if type(value) is not list or not value or len(value) > _MAX_COLLECTION:
@@ -410,12 +416,89 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             _require(_Expression(text,lambda *_: _MISSING).tokens==tokens)
             return text
 
+        def structural_shape(value):
+            # Exact branch compatibility, without comparing runtime ID values.
+            # Lists are tuples here; unequal lengths, different object fields,
+            # and implicit coercion are not certified by this evaluator.
+            if isinstance(value, _Symbol): return _Symbol
+            if type(value) is list: return (list, tuple(structural_shape(x) for x in value))
+            if type(value) is dict: return (dict, tuple((k, structural_shape(value[k])) for k in sorted(value)))
+            _require(type(value) in (str, int, bool))
+            return type(value)
+
+        def structural_expression(tokens, resolve, context, depth):
+            """Closed conditional/composite syntax, preserving opaque references.
+
+            Both arms must resolve and agree structurally. No lazy suppression,
+            ID comparison, coercion or unknown-to-null conversion. `resolve`
+            uses the current lexical scope, including comprehension bindings.
+            """
+            _require(bool(tokens) and depth <= 12)
+            tree_work[0] -= 1
+            if tree_work[0] < 0: raise ValueError('Local Module composite work limit')
+            pairs = {'(': ')', '[': ']', '{': '}'}
+            stack, question, colon, nested = [], None, None, 0
+            end = None
+            for i, (kind, tok) in enumerate(tokens):
+                if kind != 3: continue
+                if tok in pairs: stack.append(pairs[tok]); continue
+                if tok in pairs.values():
+                    _require(bool(stack) and stack.pop() == tok)
+                    if not stack and end is None: end = i
+                    continue
+                if stack: continue
+                if tok == '?':
+                    if question is None: question = i
+                    else: nested += 1
+                elif tok == ':' and question is not None:
+                    if nested: nested -= 1
+                    elif colon is None: colon = i; break
+            if question is not None:
+                _require(colon is not None and 0 < question < colon < len(tokens)-1)
+                flag = resolve(tokens[:question])
+                _require(type(flag) is bool)
+                yes, no = _tree(resolve(tokens[question+1:colon])), _tree(resolve(tokens[colon+1:]))
+                _require(structural_shape(yes) == structural_shape(no))
+                return yes if flag else no
+            _require(not stack)
+            if tokens[0] not in ((3, '('), (3, '['), (3, '{')): return _MISSING
+            _require(end is not None)
+            opening = tokens[0][1]
+            body = tokens[1:end]
+            if opening == '(':
+                value = _tree(resolve(body))
+            else:
+                # For-expressions use the pre-existing dedicated evaluator.
+                if body and body[0] == (0, 'for'): return _MISSING
+                parser = _Expression(spelling(tokens[:end+1]), lambda *_: _MISSING)
+                parser.take(opening)
+                closing = pairs[opening]
+                value = [] if opening == '[' else {}
+                while not parser.peek(closing):
+                    _require(len(value) < _MAX_COLLECTION)
+                    if opening == '{':
+                        kind, key = parser.take()
+                        _require(kind in (0,2))
+                        key = _scalar(key)
+                        _require(type(key) is str and key not in value and key != '__is_block__')
+                        _require(parser.take() in ((3,'='),(3,':')))
+                    part = parser.segment({(3,','),(3,closing)})
+                    item = _tree(resolve(part))
+                    if opening == '[': value.append(item)
+                    else: value[key] = item
+                    if not parser.peek(','): break
+                    parser.take(',')
+                parser.take(closing)
+                _require(parser.i == len(parser.tokens))
+            steps = _reference_steps(spelling(tokens[end+1:]))
+            return _tree(select(_tree(value), steps, context, depth))
+
         def symbolic_function(expr, context, depth):
             # Closed, structural functions only. Never interpret a symbolic ID
             # as its unknown runtime string, compare IDs, or coerce types.
             parser = _Expression(expr, lambda *_: _MISSING)
             kind,name = parser.take()
-            _require(kind==0 and name in {'concat','merge','lookup','keys','values','length'})
+            _require(kind==0 and name in {'concat','merge','lookup','keys','values','length','reverse','flatten','slice','chunklist','element','zipmap','matchkeys'})
             parser.take('(')
             args=[]
             if not parser.peek(')'):
@@ -437,6 +520,53 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                 _require(len(value)<=_MAX_COLLECTION and len({kind_of(x) for x in value})<=1)
                 # Nested collection element unification is not modeled.
                 _require(all(kind_of(x) in (str,int,bool) for x in value))
+            elif name=='reverse':
+                _require(len(args)==1 and type(args[0]) is list)
+                _require(len({kind_of(x) for x in args[0]})<=1 and all(kind_of(x) in (str,int,bool) for x in args[0]))
+                value=list(reversed(args[0]))
+            elif name in ('flatten','slice','chunklist','element','zipmap'):
+                # Shape-only operations may carry opaque symbolic references,
+                # but never compare, stringify or use them as keys/indices.
+                _require(len(args)=={'flatten':1,'slice':3,'chunklist':2,'element':2,'zipmap':2}[name]
+                         and type(args[0]) is list)
+                items=args[0]
+                if name=='flatten':
+                    value=[]
+                    def visit(seq):
+                        for item in seq:
+                            if type(item) is list: visit(item)
+                            else:
+                                _require(type(item) is not frozenset and len(value)<_MAX_COLLECTION)
+                                value.append(item)
+                    visit(items)
+                elif name=='slice':
+                    start,end=args[1:]
+                    _require(type(start) is int and type(end) is int and 0<=start<=end<=len(items))
+                    value=items[start:end]
+                elif name=='chunklist':
+                    size=args[1]
+                    _require(type(size) is int and size>0 and len({kind_of(x) for x in items})<=1
+                             and all(kind_of(x) in (str,int,bool) for x in items))
+                    value=[items[i:i+size] for i in range(0,len(items),size)]
+                elif name=='element':
+                    index=args[1]
+                    _require(type(index) is int and index>=0 and bool(items))
+                    value=items[index%len(items)]
+                else:
+                    values=args[1]
+                    _require(type(values) is list and len(items)==len(values)
+                             and all(type(k) is str and k!='__is_block__' for k in items)
+                             and all(kind_of(v) in (str,int,bool) for v in values)
+                             and len({kind_of(v) for v in values})<=1)
+                    value=dict(zip(items,values))
+            elif name=='matchkeys':
+                _require(len(args)==3 and type(args[0]) is list and type(args[1]) is list
+                         and len(args[0])==len(args[1]))
+                values,keys,search=args
+                _require(all(kind_of(v) in (str,int,bool) for v in values)
+                         and len({kind_of(v) for v in values})<=1
+                         and len({isinstance(v,_Symbol) for v in values})<=1)
+                value=[values[i] for i in _matchkey_indices(keys,search)]
             elif name=='merge':
                 _require(len(args)>=1 and all(type(x) is dict for x in args))
                 value={}
@@ -459,13 +589,14 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                 value=len(args[0])
             return _tree(select(_tree(value),steps,context,depth))
 
-        def symbolic_for(expr, context, depth):
-            """Single-level, exact collection projection; never coerce an ID to a literal.
+        def symbolic_for(expr, context, depth, outer_bindings=None):
+            """Bounded nested projection with lexical bindings and literal indices.
 
-            Source and independent operands use the existing closed evaluator.
-            Loop bindings may be selected by a literal traversal only. No nested
-            comprehensions, grouping, symbolic arithmetic or inferred empty sources.
+            Never coerce symbolic IDs into strings or arithmetic operands. Empty
+            sources, grouping, and shadowed bindings remain unsupported.
             """
+            _require(depth <= 12)
+            outer_bindings = {} if outer_bindings is None else outer_bindings
             parser = _Expression(expr, lambda *_: _MISSING)
             opening = parser.take()
             _require(opening in ((3,'['),(3,'{')) and parser.take()==(0,'for'))
@@ -474,7 +605,7 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             reserved = {'var','local','count','each','module','data','self','path','terraform','true','false','null','for','in','if'}
             while True:
                 kind, name = parser.take()
-                _require(kind==0 and name not in reserved and name not in names and not name.startswith('aws_'))
+                _require(kind==0 and name not in reserved and name not in names and name not in outer_bindings and not name.startswith('aws_'))
                 names.append(name)
                 if not parser.peek(','): break
                 parser.take(','); _require(len(names)<2)
@@ -487,23 +618,58 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             predicate=None
             if parser.word('if'):
                 parser.take(); predicate=parser.segment({(3,closing)})
-            parser.take(closing); _require(parser.i==len(parser.tokens))
+            parser.take(closing)
+            trailing = _reference_steps(spelling(parser.tokens[parser.i:]))
+            def literal_index(tokens, bindings):
+                # Only closed integer arithmetic or a single literal bound key.
+                # In particular, no function calls, attributes, or ID coercion.
+                _require(bool(tokens) and all(
+                    t[0] == 1 or (t[0] == 0 and t[1] in bindings and type(bindings[t[1]]) in (int,str)) or
+                    (t[0] == 3 and t[1] in ('(',')','+','-','*','%')) for t in tokens))
+                evaluator = _Expression(spelling(tokens), lambda *_: _MISSING, tree_work)
+                evaluator.bindings = bindings
+                value = evaluator.parse()
+                _require((type(value) is int and 0 <= value < _MAX_COLLECTION) or
+                         (type(value) is str and _scalar(value) is not _MISSING))
+                return value
+
+            def freeze_indices(tokens, bindings):
+                # Process nested brackets inside-out. Only replace traversal
+                # indices, never literal collection constructors or strings.
+                out, stack = [], []
+                for t in tokens:
+                    if t == (3,'['):
+                        traversal = bool(out and (out[-1][0] == 0 or out[-1] in ((3,']'),(3,')'))))
+                        stack.append((len(out),traversal))
+                    if t == (3,']'):
+                        _require(bool(stack))
+                        i,traversal = stack.pop()
+                        inner = out[i+1:]
+                        if traversal and any(k==0 and v in bindings for k,v in inner):
+                            key = literal_index(inner,bindings)
+                            out[i+1:] = [(1,str(key)) if type(key) is int else (2,json.dumps(key,ensure_ascii=False))]
+                    out.append(t)
+                _require(not stack)
+                return out
+
             def part(tokens, bindings):
-                _require(bool(tokens) and not any(t==(0,'for') for t in tokens))
+                _require(bool(tokens))
                 tree_work[0]-=1
                 if tree_work[0]<0: raise ValueError('Local Module composite work limit')
-                # Freeze only exact bracket indices bound to a literal loop
-                # key/value. Never substitute into attribute names or strings.
-                frozen=[]; i=0
-                while i<len(tokens):
-                    if (i+2<len(tokens) and tokens[i]==(3,'[') and tokens[i+1][0]==0
-                            and tokens[i+1][1] in bindings and tokens[i+2]==(3,']')):
-                        key=bindings[tokens[i+1][1]]
-                        _require((type(key) is int and 0<=key<_MAX_COLLECTION) or
-                                 (type(key) is str and _scalar(key) is not _MISSING))
-                        frozen.extend([(3,'['),(1,str(key)) if type(key) is int else (2,json.dumps(key,ensure_ascii=False)),(3,']')]);i+=3
-                    else: frozen.append(tokens[i]);i+=1
-                tokens=frozen
+                if len(tokens) >= 2 and tokens[0] in ((3,'['),(3,'{')) and tokens[1] == (0,'for'):
+                    return _tree(symbolic_for(spelling(tokens),context,depth+1,bindings))
+                _require(not any(t==(0,'for') for t in tokens))
+                tokens=freeze_indices(tokens,bindings)
+                # Scalar loop arithmetic/predicates are evaluated only by the
+                # closed literal evaluator. Symbolic leaves are never operands.
+                if any(t[0]==0 and t[1] in bindings for t in tokens):
+                    try:
+                        ev = _Expression(spelling(tokens), lambda scope,name: evaluate('${'+scope+'.'+name+'}',context), tree_work)
+                        ev.bindings = bindings
+                        return _bounded(ev.parse())
+                    except (_Unresolved, ValueError, OverflowError, RecursionError): pass
+                value = structural_expression(tokens, lambda t: part(t,bindings), context, depth+1)
+                if value is not _MISSING: return value
                 if tokens[0][0]==0 and tokens[0][1] in bindings:
                     tail=_reference_steps(spelling(tokens[1:]))
                     # Only fixed traversals in the bound value. Do not accidentally
@@ -513,12 +679,12 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                     return _tree(select(bindings[tokens[0][1]],tail,context))
                 _require(not any(t[0]==0 and t[1] in bindings for t in tokens))
                 return _tree(direct('${'+spelling(tokens)+'}',context,depth+1))
-            collection=part(source,{})
+            collection=part(source,outer_bindings)
             _require(type(collection) in (list,dict,frozenset) and 0<len(collection)<=_MAX_COLLECTION)
             choices=sorted(collection.items()) if type(collection) is dict else ([(v,v) for v in sorted(collection)] if type(collection) is frozenset else enumerate(collection))
             result=[] if closing==']' else {}
             for key,value in choices:
-                bindings={names[-1]:value}
+                bindings={**outer_bindings,names[-1]:value}
                 if len(names)==2: bindings[names[0]]=key
                 a=part(first,bindings)
                 b=part(second,bindings) if second is not None else None
@@ -530,7 +696,7 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                     _require(type(a) is str and a not in result and a!='__is_block__')
                     result[a]=b
                 _tree(result)
-            return _tree(result)
+            return _tree(select(_tree(result), trailing, context, depth))
 
         def direct(raw, context=None, depth=0):
             """Resolve atomic composite trees without evaluating symbolic IDs as literals."""
@@ -558,6 +724,14 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                         literal = evaluate(raw,context)
                         if literal is not _MISSING: return literal
                         return symbolic_for(expr,context,depth)
+                    # Conditional/composite expressions may carry only exact
+                    # scoped IDs, never their guessed runtime strings.
+                    tokens = _Expression(expr, lambda *_: _MISSING).tokens
+                    if any(t == (3,'?') for t in tokens) or (tokens and tokens[0] in ((3,'('),(3,'['),(3,'{'))):
+                        literal = evaluate(raw,context)
+                        if literal is not _MISSING: return literal
+                        result = structural_expression(tokens, lambda t: direct('${'+spelling(t)+'}',context,depth+1), context, depth)
+                        if result is not _MISSING: return result
                     # Prefer the existing closed literal evaluator. Structural
                     # extensions only run when literal evaluation cannot resolve.
                     if re.match(r'^[A-Za-z_][A-Za-z0-9_-]*\s*\(',expr):
@@ -619,7 +793,9 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                     return {}
                 vals, syms = {}, {}
                 for arg, raw in args.items():
-                    value = direct(raw, context)
+                    # Preserve only explicitly supplied null for the declared
+                    # non-nullable default contract; unknown is never null.
+                    value = _var_value(defs[arg], None) if raw is None else direct(raw, context)
                     if value is not _MISSING and (_has_symbol(value) or
                             (type(value) in (list,dict) and _var_value(defs[arg],value) is _MISSING)):
                         constraint = str(defs[arg].get('type',''))

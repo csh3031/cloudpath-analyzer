@@ -15,6 +15,8 @@ from backend.iac.iam_projection import FIELDS as IAM_FIELDS
 # Keep only network fields consumed by current analyzers. Never retain raw plan,
 # outputs, variables, user_data, tags, credentials or provider configuration.
 KINDS = {
+ 'aws_ec2_managed_prefix_list': ('unknown','aws_ec2_managed_prefix_list','address_family max_entries entry'),
+ 'aws_ec2_managed_prefix_list_entry': ('unknown','aws_ec2_managed_prefix_list_entry','prefix_list_id cidr'),
  'aws_vpc': ('network','vpc','cidr_block'),
  'aws_subnet': ('network','subnet','vpc_id cidr_block availability_zone'),
  'aws_instance': ('compute','instance','subnet_id private_ip vpc_security_group_ids network_interface primary_network_interface network_interface_id security_groups'),
@@ -22,6 +24,7 @@ KINDS = {
  'aws_route_table': ('network','route_table','vpc_id route propagating_vgws'),
  'aws_route_table_association': ('network','route_table_association','subnet_id route_table_id gateway_id'),
  'aws_main_route_table_association': ('network','main_route_table_association','vpc_id route_table_id'),
+ 'aws_vpn_gateway_route_propagation': ('network','aws_vpn_gateway_route_propagation','route_table_id vpn_gateway_id'),
  'aws_route': ('network','route','route_table_id destination_cidr_block destination_ipv6_cidr_block destination_prefix_list_id gateway_id nat_gateway_id transit_gateway_id vpc_peering_connection_id network_interface_id instance_id egress_only_gateway_id local_gateway_id carrier_gateway_id core_network_arn vpc_endpoint_id'),
  'aws_internet_gateway': ('network','internet_gateway','vpc_id'),
  'aws_nat_gateway': ('network','nat_gateway','subnet_id connectivity_type'),
@@ -34,7 +37,7 @@ KINDS = {
  'aws_vpc_security_group_egress_rule': ('security','aws_vpc_security_group_egress_rule','security_group_id ip_protocol from_port to_port cidr_ipv4 cidr_ipv6 referenced_security_group_id prefix_list_id'),
 }
 RULE_FIELDS = set('protocol ip_protocol from_port to_port cidr_blocks ipv6_cidr_blocks cidr_ipv4 cidr_ipv6 cidr_block ipv6_cidr_block security_groups source_security_group_id referenced_security_group_id self prefix_list_ids prefix_list_id rule_no rule_number action icmp_type icmp_code gateway_id nat_gateway_id transit_gateway_id vpc_peering_connection_id network_interface_id instance_id egress_only_gateway_id local_gateway_id carrier_gateway_id core_network_arn vpc_endpoint_id destination_prefix_list_id'.split())
-REF_FIELDS = set('vpc_id subnet_id subnet_ids route_table_id gateway_id nat_gateway_id vpc_security_group_ids security_groups source_security_group_id referenced_security_group_id security_group_id network_acl_id network_interface_id instance_id transit_gateway_id vpc_peering_connection_id egress_only_gateway_id local_gateway_id carrier_gateway_id core_network_arn vpc_endpoint_id'.split())
+REF_FIELDS = set('destination_prefix_list_id prefix_list_id prefix_list_ids vpc_id subnet_id subnet_ids route_table_id gateway_id nat_gateway_id vpc_security_group_ids security_groups source_security_group_id referenced_security_group_id security_group_id network_acl_id network_interface_id instance_id transit_gateway_id vpc_peering_connection_id egress_only_gateway_id local_gateway_id carrier_gateway_id core_network_arn vpc_endpoint_id'.split())
 UNKNOWN = '__CLOUDPATH_PLAN_UNRESOLVED__'
 
 
@@ -162,7 +165,7 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
         if isinstance(value,str):
             if '${' in value or '%{' in value:
                 reasons.add('Unresolved or expression-like planned value'); return UNKNOWN
-            if key in REF_FIELDS:
+            if key in REF_FIELDS or key in ('propagating_vgws','vpn_gateway_id'):
                 if key=='gateway_id' and value=='local':return value
                 if value in aws_ids:return '${'+aws_ids[value]+'.id}'
                 reasons.add('Unresolved external or planned AWS ID');return UNKNOWN
@@ -173,7 +176,7 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
         raise ValueError('Invalid planned attribute')
     for row,rid,values,unknown,cs,sensitive in parsed:
         kind=row['type']; category,typ,fields=KINDS.get(kind,('unknown',kind,''))
-        if kind not in KINDS: reasons.add('Unsupported AWS resource type present')
+        if kind not in KINDS or kind in ('aws_vpn_gateway_route_propagation','aws_ec2_managed_prefix_list','aws_ec2_managed_prefix_list_entry'): reasons.add('Unsupported AWS resource type present')
         attrs={}; states={}
         # Do not export the native AWS ID; record availability only.
         if any(_has_mask(_mask_at(m,'id')) for m in (cs,sensitive)):
@@ -187,6 +190,10 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
         else:
             id_status='NOT_PROVIDED' 
         for key in fields.split():
+            if kind in ('aws_ec2_managed_prefix_list','aws_ec2_managed_prefix_list_entry'):
+                change = changes.get(row['address'], {})
+                if 'after_unknown' not in change or 'after_sensitive' not in change or change.get('actions') not in (['no-op'], ['create'], ['update'], ['delete','create'], ['create','delete']):
+                    states[key]='UNRESOLVED_REFERENCE_OR_VALUE'; attrs[key]=UNKNOWN; continue
             if any(_has_mask(_mask_at(m,key)) for m in (cs,sensitive)):
                 states[key]='SENSITIVE';reasons.add('Unknown or sensitive network attribute omitted');attrs[key]=UNKNOWN;continue
             if _has_mask(_mask_at(unknown,key)):
@@ -195,7 +202,12 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
             if key in values and values[key] is not None and values[key]!='':
                 # Empty optional attachment blocks should not signal configured ENIs.
                 if key in ('network_interface','primary_network_interface','security_groups','propagating_vgws') and values[key]==[]:continue
-                attrs[key]=normalize(values[key],key)
+                if kind=='aws_ec2_managed_prefix_list' and key=='entry':
+                    # Keep only CIDR, not description or other free-text attributes.
+                    rows=values[key]
+                    attrs[key]=[{'cidr':normalize(x.get('cidr'),'cidr')} for x in rows] if isinstance(rows,list) and len(rows)<=512 and all(isinstance(x,dict) and not (set(x)-{'cidr','description'}) for x in rows) else UNKNOWN
+                else:
+                    attrs[key]=normalize(values[key],key)
                 def unresolved(v):
                     if isinstance(v,str):return v==UNKNOWN
                     if isinstance(v,list):return any(unresolved(x) for x in v)

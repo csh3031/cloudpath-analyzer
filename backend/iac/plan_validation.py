@@ -7,6 +7,7 @@ from ipaddress import ip_address, ip_network
 from backend.iac.resource_address import resource_kind
 from backend.analyzer.network_acl_analyzer import ref, association, collect_rules
 from backend.analyzer.forwarding_analyzer import _endpoint
+from backend.iac.session_projection import certified_local_route
 
 TYPES = {'aws_vpc','aws_subnet','aws_instance','aws_route_table',
          'aws_route_table_association','aws_security_group','aws_network_acl'}
@@ -113,8 +114,7 @@ def validate_direct_plan(doc, parsed, resources):
             if not isinstance(gs,list) or not gs or any(not lookup(g,'aws_security_group') for g in gs):bad('Explicit SG membership required')
         elif k=='aws_route_table':
             # A known explicit local route may be deduplicated against the HCL engine's implicit local route.
-            routes=a.get('route')
-            if (not isinstance(routes,list) or len(routes)!=1 or not vn or routes[0]!={'cidr_block':str(vn),'gateway_id':'local'} or a.get('propagating_vgws')):
+            if not certified_local_route(r, vn):
                 bad('Explicit single IPv4 local route required; other route shapes not certified')
             else:local_tables.append(r)
         elif k=='aws_route_table_association':

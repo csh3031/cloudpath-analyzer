@@ -1,4 +1,4 @@
-"""Bounded inline IPv4 policy projection; never a path evaluator.
+"""Bounded inline policy projection; never a path evaluator.
 
 Compare supported normalized rule sets only, not whole-resource or AWS policy
 semantics. Internal tuples contain policy data; public evidence exports status
@@ -12,7 +12,7 @@ MAX_ATOMS = 512
 MAX_WORK = 4096
 FIELDS = {'aws_security_group': ('ingress', 'egress'),
           'aws_network_acl': ('ingress', 'egress'), 'aws_route_table': ('route',)}
-EMPTY_FIELDS = {'ipv6_cidr_blocks', 'security_groups', 'prefix_list_ids',
+EMPTY_FIELDS = {'cidr_block', 'ipv6_cidr_blocks', 'security_groups', 'prefix_list_ids',
                 'ipv6_cidr_block', 'destination_ipv6_cidr_block',
                 'destination_prefix_list_id', 'nat_gateway_id', 'gateway_id',
                 'transit_gateway_id', 'vpc_peering_connection_id', 'network_interface_id',
@@ -20,11 +20,23 @@ EMPTY_FIELDS = {'ipv6_cidr_blocks', 'security_groups', 'prefix_list_ids',
                 'carrier_gateway_id', 'core_network_arn', 'vpc_endpoint_id'}
 
 
-def _cidr(value):
+# Declaration targets only; no proof of forwarding or attachment.
+ROUTE_TARGET_KINDS = {
+    'gateway_id': {'aws_internet_gateway', 'aws_vpn_gateway'},
+    'nat_gateway_id': {'aws_nat_gateway'},
+    'network_interface_id': {'aws_network_interface'},
+    'egress_only_gateway_id': {'aws_egress_only_internet_gateway'},
+    'transit_gateway_id': {'aws_ec2_transit_gateway'},
+    'vpc_peering_connection_id': {'aws_vpc_peering_connection'},
+    'vpc_endpoint_id': {'aws_vpc_endpoint'},
+}
+
+
+def _cidr(value, family=4):
     if not isinstance(value, str) or len(value) > 64 or '/' not in value:
         raise ValueError('unsupported CIDR')
     net = ip_network(value, strict=True)
-    if net.version != 4:
+    if net.version != family:
         raise ValueError('unsupported address family')
     return str(net)
 
@@ -41,6 +53,37 @@ def _ports(row):
         raise ValueError('unsupported all protocol ports')
     return p, lo, hi
 
+
+
+def icmp_fields(protocol, icmp_type, icmp_code):
+    """Explicit declaration tuple only; no type-specific AWS validity claim."""
+    if type(protocol) not in (str, int):
+        raise ValueError('unsupported protocol')
+    number = {'icmp': 1, '1': 1, 'icmpv6': 58, '58': 58}.get(str(protocol).lower())
+    if number is None or any(type(x) is not int or not -1 <= x <= 255 for x in (icmp_type, icmp_code)):
+        raise ValueError('unsupported ICMP fields')
+    if icmp_type == -1 and icmp_code != -1:
+        raise ValueError('invalid wildcard pair')
+    return number, icmp_type, icmp_code
+
+
+def _acl_protocol(row, family):
+    if type(row.get('protocol')) is str and row['protocol'].lower() == 'all':
+        row = dict(row, protocol=-1)
+    if str(row.get('protocol')).lower() in ('icmp', '1', 'icmpv6', '58'):
+        if set(row) - {'protocol','from_port','to_port','icmp_type','icmp_code'}:
+            raise ValueError('unsupported ICMP rule')
+        if any(k in row and (type(row[k]) is not int or row[k] != 0) for k in ('from_port','to_port')):
+            raise ValueError('unsupported ICMP port fields')
+        if ('from_port' in row) != ('to_port' in row):
+            raise ValueError('partial port fields')
+        p,t,c = icmp_fields(row.get('protocol'), row.get('icmp_type'), row.get('icmp_code'))
+        if (p == 1 and family != 4) or (p == 58 and family != 6):
+            raise ValueError('unsupported ICMP family')
+        return p,t,c
+    if set(row) != {'protocol','from_port','to_port'}:
+        raise ValueError('unsupported ACL fields')
+    return _ports(row)
 
 def normalized_inline(resource, field, *, source, states=None, kinds=None, budget=None):
     """Return internal canonical tuples or a value-free reason. Strict subset."""
@@ -76,18 +119,32 @@ def normalized_inline(resource, field, *, source, states=None, kinds=None, budge
                 ports = _ports(row)
                 atoms.update((*ports, _cidr(peer)) for peer in peers)
             elif kind == 'aws_network_acl':
-                if set(row) != {'rule_no','action','protocol','from_port','to_port','cidr_block'}: raise ValueError('unsupported ACL rule')
+                destinations = set(row) & {'cidr_block','ipv6_cidr_block'}
+                if len(destinations) != 1 or not {'rule_no','action','protocol'} <= set(row): raise ValueError('unsupported ACL rule')
+                dest_key = next(iter(destinations))
                 n, action = row['rule_no'],row['action']
                 if type(n) is not int or not 1 <= n <= 32766 or n in unique or action not in ('allow','deny'): raise ValueError('unsupported ACL order')
-                unique.add(n); atoms.add((n,action,*_ports(row),_cidr(row['cidr_block'])))
+                family = 6 if dest_key == 'ipv6_cidr_block' else 4
+                protocol_fields = {k:v for k,v in row.items() if k not in {dest_key,'rule_no','action'}}
+                unique.add(n); atoms.add((n,action,*_acl_protocol(protocol_fields,family),_cidr(row[dest_key], family)))
             else:
-                targets = set(row) - {'cidr_block'}
-                if 'cidr_block' not in row or len(targets) != 1: raise ValueError('unsupported route')
-                dest = _cidr(row['cidr_block']); key = next(iter(targets)); v = row[key]
+                destinations = set(row) & {'cidr_block','ipv6_cidr_block','destination_prefix_list_id'}
+                targets = set(row) - destinations
+                if len(destinations) != 1 or len(targets) != 1: raise ValueError('unsupported route')
+                dest_key = next(iter(destinations))
+                if dest_key == 'destination_prefix_list_id':
+                    value = row[dest_key]
+                    ref = parse_reference(value, attribute='id', wrapped_only=True, aws_only=True) if isinstance(value,str) and len(value)<=1024 else None
+                    if kinds.get(ref) != 'aws_ec2_managed_prefix_list': raise ValueError('unresolved prefix list')
+                    dest = 'prefix:' + ref
+                else:
+                    dest = _cidr(row[dest_key], 6 if dest_key == 'ipv6_cidr_block' else 4)
+                key = next(iter(targets)); v = row[key]
                 if key == 'gateway_id' and v == 'local': target = 'local'
-                elif key in ('gateway_id','nat_gateway_id'):
+                elif key in ROUTE_TARGET_KINDS:
                     target = parse_reference(v, attribute='id', wrapped_only=True, aws_only=True) if isinstance(v,str) and len(v)<=1024 else None
-                    if kinds.get(target) != {'gateway_id':'aws_internet_gateway','nat_gateway_id':'aws_nat_gateway'}[key]: raise ValueError('unsupported route target')
+                    if kinds.get(target) not in ROUTE_TARGET_KINDS[key]: raise ValueError('unsupported route target')
+                    if key == 'egress_only_gateway_id' and dest_key != 'ipv6_cidr_block': raise ValueError('unsupported egress-only address family')
                 else: raise ValueError('unsupported route target')
                 if dest in unique: raise ValueError('duplicate route')
                 unique.add(dest); atoms.add((dest,key,target))

@@ -19,7 +19,14 @@ def test_exact_nested_types(schema):
 def test_restricted_composite(change):
     value=copy.deepcopy(VALUE);spec={'type':SCHEMA}
     if change=='missing': del value['cidr']
-    elif change=='extra': value['extra']=1
+    elif change=='extra':
+        value['extra']=1
+        before=copy.deepcopy(value)
+        result=_var_value(spec,value)
+        assert result == VALUE
+        assert 'extra' not in result
+        assert value == before
+        return
     elif change=='wrong_bool':value['nodes'][0]['enabled']=1
     elif change=='wrong_number':value['ports']['web']=True
     elif change=='sensitive':spec['sensitive']=True

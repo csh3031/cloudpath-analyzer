@@ -12,14 +12,12 @@ import base64
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from backend.analyzer.forwarding_analyzer import _endpoint, _ip
-from backend.analyzer.session_analyzer import analyze_session
+from backend.iac.session_projection import evaluate_projected_session, FLAGS
 from backend.iac.upload_snapshot import validate_files, load_snapshot, MAX_BODY, MAX_BYTES, MAX_FILES
 from backend.models.diagnostics import CommunicationScenario
 from backend.analyzer.graph_analyzer import analyze_graphs
 from backend.output.topology_html import build_resource_display, render_topology_html
 
-FLAGS = ('complete_config', 'complete_nacl_config', 'complete_routing_config',
-         'assume_direct_private', 'assume_tracked_response', 'assume_unmodified_default_nacl')
 FIELDS = {'source', 'destination', 'protocol', 'source_port', 'destination_port', 'input_identity', *FLAGS}
 
 class AnalysisApp:
@@ -100,14 +98,8 @@ class AnalysisApp:
             source_ip=a['ip'], destination_resource=b['resource'], destination_ip=b['ip'],
             protocol=data['protocol'], source_port=data['source_port'], destination_port=data['destination_port'],
             **{k:data[k] for k in FLAGS if k not in ('complete_routing_config','assume_tracked_response')})
-        resources = self.resources
-        if self.snapshot.get('input_type')=='TERRAFORM_PLAN_JSON':
-            # Validated Plan contains an explicit local route. The legacy HCL
-            # router already inserts that route; preserve the display model.
-            from dataclasses import replace
-            resources = [replace(r, attributes={**r.attributes, 'route': []})
-                         if r.resource_type=='route_table' else r for r in resources]
-        result = analyze_session(resources, scenario, complete_routing_config=data['complete_routing_config'],
+        result = evaluate_projected_session(self.resources, self.snapshot, scenario,
+                                 complete_routing_config=data['complete_routing_config'],
                                  assume_tracked_response=data['assume_tracked_response'])
         result['input_identity'] = self.identity
         if self.snapshot.get('input_type')=='TERRAFORM_PLAN_JSON':
@@ -267,6 +259,8 @@ def create_server(app, port=8001):
                 return self.reply(200, (ROOT/'frontend/static/workload_viewer.html').read_bytes(), 'text/html; charset=utf-8')
             if urlsplit(self.path).path == '/endpoints':
                 return self.reply(200, (ROOT/'frontend/static/endpoint_viewer.html').read_bytes(), 'text/html; charset=utf-8')
+            if urlsplit(self.path).path == '/iac-compare':
+                return self.reply(200, (ROOT/'frontend/static/iac_comparison_viewer.html').read_bytes(), 'text/html; charset=utf-8')
             if urlsplit(self.path).path == '/iac-services':
                 return self.reply(200, (ROOT/'frontend/static/iac_service_viewer.html').read_bytes(), 'text/html; charset=utf-8')
             if urlsplit(self.path).path == '/iac-iam':
@@ -285,15 +279,15 @@ def create_server(app, port=8001):
             if not self.host_ok() or self.headers.get('Origin') != 'http://' + self.headers.get('Host','') or not secrets.compare_digest(self.headers.get('X-CloudPath-Token',''),app.token):
                 return self.reply(403, {'error':'Local origin/token required'})
             path = urlsplit(self.path).path
-            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services'):
+            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare'):
                 return self.reply(404, {'error':'Not found'})
             try:
                 length = int(self.headers.get('Content-Length','0'))
-                limit = MAX_BODY if path in ('/api/upload','/api/aws-evidence','/api/aws-peering','/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services') else 16384
+                limit = MAX_BODY if path in ('/api/upload','/api/aws-evidence','/api/aws-peering','/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare') else 16384
                 if not 0 < length <= limit or self.headers.get_content_type() != 'application/json' or self.headers.get('Transfer-Encoding'):
                     raise ValueError('JSON body required within size limit')
                 raw_body = self.rfile.read(length)
-                if path in ('/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services'):
+                if path in ('/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare'):
                     from backend.iac.plan_adapter import _read
                     if len(raw_body) != length:
                         raise ValueError('Incomplete JSON body')
@@ -326,6 +320,9 @@ def create_server(app, port=8001):
                 elif path == '/api/aws-endpoint':
                     from backend.aws.vpc_endpoint_web import analyze_endpoint_upload
                     result = analyze_endpoint_upload(body, app.identity)
+                elif path == '/api/iac-compare':
+                    from backend.iac.declaration_comparison_web import compare_declaration_upload
+                    result = compare_declaration_upload(body, app.identity)
                 elif path == '/api/iac-services':
                     from backend.iac.managed_service_web import analyze_managed_service_upload
                     result = analyze_managed_service_upload(body, app.identity)
@@ -357,6 +354,8 @@ def create_server(app, port=8001):
             except (ValueError, TypeError, UnicodeError, TimeoutError) as exc:
                 if path == '/api/upload':
                     return self.reply(400, {'error':str(exc) if isinstance(exc, ValueError) else 'Invalid upload'})
+                if path == '/api/iac-compare':
+                    return self.reply(400, {'error':'IaC 선언 비교 입력 오류: 파일 형식, 크기, 지원 범위 및 현재 입력 지문을 확인하세요.'})
                 if path == '/api/iac-services':
                     return self.reply(400, {'error':'IaC 관리형 서비스 입력 오류: 파일, 지원 범위, 요청 및 현재 입력 지문을 확인하세요.'})
                 if path == '/api/iac-iam-pairing':

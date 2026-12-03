@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CloudPath Analyzer — IaC 선언 비교</title>
+<style>body{font:16px system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#172336;background:#f8fafc}label{display:block;margin:14px 0}input{display:block;margin-top:6px;max-width:100%}button{padding:8px 16px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;border:1px solid #cbd5e1;padding:12px}#status{min-height:1.5em}a{color:#174d96}</style></head>
+<body><a href="/">구조도 돌아가기</a><h1>IaC 선언 비교</h1>
+<p>제공한 HCL, Plan, Provider Schema의 선언 및 인스턴스 증거를 오프라인으로 비교합니다. 실제 통신, Provider 유효성, 권한 및 계정·리전 일치를 보증하지 않습니다. 현재 분석 입력을 변경하지 않습니다. 민감한 원본은 공유하지 마세요.</p>
+<label>HCL (.tf 및 선택 .tfvars 또는 ZIP 1개)<input type="file" id="hcl" accept=".tf,.tfvars,.zip" multiple></label>
+<label>Plan JSON<input type="file" id="plan" accept=".json"></label>
+<label>Provider Schema JSON<input type="file" id="schema" accept=".json"></label>
+<label>ZIP Root 선택 (선택 사항)<input id="root" maxlength="512"></label>
+<label>ZIP tfvars 선택 (선택 사항)<input id="tfvars" maxlength="512"></label>
+<button id="run" type="button">선언 비교</button> <button id="clear" type="button">입력 및 결과 초기화</button>
+<p id="status" role="status" aria-live="polite"></p><pre id="result" hidden></pre>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), limit=5*1024*1024;
+let generation=0, active=null;
+function invalidate(){generation++;if(active)active.abort();active=null;$('run').disabled=false;$('status').textContent='';$('result').textContent='';$('result').hidden=true;}
+for(const id of ['hcl','plan','schema','root','tfvars'])$(id).addEventListener('input',invalidate);
+$('clear').onclick=()=>{invalidate();for(const id of ['hcl','plan','schema','root','tfvars'])$(id).value='';};
+async function entry(f){const bytes=new Uint8Array(await f.arrayBuffer());let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return {name:f.name,content_base64:btoa(str)};}
+async function context(signal){const r=await fetch('/api/context',{cache:'no-store',signal});if(!r.ok)throw Error('context');return r.json();}
+$('run').onclick=async()=>{
+ invalidate();const ticket=generation, controller=new AbortController();active=controller;const signal=controller.signal;$('run').disabled=true;$('status').textContent='비교 중';
+ try{
+  const h=Array.from($('hcl').files),p=$('plan').files[0],s=$('schema').files[0],root=$('root').value.trim(),tfvars=$('tfvars').value.trim();
+  const zip=h.length===1&&h[0].name.endsWith('.zip');
+  if(!h.length||h.length>50||!p||!s||!p.name.endsWith('.json')||!s.name.endsWith('.json')||(!zip&&(!h.some(f=>f.name.endsWith('.tf'))||h.some(f=>! /\.(tf|tfvars)$/.test(f.name))||root||tfvars))||[...h,p,s].reduce((n,f)=>n+f.size,0)>limit)throw Error('files');
+  const ctx=await context(signal), files=[];for(const f of h){files.push(await entry(f));if(ticket!==generation)return;}
+  const body={input_identity:ctx.input_identity,hcl_files:files,plan_file:await entry(p),schema_file:await entry(s)};if(root)body.root=root;if(tfvars)body.tfvars=tfvars;
+  if(ticket!==generation)return;
+  const r=await fetch('/api/iac-compare',{method:'POST',headers:{'Content-Type':'application/json','X-CloudPath-Token':ctx.token},body:JSON.stringify(body),cache:'no-store',signal});if(!r.ok)throw Error('request');
+  const out=await r.json(),now=await context(signal);if(ticket!==generation)return;
+  if(now.input_identity!==ctx.input_identity||now.token!==ctx.token||out.schema!=='cloudpath-declaration-comparison-web-v1'||out.input_identity!==ctx.input_identity||out.inventory_registration!=='NOT_PERFORMED'||out.session_admission_changed!==false||out.comparison?.connectivity!=='NOT_EVALUATED'||out.comparison?.effective_policy_equivalence!=='NOT_EVALUATED'||out.comparison?.declaration_projection?.session_admission_changed!==false)throw Error('evidence');
+  const status=out.comparison.declaration_projection.status;if(!['VISIBLE_DECLARATION_PROJECTION_MATCH','DECLARATION_PROJECTION_GAPS'].includes(status))throw Error('status');
+  $('status').textContent=status==='VISIBLE_DECLARATION_PROJECTION_MATCH'?'관측된 선언·인스턴스 증거 일치 (검증 범위 제한)':'선언·인스턴스 증거 불일치 또는 부족';$('result').textContent=JSON.stringify(out.comparison,null,2);$('result').hidden=false;
+ }catch(e){if(ticket===generation)$('status').textContent='비교 실패: 입력 파일, 형식, 크기, 지원 범위 또는 현재 분석 입력을 확인하세요.';}
+ finally{if(ticket===generation){active=null;$('run').disabled=false;}}
+};
+</script></body></html>
