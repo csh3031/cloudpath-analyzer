@@ -5,7 +5,7 @@
 <section><h2>두 VPC의 Transit Gateway 분석</h2><p>동일 리전 · IPv4 TCP · 단일 ENI EC2 · 업로드 정적 구성만 검사. AWS 호출 및 실제 패킷 전송 없음.</p><div class="files" id="files">
 <label class="drop">출발지 VPC Inventory JSON<input id="source_file" type="file" accept=".json"><span class="muted">파일 선택 또는 드래그앤드롭</span></label>
 <label class="drop">목적지 VPC Inventory JSON<input id="destination_file" type="file" accept=".json"><span class="muted">파일 선택 또는 드래그앤드롭</span></label>
-<label class="drop">TGW 정규화 증거 JSON<input id="tgw_file" type="file" accept=".json"><span class="muted">파일 선택 또는 드래그앤드롭</span></label></div>
+<label class="drop">단일 TGW 또는 피어링 증거 JSON<input id="tgw_file" type="file" accept=".json"><span class="muted">파일 선택 또는 드래그앤드롭</span></label></div>
 <div class="fields"><label>출발지 IPv4<input id="source_ip" placeholder="10.0.1.10"></label><label>목적지 IPv4<input id="destination_ip" placeholder="10.1.2.10"></label><label>출발지 TCP 포트<input id="source_port" type="number" min="1" max="65535" value="50000"></label><label>목적지 TCP 포트<input id="destination_port" type="number" min="1" max="65535" value="443"></label></div><button class="primary" id="run">분석 실행</button> <button id="clear">초기화</button><p id="status" role="status" aria-live="polite"></p><p class="muted">세 파일 합계 5 MiB 이하. 현재 단일 VPC 입력은 교체하지 않음.</p></section>
 <section id="output" hidden><h2>선택된 EC2 간 논리적 검사 경로</h2><p class="muted">구성 요약은 아래에 별도 표시. 관문은 정책 검사 위치이며 물리적 홉이 아님. 선은 정적 후보, 응답은 조건부 검사.</p><div id="summary" class="summary"></div><label>분석 방향 <select id="direction"><option value="request">요청</option><option value="response">조건부 응답</option></select></label><p id="path-note" role="status"></p><div class="layout" id="diagram"></div><details><summary>두 VPC 구성 요약 (전체 Subnet 및 EC2 목록)</summary><div id="inventory"></div></details><h3 style="margin-top:16px">정책 및 라우팅 검사 근거</h3><div id="rows"></div><details><summary>입력 지문 · 제한 사항 · 결과 JSON</summary><pre id="raw"></pre></details><button id="save">결과 JSON 저장</button></section></main>
 <script>
@@ -29,7 +29,23 @@ const diagram=$('diagram');diagram.replaceChildren();
 function arrow(parent){if(!flowing)return;const n=el('div','↓','connector'+(reverse?' response':''));n.dataset.path='true';parent.append(n);}
 function gate(parent,row,join=true){if(!row)return;if(row.status==='NOT_APPLICABLE'){const n=el('p',labels[row.stage]+' · 해당 없음 (동일 Subnet)','muted');parent.append(n);return;}if(join)arrow(parent);const n=policyNode(labels[row.stage]||row.stage,row);if(row.subnet_id)n.append(el('div','Subnet '+row.subnet_id,'muted'));parent.append(n);flowing=flowing&&permitted(row)&&row.evaluation_mode!=='INDEPENDENT_CHECK';}
 function vpc(i){const v=views[i],ep=eps[i],box=el('div',undefined,'vpc');box.append(el('h3',(i?'수신':'송신')+' VPC · '+v.id),el('p',v.cidr+' · '+v.region,'muted'));const s=el('div',undefined,'details');s.append(el('h3','선택 EC2의 Subnet · '+(ep?.subnet_id||'미확인')));box.append(s);const host=el('div',undefined,'node');host.append(el('strong','EC2 · '+(ep?.instance_id||'미확인')),el('div',ep?.private_ip||'미확인'),el('div','ENI '+(ep?.eni_id||'미확인'),'muted'));if(i===0){if(!flowing)host.classList.add('inactive');s.append(host);for(const row of rows.filter(x=>x.stage.startsWith('SOURCE_')))gate(s,row);}else{const target=rows.filter(x=>x.stage.startsWith('DESTINATION_'));target.forEach((row,j)=>gate(s,row,j!==0));arrow(s);if(!flowing)host.classList.add('inactive');s.append(host);}return box;}
-diagram.append(vpc(0));const peer=el('div',undefined,'peer'+(flowing?'':' inactive'));peer.append(el('strong','Transit Gateway'),el('div',route.transit_gateway_id||'연결 미확인'));if(flowing)peer.dataset.inbound='true';gate(peer,rows.find(x=>x.stage==='TGW_ROUTE'),false);if(flowing)peer.dataset.outbound='true';diagram.append(peer);diagram.append(vpc(1));
+diagram.append(vpc(0));
+const peer=el('div',undefined,'peer'+(flowing?'':' inactive'));
+peer.append(el('strong','Transit Gateway'));
+if(flowing)peer.dataset.inbound='true';
+const hops=rows.filter(row=>row.stage.startsWith('TGW_ROUTE_HOP_'));
+if(hops.length){
+  for(const [index,row] of hops.entries()){
+    labels[row.stage]=`TGW Route Table · ${index+1}번째`;
+    peer.append(el('div',row.transit_gateway_id,'muted'));
+    gate(peer,row,index!==0);
+  }
+}else{
+  peer.append(el('div',route.transit_gateway_id||'연결 미확인'));
+  gate(peer,rows.find(x=>x.stage==='TGW_ROUTE'),false);
+}
+if(flowing)peer.dataset.outbound='true';
+diagram.append(peer);diagram.append(vpc(1));
 $('inventory').replaceChildren(...vpcs.map(v=>{const n=el('div');n.append(el('h3',v.id+' · '+v.cidr));for(const s of v.subnets){n.append(el('p',s.id+' · '+s.cidr));for(const i of v.instances.filter(i=>i.subnet_id===s.id))n.append(el('p','  EC2 '+i.id+' · '+(i.ip||'IP 미확인'),'muted'));}return n;}));const t=el('table');const tr=el('tr');for(const h of ['검사 단계','상태','평가 방식','근거'])tr.append(el('th',h));t.append(tr);for(const row of rows){const tr=el('tr');for(const v of [row.stage,row.status,row.evaluation_mode,row.reason])tr.append(el('td',v));t.append(tr);}$('rows').replaceChildren(t);$('raw').textContent=JSON.stringify(r,null,2);drawCrossLinks();}
 function drawCrossLinks(){const d=$('diagram');d.querySelector('.cross-lines')?.remove();const peer=d.querySelector('.peer');if(!peer||$('output').hidden||!d.clientWidth)return;const src=d.querySelector('[data-stage="SOURCE_ATTACHMENT_NACL_INGRESS"]'),dst=d.querySelector('[data-stage="DESTINATION_ATTACHMENT_LOCAL_ROUTE"]');if(!src||!dst)return;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),base=d.getBoundingClientRect(),reverse=$('direction').value==='response',color=reverse?'#9b5b12':'#176b8a';svg.setAttribute('class','cross-lines');svg.setAttribute('viewBox',`0 0 ${base.width} ${base.height}`);svg.setAttribute('aria-hidden','true');const mobile=window.matchMedia('(max-width:760px)').matches;
 const links=[];if(peer.dataset.inbound)links.push([src,peer]);if(peer.dataset.outbound)links.push([peer,dst]);for(const [a,b] of links){const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();const x1=(mobile?(ar.left+ar.right)/2:ar.right)-base.left,y1=(mobile?ar.bottom:(ar.top+ar.bottom)/2)-base.top,x2=(mobile?(br.left+br.right)/2:br.left)-base.left,y2=(mobile?br.top:(br.top+br.bottom)/2)-base.top;const p=document.createElementNS(ns,'path'),m=(x1+x2)/2,n=(y1+y2)/2;p.setAttribute('d',mobile?`M${x1} ${y1} V${n} H${x2} V${y2} l-4 -7 M${x2} ${y2} l4 -7`:`M${x1} ${y1} H${m} V${y2} H${x2} l-7 -4 M${x2} ${y2} l-7 4`);p.setAttribute('stroke',color);p.setAttribute('stroke-width','2');p.setAttribute('fill','none');if(reverse)p.setAttribute('stroke-dasharray','5 3');svg.append(p);}d.append(svg);}

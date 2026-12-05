@@ -20,9 +20,11 @@ FORMAT='cloudpath-ecs-elb-node-path-v1'
 def inspect_ecs_elb_paths(inventory_raw, ecs_raw, service_raw, elbv2_raw, health_raw, node_raw,
                           service_arn, load_balancer_id, listener_port, client_ip, *,
                           node_eni_id, client_port, backend_source_port, health_source_port,
-                          rules_raw=None, host=None, path=None, attributes_raw=None, prefix_list_raw=None, external_client=False):
+                          rules_raw=None, host=None, path=None, attributes_raw=None, prefix_list_raw=None,
+                          external_client=False, allow_partial_targets=False):
     """Node-specific conditional checks; no actual LB target selection or session guarantee."""
-    if type(external_client) is not bool: raise ValueError('Expected explicit external client mode boolean')
+    if type(external_client) is not bool or type(allow_partial_targets) is not bool:
+        raise ValueError('Expected explicit boolean for ELB path options')
     if not all(_port(p) for p in (client_port,backend_source_port,health_source_port)):
         raise ValueError('Expected explicit TCP ports 1..65535')
     if not isinstance(node_eni_id,str): raise ValueError('Expected node ENI ID')
@@ -54,7 +56,9 @@ def inspect_ecs_elb_paths(inventory_raw, ecs_raw, service_raw, elbv2_raw, health
                           'SG refs require confirmed direct local ENI membership; prefix lists optional version-bound evidence.',
                           'Frontend/backend/health checks are separate; no DNS, TLS, application, actual health or tracked state verification.'])
     def finish(reason,status='UNKNOWN'): return dict(out,status=status,reason=reason)
-    if service['status']!='SERVICE_ELB_CORRELATION_CANDIDATE': return finish('SERVICE_CORRELATION_UNCONFIRMED')
+    partial = allow_partial_targets and service['reason'] == 'SERVICE_REGISTRATIONS_PARTIALLY_UNCONFIRMED'
+    if service['status']!='SERVICE_ELB_CORRELATION_CANDIDATE' and not partial:
+        return finish('SERVICE_CORRELATION_UNCONFIRMED')
     base=service['elb_analysis']['configuration']; lb=base['load_balancer']; kind=lb['type']
     if not _primary_only(inv['Vpcs'][0]) or inv['Vpcs'][0].get('State')!='available': return finish('INTERNAL_PRIMARY_VPC_SCOPE_REQUIRED')
     if external_client:

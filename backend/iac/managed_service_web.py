@@ -63,7 +63,11 @@ def analyze_managed_service_upload(body, current_identity):
             req, _, _ = read_eks_policy(req_raw)
         else:
             req = read_request(req_raw)
-            if _KINDS.get(resource_kind(req['address'])) != req['kind']:
+            selected_kind = resource_kind(req['address'])
+            if req['kind'] == 'S3_POLICY_PAIR':
+                if selected_kind != 'aws_vpc_endpoint':
+                    raise ValueError('Expected VPC Endpoint reference')
+            elif _KINDS.get(selected_kind) != req['kind']:
                 raise ValueError('Request address kind mismatch')
     items = validate_files(body['files'], allow_plan=mode == 'PLAN')
     if mode == 'PLAN':

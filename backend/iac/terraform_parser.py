@@ -47,6 +47,39 @@ def clean_value(value):
     return value
 
 
+def normalize_provider_requirement_keys(document):
+    """Normalize only literal required_providers object keys from parsed HCL.
+
+    The pinned parser retains quotes on object keys. Do not normalize general
+    HCL maps, evaluate expressions, or infer provider identity. Reject collisions
+    rather than selecting one of two declarations. Parsed input is not mutated.
+    """
+    from copy import deepcopy
+    doc = deepcopy(document)
+    if type(doc) is not dict or type(doc.get('terraform', [])) is not list:
+        return doc
+    for block in doc.get('terraform', []):
+        if type(block) is not dict or type(block.get('required_providers', [])) is not list:
+            continue
+        for group in block.get('required_providers', []):
+            if type(group) is not dict:
+                continue
+            for name, spec in list(group.items()):
+                if name == '__is_block__' or type(spec) is not dict:
+                    continue
+                normalized = {}
+                for key, value in spec.items():
+                    # Only these exact literal keys are part of the supported
+                    # provider declaration contract. Unknown keys stay unknown.
+                    if key in ('"source"', '"version"', '"configuration_aliases"'):
+                        key = key[1:-1]
+                    if key in normalized:
+                        raise ValueError('Duplicate provider requirement object key')
+                    normalized[key] = value
+                group[name] = normalized
+    return doc
+
+
 # HCL quoted-string subset, not a JSON/Plan fallback. The pinned parser retains
 # lexical quotes and escapes; generic clean_value strips quotes without decoding.
 # Exclude HCL templates, non-HCL JSON escapes, surrogate code points and other
@@ -711,9 +744,22 @@ class _Expression:
                 raise _Unresolved()
         else:
             raise _Unresolved()
+        legacy_projected = False
         while self.peek('.') or self.peek('['):
             if self.peek('.'):
                 self.take('.')
+                if self.peek('*'):
+                    self.take('*')
+                    _require(not legacy_projected and type(value) is list and len(value) <= _MAX_COLLECTION)
+                    legacy_projected = True
+                    while self.peek('.'):
+                        self.take('.')
+                        kind, name = self.take()
+                        self.work[0] -= len(value)
+                        _require(kind == 0 and self.work[0] >= 0 and
+                                 all(type(item) is dict and name in item for item in value))
+                        value = [item[name] for item in value]
+                    continue
                 k, index = self.take()
                 _require(k == 0)
             else:
@@ -733,8 +779,8 @@ class _Expression:
 def _reference_steps(tail):
     """Parse a bounded exact traversal, retaining bracket expressions as tokens.
 
-    Nested indices are allowed; templates, legacy dot-splat and arbitrary
-    operators outside brackets are not. Full splat is a distinct step.
+    Preserve the legacy attribute-only projection separately from full splat.
+    Mixed splat forms and arbitrary operators outside brackets are unsupported.
     """
     expr = _Expression(tail, lambda *_: _MISSING)
     result = []
@@ -742,6 +788,10 @@ def _reference_steps(tail):
         _require(len(result) < 16)
         if expr.peek('.'):
             expr.take('.')
+            if expr.peek('*'):
+                expr.take('*')
+                result.append(('legacy_splat', None))
+                continue
             kind, name = expr.take()
             _require(kind == 0)
             result.append(('attr', name))
@@ -758,7 +808,20 @@ def _reference_steps(tail):
                 _require(len(value) <= 256)
                 result.append(('index', value))
     _require(sum(k == 'splat' for k, _ in result) <= 3)
+    if any(k == 'legacy_splat' for k, _ in result):
+        _require(sum(k == 'legacy_splat' for k, _ in result) == 1 and
+                 not any(k == 'splat' for k, _ in result))
     return result
+
+
+def _splat_tail(steps):
+    """Return the element traversal and the traversal on the projected list."""
+    if steps[0][0] == 'splat':
+        return steps[1:], []
+    end = 1
+    while end < len(steps) and steps[end][0] == 'attr':
+        end += 1
+    return steps[1:end], steps[end:]
 
 
 def _canonical_reference_tail(tail, evaluate):
@@ -768,6 +831,7 @@ def _canonical_reference_tail(tail, evaluate):
         for kind, value in _reference_steps(tail):
             if kind == 'attr': parts.append('.' + value)
             elif kind == 'splat': parts.append('[*]')
+            elif kind == 'legacy_splat': parts.append('.*')
             else:
                 key = evaluate('${' + value + '}')
                 if type(key) is int and 0 <= key < _MAX_COLLECTION:
@@ -805,8 +869,8 @@ def _convert_composite_type(constraint, value):
     """Bounded composite types and explicitly defaulted optional fields.
 
     Canonical integer strings may convert to number; known extra object
-    fields may be dropped. Only explicit optional defaults replace literal
-    null. Unknown values are never replaced. Defaults are closed literals.
+    fields may be dropped. Optional fields without a non-null default preserve a typed null.
+    Unknown values are never replaced. Defaults are closed literals.
     """
     if not isinstance(constraint, str) or len(constraint) > 2048:
         return _MISSING
@@ -862,9 +926,14 @@ def _convert_composite_type(constraint, value):
             return (name, children)
         if name == 'optional':
             _require(optional_allowed)
-            take('('); child = parse(depth+1); take(','); default = literal(depth+1); take(')')
-            # Validate defaults even when the caller supplies a value.
-            default = convert(child, default)
+            take('('); child = parse(depth+1)
+            default = None
+            if tokens and tokens[0] == ',':
+                take(',')
+                # Only the explicit null token, never the string or an unresolved expression.
+                if tokens and tokens[0] == 'null': take('null')
+                else: default = convert(child, literal(depth+1))
+            take(')')
             return (name, child, default)
         if name == 'object':
             take('('); take('{')
@@ -901,7 +970,7 @@ def _convert_composite_type(constraint, value):
         return out
     try:
         schema = parse(); _require(not tokens)
-        return _bounded(convert(schema, value))
+        return _bounded(convert(schema, value), typed_null=True)
     except (_Unresolved, RecursionError, ValueError, TypeError):
         return _MISSING
 
@@ -956,7 +1025,19 @@ def _var_value(spec, raw):
 
 def _allowed_value(resource_type, path, value):
     """Expand only bounded network literals, not arbitrary/secret attributes."""
-    if resource_type not in _NETWORK_TYPES or not path:
+    if not path:
+        return False
+    # Prefix lists are declaration evidence only. Do not add them to the
+    # repeated/direct network profile or infer deployed list membership.
+    if resource_type in ('aws_ec2_managed_prefix_list','aws_ec2_managed_prefix_list_entry'):
+        if resource_type == 'aws_ec2_managed_prefix_list':
+            if path == ('address_family',): return type(value) is str and value in ('IPv4','IPv6')
+            if path == ('max_entries',): return type(value) is int and 1 <= value <= 512
+            if len(path)!=3 or path[0]!='entry' or type(path[1]) is not int or path[2]!='cidr': return False
+        elif path!=('cidr',): return False
+        try: return type(value) is str and '/' in value and '%' not in value and bool(ipaddress.ip_network(value,strict=True))
+        except ValueError: return False
+    if resource_type not in _NETWORK_TYPES:
         return False
     if len(path) >= 3 and path[0] in _RULE_BLOCKS and type(path[1]) is int:
         slot = path[2:]
@@ -967,7 +1048,7 @@ def _allowed_value(resource_type, path, value):
         return False
     # Scalar inside a single list is supported; nested collections and
     # whole-list evaluation are later work.
-    if field in ('cidr_blocks', 'private_ips'):
+    if field in ('cidr_blocks', 'ipv6_cidr_blocks', 'private_ips'):
         if len(slot) != 2 or type(slot[1]) is not int:
             return False
     elif len(slot) != 1:
@@ -977,6 +1058,14 @@ def _allowed_value(resource_type, path, value):
             return type(value) is str and ipaddress.ip_network(value, strict=True).version == 4 and '/' in value
         except ValueError:
             return False
+    if field in ('ipv6_cidr_block','ipv6_cidr_blocks','destination_ipv6_cidr_block','cidr_ipv6'):
+        # Policy declarations only; do not create IPv6 endpoint/IPAM support.
+        if resource_type not in ('aws_security_group','aws_security_group_rule','aws_vpc_security_group_ingress_rule','aws_vpc_security_group_egress_rule','aws_network_acl','aws_default_network_acl','aws_network_acl_rule','aws_route','aws_route_table','aws_default_route_table'):
+            return False
+        try: return type(value) is str and '/' in value and '%' not in value and ipaddress.ip_network(value,strict=True).version==6
+        except ValueError: return False
+    if field in ('icmp_type','icmp_code'):
+        return resource_type in ('aws_network_acl','aws_default_network_acl','aws_network_acl_rule') and type(value) is int and -1<=value<=255
     if field in ('private_ip', 'private_ips'):
         try:
             return type(value) is str and ipaddress.ip_address(value).version == 4
@@ -1002,7 +1091,7 @@ def _allowed_value(resource_type, path, value):
     return False
 
 
-def resolve_root_documents(documents, overrides=None, *, expand_repetitions=False, _scope_export=None):
+def resolve_root_documents(documents, overrides=None, *, expand_repetitions=False, _scope_export=None, _inactive_export=None):
     """Resolve a bounded pure expression subset in a submitted root document set.
 
     Pure transformation: returned documents are new objects, inputs untouched.
@@ -1246,6 +1335,13 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                         blocks.append({typ: {name: expand_dynamic(attrs, base[0]) if expand_repetitions and isinstance(attrs, dict) and not any(k in attrs for k in ('count','for_each')) else walk(attrs, base[0])}})
                         total_instances += 1
                     else:
+                        if not choices and _inactive_export is not None:
+                            # Keep fixed-code syntax findings for zero instances; do not
+                            # invent an instance, evaluate its body, or expose values.
+                            from backend.iac.dynamic_declaration import inspect_inactive_resource
+                            _inactive_export.extend(inspect_inactive_resource(attrs, declared_variables=set(definitions), declared_locals=set(locals_raw)))
+                            if 'provider' in attrs:
+                                _inactive_export.append('INACTIVE_PROVIDER_BINDING_NOT_MODELED')
                         # Bound expansion before cloning. Preserve source declarations separately
                         # via input digest and caller's mandatory packet-analysis restriction.
                         if total_instances + len(choices) > 300:

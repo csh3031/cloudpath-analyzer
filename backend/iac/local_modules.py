@@ -6,7 +6,7 @@ from pathlib import PurePosixPath
 
 from backend.iac.resource_address import ROOT_ADDRESS
 from backend.iac.terraform_parser import (clean_value, resolve_root_documents, resources_from_document,
-    _MISSING, _var_value, _IDENT, _MAX_COLLECTION, _bounded, _Unresolved, _scalar, _allowed_value, _reference_steps, _Expression, _require, _matchkey_indices)
+    _MISSING, _var_value, _IDENT, _MAX_COLLECTION, _bounded, _Unresolved, _scalar, _allowed_value, _reference_steps, _splat_tail, _Expression, _require, _matchkey_indices)
 
 _CALL_OUTPUT = re.compile(r'module\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
 _LOCAL_PATH = re.compile(r'local\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
@@ -161,6 +161,12 @@ def _audit_empty_tree(child, spec, directory, ancestors, get_docs, budget):
     # Resource declarations are not expanded, even hypothetically. Validate
     # their identity/shape only, not the AWS provider schema or expressions.
     seen = set()
+    try:
+        declared_vars=set(_blocks(child,'variable'))
+        declared_locals={clean_value(k) for doc in child for block in doc.get('locals',[]) for k in block if k!='__is_block__'}
+    except (ValueError,TypeError,AttributeError):
+        declared_vars=declared_locals=None
+        issues.add(pending)
     for doc in child:
         if 'resource' not in doc:
             continue
@@ -191,8 +197,29 @@ def _audit_empty_tree(child, spec, directory, ancestors, get_docs, budget):
                     if 'count' in attrs and 'for_each' in attrs:
                         issues.add('Empty local Module conflicting resource repetition')
                     from backend.iac.dynamic_declaration import inspect_inactive_resource
-                    for finding in inspect_inactive_resource(attrs):
+                    for finding in inspect_inactive_resource(attrs, declared_variables=declared_vars, declared_locals=declared_locals):
                         issues.add('Empty local Module resource declaration: '+finding)
+    seen_data=set()
+    for doc in child:
+        if 'data' not in doc: continue
+        issues.update((pending,'Empty local Module data source lookup not performed'))
+        from backend.iac.provider_binding_evidence import _labels, _reference
+        from backend.iac.dynamic_declaration import inspect_inactive_resource
+        try:
+            if not doc['data']: raise ValueError('Empty declaration')
+            for typ,instances in _labels(doc['data']):
+                for name,attrs in _labels([instances]):
+                    if (typ,name) in seen_data:
+                        issues.add('Empty local Module duplicate data declaration')
+                    seen_data.add((typ,name))
+                    if not typ.startswith('aws_'):
+                        issues.add('Empty local Module non-AWS data source unsupported')
+                    if 'provider' in attrs and _reference(attrs['provider']) is None:
+                        issues.add('Empty local Module data provider binding unresolved')
+                    for finding in inspect_inactive_resource(attrs, declared_variables=declared_vars, declared_locals=declared_locals):
+                        issues.add('Empty local Module data declaration: '+finding)
+        except (ValueError,TypeError,AttributeError):
+            issues.add('Empty local Module invalid data declaration')
     try:
         nested = _blocks(child, 'module')
     except (ValueError, TypeError, AttributeError):
@@ -236,7 +263,7 @@ def _audit_empty_tree(child, spec, directory, ancestors, get_docs, budget):
         issues.update(_audit_empty_tree(docs, call, path, (*ancestors,directory), get_docs, budget))
     return issues
 
-def expand_project_modules(root_docs, overrides, sources, root, parse):
+def expand_project_modules(root_docs, overrides, sources, root, parse, *, context_evidence=None):
     """Return candidate scoped resources and fixed-code warnings. Session qualification is performed separately.
 
     Root overrides are explicit; child tfvars are never read. Fixed and bounded repeated calls use separate scopes. Direct symbolic ID trees and non-sensitive bounded literal input values are supported.
@@ -253,11 +280,21 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             if len(names) > 50: raise ValueError('Module source file limit: 50')
             loaded[directory] = [parse(k, sources[k]) for k in names]
         return loaded[directory]
+    # Only a fully proven, single declared context can normalize Module remaps.
+    # On failure leave the existing restriction path and raw documents intact.
+    if context_evidence is not None:
+        from backend.iac.explicit_hcl_context import project_single_module_context
+        projected, children, evidence = project_single_module_context(root_docs, root, get_docs)
+        if projected is not None:
+            root_docs = projected
+            loaded.update(children)
+            context_evidence.update(evidence)
     def visit(docs, prefix, directory, chain, inputs, symbols):
         if len(chain) > 8: raise ValueError('Local Module depth limit: 8')
         if len(calls) > 64: raise ValueError('Local Module call limit: 64')
-        scope = []
-        resolved, n = resolve_root_documents(docs, inputs, expand_repetitions=True, _scope_export=scope)
+        scope, inactive_findings = [], []
+        resolved, n = resolve_root_documents(docs, inputs, expand_repetitions=True, _scope_export=scope, _inactive_export=inactive_findings)
+        warnings.update('Inactive resource declaration: '+x for x in inactive_findings)
         count[0] += n
         evaluate = scope[0]
         own = [r for d in resolved for r in resources_from_document(d)]
@@ -346,18 +383,19 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             plans[name] = choices
             return choices
         def select(value, steps, context, depth=0):
-            # Full splat projects the *remaining* traversal onto each list
-            # element, not onto the resulting collection. No implicit wrapping,
-            # maps/sets or empty collection inference. Nested projections retain shape.
+            # Full splat takes the remaining traversal. Legacy splat takes
+            # consecutive attributes, then applies indexing to the projected list.
             if depth > 12: return _MISSING
             for i, (kind, index) in enumerate(steps):
-                if kind == 'splat':
-                    if type(value) is not list or not value or len(value) > _MAX_COLLECTION:
+                if kind in ('splat', 'legacy_splat'):
+                    if type(value) is not list or len(value) > _MAX_COLLECTION or (not value and kind == 'splat'):
                         return _MISSING
                     tree_work[0] -= len(value)
                     if tree_work[0] < 0: raise ValueError('Local Module composite work limit')
-                    try: return _tree([select(v,steps[i+1:],context,depth+1) for v in value])
+                    element_steps, remaining = _splat_tail(steps[i:])
+                    try: projected = _tree([select(v, element_steps, context, depth+1) for v in value])
                     except _Unresolved: return _MISSING
+                    return select(projected, remaining, context, depth+1)
                 if kind == 'index':
                     raw_index='${'+index+'}'
                     index=evaluate(raw_index,context)
@@ -370,11 +408,13 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             return value
         def resource_value(address, steps, context):
             selected = ''
-            if steps and steps[0][0] == 'splat':
+            if steps and steps[0][0] in ('splat', 'legacy_splat'):
                 n = resource_counts.get(address)
                 if n is None: return _MISSING
-                try: return _tree([resource_value(address,[('index',str(i)),*steps[1:]],context) for i in range(n)])
+                element_steps, remaining = _splat_tail(steps)
+                try: projected = _tree([resource_value(address,[('index',str(i)),*element_steps],context) for i in range(n)])
                 except _Unresolved: return _MISSING
+                return select(projected, remaining, context)
             if steps and steps[0][0] == 'index':
                 selected = suffix(evaluate('${'+steps[0][1]+'}',context)); steps = steps[1:]
             if (selected is not None and address+selected in own_ids and len(steps)==1 and
@@ -383,15 +423,17 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             return _MISSING
         def module_value(name, steps, context):
             selected = ''
-            if steps and steps[0][0] == 'splat':
+            if steps and steps[0][0] in ('splat', 'legacy_splat'):
                 spec = declarations.get(name,{})
                 choices = plan(name)
                 if 'count' not in spec or 'for_each' in spec or not choices or not all(f'[{i}]' in choices for i in range(len(choices))):
                     return _MISSING
                 tree_work[0] -= len(choices)
                 if tree_work[0] < 0: raise ValueError('Local Module composite work limit')
-                try: return _tree([module_value(name,[('index',str(i)),*steps[1:]],context) for i in range(len(choices))])
+                element_steps, remaining = _splat_tail(steps)
+                try: projected = _tree([module_value(name,[('index',str(i)),*element_steps],context) for i in range(len(choices))])
                 except _Unresolved: return _MISSING
+                return select(projected, remaining, context)
             if steps and steps[0][0] == 'index':
                 selected = suffix(evaluate('${'+steps[0][1]+'}',context)); steps = steps[1:]
             if selected is not None and steps and steps[0][0] == 'attr':
@@ -674,7 +716,7 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                     tail=_reference_steps(spelling(tokens[1:]))
                     # Only fixed traversals in the bound value. Do not accidentally
                     # interpret another loop variable as an outer-scope name.
-                    _require(not any(k=='splat' for k,_ in tail))
+                    _require(not any(k in ('splat','legacy_splat') for k,_ in tail))
                     _require(not any(t[0]==0 and t[1] in bindings for t in tokens[1:]))
                     return _tree(select(bindings[tokens[0][1]],tail,context))
                 _require(not any(t[0]==0 and t[1] in bindings for t in tokens))
@@ -796,6 +838,35 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                     # Preserve only explicitly supplied null for the declared
                     # non-nullable default contract; unknown is never null.
                     value = _var_value(defs[arg], None) if raw is None else direct(raw, context)
+                    if value is _MISSING and type(raw) in (dict, list) and isinstance(defs[arg].get('type'), str):
+                        # Only a typed argument may preserve explicit null leaves.
+                        # Every other leaf must resolve to a bounded literal.
+                        budget = [2048]
+                        seen_null = [False]
+                        def typed_argument(v, depth=0):
+                            budget[0] -= 1
+                            _require(depth <= 12 and budget[0] >= 0)
+                            if v is None:
+                                seen_null[0] = True
+                                return None
+                            if type(v) is list:
+                                _require(len(v) <= _MAX_COLLECTION)
+                                return [typed_argument(x, depth+1) for x in v]
+                            if type(v) is dict:
+                                _require(len(v) <= _MAX_COLLECTION)
+                                out = {}
+                                for k, x in v.items():
+                                    key = _scalar(k)
+                                    _require(type(key) is str and key not in out and key != '__is_block__')
+                                    out[key] = typed_argument(x, depth+1)
+                                return out
+                            return _bounded(direct(v, context, depth))
+                        try:
+                            literal = typed_argument(raw)
+                            if seen_null[0]:
+                                value = _var_value(defs[arg], literal)
+                        except _Unresolved:
+                            pass
                     if value is not _MISSING and (_has_symbol(value) or
                             (type(value) in (list,dict) and _var_value(defs[arg],value) is _MISSING)):
                         constraint = str(defs[arg].get('type',''))

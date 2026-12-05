@@ -15,6 +15,13 @@ FLAGS = ('complete_config', 'complete_nacl_config', 'complete_routing_config',
          'assume_direct_private', 'assume_tracked_response', 'assume_unmodified_default_nacl')
 SESSION_FIELDS = {'source_resource', 'destination_resource', 'protocol', 'source_port', 'destination_port', *FLAGS}
 MAX_RESOURCES = 300
+DIRECT_PLAN_SCOPES = frozenset({
+    'DIRECT_KNOWN_IPV4_INLINE_POLICIES',
+    'DIRECT_KNOWN_IPV4_EXPLICIT_POLICIES',
+    'DIRECT_KNOWN_IPV4_EXPLICIT_CONTEXT',
+    'DIRECT_KNOWN_IPV4_EXPLICIT_REPETITION',
+    'DIRECT_KNOWN_IPV4_EXPLICIT_MODULES',
+})
 
 
 def certified_local_route(table, vpc_network):
@@ -32,7 +39,7 @@ def prepare_session_resources(resources, snapshot):
         raise ValueError('Session analysis restricted')
     if snapshot.get('input_type') != 'TERRAFORM_PLAN_JSON':
         return resources
-    if snapshot.get('plan_session_scope') != 'DIRECT_KNOWN_IPV4_INLINE_POLICIES':
+    if snapshot.get('plan_session_scope') not in DIRECT_PLAN_SCOPES:
         raise ValueError('Plan session scope not admitted')
     index = {r.id: r for r in resources}
     if len(index) != len(resources):

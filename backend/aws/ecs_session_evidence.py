@@ -4,7 +4,7 @@ from backend.aws.ecs_task_evidence import inspect_ecs_task
 from backend.aws.peering_evidence import _load
 from backend.aws.prefix_list_evidence import load_prefix_lists
 from backend.aws.policy_evidence import _sg, _acl, _port, _result
-from backend.aws.local_delivery_evidence import same_subnet_delivery, subnet_policy
+from backend.aws.local_delivery_evidence import same_subnet_delivery, subnet_policy, unresolved_local_direction
 from backend.aws.route_evidence import lookup_observed_route
 from backend.iac.plan_adapter import _read
 
@@ -58,13 +58,13 @@ def analyze_ecs_task_session(inventory_raw, ecs_raw, source_task_id, destination
         net=IPv4Network(matches[0]['CidrBlock'])
         if not net.subnet_of(primary) or int(ip)-int(net.network_address)<4 or ip==net.broadcast_address:
             return unknown('TASK_SUBNET_ADDRESS_OUT_OF_SCOPE')
-    if a['subnet_id']==b['subnet_id'] and any(same_subnet_delivery(inv,x,y,prefix_lists=prefix_lists if prefix_list_raw is not None else None)['status']!='ALLOW_CANDIDATE' for x,y in ((a,b),(b,a))):
-        return unknown('SAME_SUBNET_NORMAL_LOCAL_CONFIGURATION_UNCONFIRMED')
     groups={g['GroupId']:g for g in inv['SecurityGroups']}
     acls=inv['NetworkAcls']
     def direction(start,end,port,reply,enabled):
         same=start['subnet_id']==end['subnet_id']
         local=same_subnet_delivery(inv,start,end,prefix_lists=prefix_lists if prefix_list_raw is not None else None) if same else {}
+        unresolved=unresolved_local_direction(local,start,'ECS_SCOPE',reply=reply,enabled=enabled)
+        if unresolved is not None: return unresolved
         route=lookup_observed_route(inventory_raw,start['subnet_id'],end['private_ip'],prefix_lists=prefix_lists if prefix_list_raw is not None else None) if not same else local
         if not same and any(t.get('PropagatingVgws') for t in inv['RouteTables'] if t['RouteTableId']==route.get('route_table_id')):
             route=dict(route,status='UNKNOWN',reason='ROUTE_PROPAGATION_NOT_IN_SCOPE')

@@ -61,6 +61,8 @@ def test_unsupported_conversion_stays_unknown(schema,value):
         assert converted == {'p':443}
     elif schema == 'object({p=optional(number,443)})' and (value == {'p':None} or value == {'extra':1}):
         assert converted == {'p':443}
+    elif schema in ('object({p=optional(number)})', 'object({p=optional(number,null)})') and value == {}:
+        assert converted == {'p':None}
     else:
         assert converted is _MISSING
 

@@ -81,6 +81,19 @@ def evaluate_planned_iam_policy(plan_raw, address, request_raw):
         return result
     state = selected['field_status'].get('policy')
     if state != 'PLANNED_VALUE':
+        # The adapter now quarantines contradictory row metadata. Preserve
+        # the specific diagnostic without reading any masked policy value.
+        if state == 'UNKNOWN_AFTER_APPLY':
+            pending_metadata = [doc['planned_values']['root_module']]
+            metadata_rows = []
+            while pending_metadata:
+                module = pending_metadata.pop()
+                metadata_rows.extend(r for r in module.get('resources', []) if r.get('mode') == 'managed' and r.get('address') == address)
+                pending_metadata.extend(module.get('child_modules', []))
+            metadata_changes = [r for r in doc['resource_changes'] if r.get('mode') == 'managed' and not r.get('deposed') and r.get('address') == address]
+            if len(metadata_rows) == len(metadata_changes) == 1 and any(k in metadata_changes[0] and metadata_changes[0][k] != metadata_rows[0].get(k) for k in ('type', 'name', 'provider_name')):
+                result['document_status'] = 'CHANGE_METADATA_MISMATCH'
+                return result
         result['document_status'] = state or 'UNRESOLVED_REFERENCE_OR_VALUE'
         return result
     if doc.get('complete') is not True or doc.get('deferred_changes') or doc.get('action_invocations'):

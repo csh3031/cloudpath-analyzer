@@ -15,6 +15,7 @@ from .s3_resource_grant_evidence import evaluate_resource_grant
 from .iam_cross_account_organization import analyze_cross_account_organization
 from .s3_kms_acl_composition import evaluate_acl_scope, evaluate_kms_composition
 from .s3_inventory_identity import match_workload_source
+from .s3_request_authorization import request_authorization
 
 NAMES = ('authorization','identity','limits','organization','encryption','acl','network_binding')
 CROSS_NAMES = NAMES + ('resource_organization',)
@@ -68,13 +69,18 @@ def analyze_s3_unified(authorization, *, identity=None, limits=None, organizatio
     for name,status,reason,passing in [('kms',kms['kms_status'],kms['reason'],('NOT_REQUIRED_CANDIDATE','NOT_APPLICABLE')),('ownership',owner['ownership_status'],owner['reason'],('BUCKET_ACCOUNT_OWNER_CANDIDATE',)),('acl',owner['acl_status'],owner['reason'],('ACL_DISABLED_CANDIDATE',)),('public_access',owner['public_access_status'],owner['reason'],('NO_RESTRICT_PUBLIC_BUCKETS_BLOCK_CANDIDATE',))]:
         if status not in passing: finding(name,status,reason)
     if net and net['network_status']!='CONDITIONAL_CANDIDATE': finding('network',net['network_status'],net['reason'])
-    if manifest is None: return r
+    def finish(*, cross_account_manifest=False):
+        r['components']['request_authorization'] = request_authorization(r, cross_account_manifest=cross_account_manifest)
+        return r
+    if manifest is None: return finish()
     m=_load(manifest)
     if not isinstance(m,dict) or set(m)!={'schema','digests','request_at','same_hypothetical_request','observed_at','network_result_identity'} or m['schema'] not in ('cloudpath-s3-unified-v1','cloudpath-s3-unified-v2'): raise ValueError('Invalid unified manifest')
     v2=m['schema']=='cloudpath-s3-unified-v2'
     names=CROSS_NAMES if v2 else NAMES
     if not isinstance(m['digests'],dict) or set(m['digests'])!=set(names) or not isinstance(m['observed_at'],dict) or set(m['observed_at'])!=set(names): raise ValueError('Invalid manifest evidence keys')
-    def stop(reason): return r | {'evidence_reason':reason}
+    def stop(reason):
+        r['evidence_reason'] = reason
+        return finish()
     if v2: raw['resource_organization']=resource_organization
     elif resource_organization is not None: return stop('RESOURCE_ORGANIZATION_UNBOUND')
     if same and resource_organization is not None: return stop('RESOURCE_ORGANIZATION_SCOPE_CONFLICT')
@@ -160,4 +166,4 @@ def analyze_s3_unified(authorization, *, identity=None, limits=None, organizatio
         r.update(integrated_status='CONDITIONAL_ACCESS_CANDIDATE',grant_path=('CROSS_ACCOUNT_IDENTITY_AND_ACL' if acl_grant else 'CROSS_ACCOUNT_IDENTITY_AND_RESOURCE' if not same else 'IDENTITY' if direct_ok else 'RESOURCE_POLICY'))
     # Retain independent explicit-deny candidates without treating an unsupported
     # resource-policy grant or a KMS caching case as a globally applicable denial.
-    return r
+    return finish(cross_account_manifest=v2)

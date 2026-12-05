@@ -155,7 +155,7 @@ def evaluate_observed_policy(raw: bytes, source_ip: str, destination_ip: str, so
     src, dst = (forward['endpoints'][k] for k in ('source','destination'))
     def checks(a,b,port,reply):
         stages = ('SOURCE_SG_EGRESS','SOURCE_NACL_EGRESS','DESTINATION_NACL_INGRESS','DESTINATION_SG_INGRESS')
-        supported = all(e['status']=='ENDPOINT_CANDIDATE' for e in (a,b)) and a['eni_id']!=b['eni_id'] and a['private_ip']!=b['private_ip'] and all(not forward[d]['reason'].endswith('AWS_RESERVED_SUBNET_ADDRESS') for d in ('request','response')) and (a['subnet_id']!=b['subnet_id'] or forward['request']['status']==forward['response']['status']=='FORWARDING_CANDIDATE')
+        supported = all(e['status']=='ENDPOINT_CANDIDATE' for e in (a,b)) and a['eni_id']!=b['eni_id'] and a['private_ip']!=b['private_ip'] and all(not forward[d]['reason'].endswith('AWS_RESERVED_SUBNET_ADDRESS') for d in ('request','response')) and (a['subnet_id']!=b['subnet_id'] or forward['response' if reply else 'request']['status']=='FORWARDING_CANDIDATE')
         if not supported:
             rows = [_result('NOT_EVALUATED','ENDPOINT_OR_SCOPE_UNCONFIRMED') for _ in stages]
         else:

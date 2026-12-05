@@ -448,3 +448,843 @@ CP-DEBT-PUBLIC-001 DEFERRED 유지. QA 파일의 129 OPEN은 G5e.2 파일럿 RTM
 | 017 | OPEN | Analyzer/Collector 운영 보안 통합 및 검수 잔여 |
 
 OPEN 10 / PARTIAL 7 / VERIFIED 0 / DEFERRED 0. 전체 부채 구현 완료 0, 최종 청산 0/17, 이번 공식 상태 변경 0. 001 직접 진척, 007 입력 증거 보강; 타 부채 상태 및 필수 청산 조건 유지.
+
+
+## H2g.1ah — H2 통합 패치 B (비활성 선언·Provider/Data Source·정책 투영 증거 보강)
+
+- H2g.1ag 사용자 검수 확정: Python 8390 / JS237 / 고정 Terraform 표현식 14/14 MATCH / 관리 소스 934개. 보고서 SHA 8/8, 25170/25170 phase PASS, Git push 로그 main=origin/main=68d8c40. 보고서 SHA-256 `ad1859717c8a09b592dee540a9a5251c9afbc0b408cb92b5305928f1f3083500`. 제작 환경에서 934개 소스 해시를 재검증한 복원본이며 원격 저장소 자체에 접근하거나 사용자 PC 원본을 새로 export한 것은 아니다.
+- H2D-R01/R04/R05: HCL 비활성 Module/Resource/Data Source의 literal zero를 Plan과 독립적으로 추적하고, 공급된 schema에 대해 static template 필드(필수, 알 수 없는 필드, computed-only, dynamic 선언 구조)를 검사한다. 비활성 인스턴스를 생성하거나 데이터 조회하지 않는다. HCL zero와 실제 visible 인스턴스 모순, 제공된 Plan 인스턴스의 mode/type/name/provider 일관성 및 관리 인스턴스 주소 집합과 Plan 투영 집합 차이를 탐지한다. 기존 provider alias 비교 결과와 template 검증 결과를 분리하며, 통합 비교의 직접 세션 비교 진입점에서 증거 부족을 제한한다. 실제 계정/리전·provider package·표현식·schema 출처 인증은 미검증이다.
+- Root/활성 Module에서 0개로 확장된 관리 리소스의 구조 결함 및 명시 Provider 미모델링 진단을 보존한다. 비활성 Module의 data 선언 중복/모양/비 AWS/Provider 참조/반복·dynamic 구조 오류를 검사하며 schema가 제공되지 않은 입력의 기존 제한은 유지한다. 활성 data source 값 해석이나 Provider 실행/네트워크/파일/자격 증명 접근 없음.
+- H2E-R01/R05: Plan inline SG/NACL/Route의 미모델링 non-null 필드 및 비지원 중첩 구조를 무시하여 허위 일치를 만드는 대신 전체 정책 필드를 UNRESOLVED_REFERENCE_OR_VALUE로 보존·제한한다. description은 비정책 메타데이터, 미모델링 null은 값 부재로 처리. 정책 효과 동등성·실제 통신 판정과 선언 증거 비교는 구분한다. 신규 필드 이름/값을 보고서에 추가 노출하지 않는다.
+- 제작환경 신규 55/55 PASS (165/165 phase), JS237/237 PASS. 전체 전 7851 PASS / 474 FAIL / 17 SKIP / 48 ERROR, 후 7906 PASS / 474 FAIL / 17 SKIP / 48 ERROR. 기존 8390개 수집 ID 및 관측 phase 결과 변동 0, 신규 55개. 기존 환경 실패(hcl2 부재 및 root/권한/역할 차이 포함) 유지, 로컬/사용자 hashed ID 각 53개 차이 원인 미확정. 사용자 실제 기존 8390개 exact gate 별도 유지. 기존 합성 integrated comparison fixture 하나의 필수 HCL cidr_block 누락을 바로잡음(기존 test ID 유지). 신규 실제 HCL/Provider/AWS 실행 및 Native 브라우저 검수 미수행.
+- 적용 목표 Python 8445 / JS237 / 관리 소스 935 / 원본 고정 14식 MATCH. 사용자 WSL 적용 전후 전체 회귀/기존 ID exact 보존/신규 55개/target 해시 및 실패 롤백을 강제. 신규 Provider·정책 의미론을 독립 Terraform 실행과 비교한 결과는 아니다.
+- 잔여: 활성 Provider alias/remap 및 Data Source의 실효 분석 연계(명시적으로 제공된 검증 가능한 값/관계만), 일반 미확정/복합 변환/null 등 필수 표현식, 정책 선언의 잔여 지원 범위와 실제 공통 모델 연계는 아직 종료 판정하지 않는다. H2 통합 C에서 요구사항별 구현 누락 전수 점검 및 보완 범위를 확정한다. H2 필수 종료 NOT_READY, 실제 AWS DENIED, 출시 PENDING. H3/H4 책임, Phase 8 실측 및 모든 기존 출시 조건 유지.
+
+
+### 기술부채 갱신 — 17개 유지
+
+| ID | 공식 상태 | 이번 변경 / 잔여 |
+|---|---|---|
+| 001 | OPEN | 1ag 사용자 검수 완료; 1ah 비활성 선언/Provider/Data Source 구조 증거 보강 후보, 활성 실효 연계 등 잔여 |
+| 002 | PARTIAL | Plan 미모델링 SG/정책 필드 허위 일치 방지; 실효 정책/Prefix List 관계 잔여 |
+| 003 | PARTIAL | 동일 subnet 핵심 엔진 상태 유지; 공통 경로 연계 |
+| 004 | PARTIAL | 동일 Node/Pod, Hairpin/SNAT 잔여 |
+| 005 | PARTIAL | ELB/ECS 연속 경로 잔여 |
+| 006 | OPEN | Collector 운영·수집 통합 잔여 |
+| 007 | OPEN | 주소 집합 및 선언 투영 일관성 증거 보강; 공통 분석 모델 미완료 |
+| 008 | OPEN | 로컬 운영·격리 잔여 |
+| 009 | OPEN | 통합 UI 작업 흐름 잔여 |
+| 010 | OPEN | 대규모 입력·성능·취소 잔여 |
+| 011 | PARTIAL | DNAT/CNI 증거 연계 잔여 |
+| 012 | OPEN | 런타임 분석 잔여 |
+| 013 | PARTIAL | 관리형 서비스/IAM 핵심 엔진 상태 유지; 공통 연계 |
+| 014 | OPEN | Phase 8 실측 및 출시 증거 |
+| 015 | OPEN | Docker 배포/격리 잔여 |
+| 016 | PARTIAL | 자연어 진단 통합 잔여 |
+| 017 | OPEN | Analyzer/Collector 운영 보안 통합 및 검수 잔여 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0 / DEFERRED 0. 전체 부채 구현 완료 0, 최종 청산 0/17, 공식 상태 변경 0. 001 직접 진척, 002/007 보강. CP-PRED-01~05 및 H2D/H2E 필수 요구사항 유지.
+
+
+## H2g.1ai — H2 통합 C (Provider 범위 및 Data Source 값 증거 보강)
+
+- 기준 H2g.1ah 사용자 검수 확정: Python 8445 / JS237 / 고정 Terraform 표현식 14/14 MATCH / 관리 소스 935개. 보고서 SHA 8/8, 기존 ID 유실 0, 25335/25335 phase PASS, 롤백 불필요. 보고서 SHA-256 `fe2f61fe60746c84535c8f79631831c553213abed02410a2faef936fb0786f91`. 원본 인계 933개와 A/B 패치를 순차 재생한 복원본 935/935 SHA 일치. B에 대한 Git push 확인은 아직 미수행; 마지막 제공 Git 로그는 1ag `68d8c40`.
+- H2D-R04/R05, CP-DEBT-001: 활성 선언의 Provider 일치와 별칭/기본 선언 범위, 보고서 내부 ordinal partition을 구분. 동일 alias라도 계정/region 실효 소속이 확정되었다고 주장하지 않으며 비교 세션 제한을 유지. Root HCL에서 여러 파일의 provider/required_providers 선언을 검사; 별칭, 비표준 공급자, 중복, profile/assume_role 등 미모델링 context, 비확정 region은 제한. Plan 단일 기본 provider의 명시 literal region 및 계획 리소스 region 간 모순/미모델링 설정을 제한. 구성에 나타나지 않는 data 인스턴스/변경 증거도 Plan 직접 세션 제한에 반영.
+- 명시적으로 입력한 Plan의 VPC/Subnet/SG/관리형 Prefix List/Prefix List data source에 대해 기존 정확한 선언/인스턴스 walker와 schema를 재사용. `id`, `vpc_id`, `cidr_block`, `address_family` 등 고정 허용 필드의 제공값/조회 대기/unknown/민감/누락/불일치/메타데이터 부족/비지원 값 상태를 선언별 집계. no-op, 명시 change/after, 마스크 및 형식 일치 조건의 제공된 값만 SUPPLIED_PLAN_VALUE이며 실제 관측값 아님. 원본 값·반복 instance key·provider opaque key를 추가 출력하지 않고 data lookup, 외부 통신, 파일/자격증명 조회 및 관리 리소스 ID 대체 없음. 활성 data source의 실효 정책 관계 및 실제 계정/region 확인은 미구현. 직접 세션 허용 범위 확대 없음.
+- 검수 진입점 `tests/test_h2g_integrated_c.py` 및 기존 선언 통합 CLI/웹(`scripts/compare_terraform_inputs.py`, `frontend/static/iac_comparison_viewer.html`). Phase 8 독립 검수: 동일 HCL/Plan/schema의 기본/별칭/다중 소속, 정적 선언 일치와 region 모순, data no-op/read/missing/mask/변경 모순, 원본 불변 및 민감 필드 비출력, 데이터 조회 없이 제한 판정. 실제 Provider/HCL parser/Windows Native/실제 AWS 실측은 아직 미수행.
+- 제작환경 신규 56/56 PASS (168/168 phase), 집중 187 PASS(기존 실제 HCL 의존 1개 선택 제외), JS237/237 PASS. 동일 제작환경 전 7906 PASS / 474 FAIL / 17 SKIP / 48 ERROR, 후 7962 PASS / 474 FAIL / 17 SKIP / 48 ERROR. 기존 8445개 수집 ID 및 관측 phase 결과 변동 0, 신규 56. 로컬/사용자 hashed ID 각 53개 차이 원인 미확정; 사용자 환경 exact gate 유지. 기존 테스트 코드 변경 없음. 사용자 적용 목표 8501 / JS237 / 관리 소스 937개 / 고정 14식 MATCH, 전후 회귀 및 실패 롤백 유지.
+- H2 종료 미충족: 활성 Provider alias/remap 및 data source 값의 검증 가능한 공통 관계/실효 분석 연계, 필수 복합 타입/null 및 일반 미확정 참조 처리, 필수 정책 입력 의미론의 잔여가 있음. 기존 H3/H4 책임·Phase 8 실제 검수·출시 게이트는 유지. 모든 Terraform 함수 지원, 임의 Provider 실행, 실제 계정·region 추정은 목표 아님. 이번 패치는 통합 C의 범위 중 증거·입력 검증 보강이며 H2 종료 선언 아님.
+
+### 기술부채 갱신 — 17개 유지
+
+| ID | 공식 상태 | 이번 변경 / 잔여 |
+|---|---|---|
+| 001 | OPEN | 1ah 사용자 검수 완료; 1ai provider scope/data 값 상태 증거 보강; 실제 분석 연계 잔여 |
+| 002 | PARTIAL | 기존 정책 비교·실효 SG/Prefix List 관계 잔여 |
+| 003 | PARTIAL | 동일 subnet 핵심 엔진 상태 유지; 공통 경로 연계 |
+| 004 | PARTIAL | 동일 Node/Pod, Hairpin/SNAT 잔여 |
+| 005 | PARTIAL | ELB/ECS 연속 경로 잔여 |
+| 006 | OPEN | Collector 운영·수집 통합 잔여 |
+| 007 | OPEN | provider partition 및 data 증거 보강; 공통 모델 미완료 |
+| 008 | OPEN | 로컬 운영·격리 잔여 |
+| 009 | OPEN | 통합 UI 작업 흐름 잔여 |
+| 010 | OPEN | 대규모 입력·성능·취소 잔여 |
+| 011 | PARTIAL | DNAT/CNI 증거 연계 잔여 |
+| 012 | OPEN | 런타임 분석 잔여 |
+| 013 | PARTIAL | 관리형 서비스/IAM 핵심 엔진 상태 유지; 공통 연계 |
+| 014 | OPEN | Phase 8 실측 및 출시 증거 |
+| 015 | OPEN | Docker 배포/격리 잔여 |
+| 016 | PARTIAL | 자연어 진단 통합 잔여 |
+| 017 | OPEN | 제공 자료만 검사하며 기존 보안 계약 유지; 운영 보안 통합·실측 잔여 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0 / DEFERRED 0. 전체 부채 구현 완료 0, 최종 청산 0/17, 공식 상태 변경 0. CP-DEBT-001 직접 진척, 007 입력 증거 보강, 017 보안 계약 유지. CP-PRED-01~05 및 H2D/H2E 필수 요구사항 유지.
+
+
+## H2g.1aj — H2 통합 D 수정 (자식 Module typed argument의 명시 null 처리)
+
+- 확정 기준 1ai: 사용자 Python 8501 / JS237 / 고정 Terraform 비교 14/14 MATCH / 복원 소스 937/937 SHA 일치. 보고서 SHA-256 `15dad725697f92dedef65cf7cb354c32435cc6363c879f2b93162e08ac7bffd9`; 보고서 내부 8/8, Python 25503/25503 단계 PASS. 사용자 PC 새 export 및 원격 Git 독립 검증은 아님.
+- 최초 D 후보의 암묵 primitive/composite 형 변환 확대로 비활성 Module 1, IAM 2, 기본값/override 2 등 기존 5건 충돌이 발견되어 배포하지 않음. 공통 `_var_value`/`_convert_composite_type` 변경과 기존 테스트 변경을 원복. 이전 후보의 신규 시험 수치는 현재 후보 검수에 가산하지 않음.
+- 수정 구현: 기존 `direct`가 해결하지 못한 typed child Module dict/list 인자에서 실제 null leaf를 보존한 bounded tree를 구성한다. 다른 leaf는 기존 resolver에서 확정된 literal이어야 하며 기존 schema validator가 전체 입력을 검증한다. 지원된 명시 optional 기본값 및 기존 정규화 규칙만 사용하며, 기존 명시 tostring/tonumber 등과 조합할 수 있다. 미확정/민감/심볼릭 실제 ID/외부 함수의 null 대체, 일반 암묵 변환 확대, 일반 null 전파, optional 단일 인자, Provider/Data Source 실효 관계는 지원 완료로 처리하지 않는다. 기존 선언 default 검증, work/depth/collection 제한 유지.
+- 검수: 신규 합성 41/41 PASS, 신규 단계 123/123 PASS, 결함 재현 포함 집중 50/50 PASS, JS237/237 PASS, 기존 테스트 소스 변경 0. 일반 사용자 제작 환경 12개 분할 회귀 8542 수집 / 8385 PASS / 157 FAIL / SKIP·ERROR 0. 이전 전체 기준 기록 8501 수집 / 8332 PASS / 169 FAIL 대비 기존 ID 유실 0, PASS→FAIL 0, FAIL→PASS 12; 그 12건은 기준선에서 현재 일반 사용자 조건으로 별도 재실행하여 12/12 PASS 확인. 이전 단일 전체 실행과 동일 조건의 전후 무실패 검수라고 주장하지 않는다. 기존 local/user hashed ID 각 53개 차이 원인 미확정.
+- Phase 8 검수 진입점 `tests/test_h2g_integrated_d.py`: 명시 null과 문자열/미확정 값 구별, typed composite와 명시 변환, 허용/차단 및 응답 정책, 잘못된 선언·민감 값·심볼릭 참조 제한, 원본 비변경. 실제 HCL parser의 null 직렬화 및 신규 공식 Terraform 실행 대조는 미수행. 사용자 WSL 적용 전후 전체 무실패 회귀 및 8501개 prior exact hashed ID, 신규 41개, 원본 14식 및 해시 검증/실패 롤백 필수.
+- H2D-R02/R03, H2E-R01과 CP-DEBT-001 구현 일부 진척; 002/007 연계 지원, 013 IAM 기존 계약 보존. H2 종료 NOT_READY, 실제 AWS DENIED, 출시 PENDING, 기존 H2D/H2E/CP-PRED 및 H3/H4/Phase 8 의무 유지.
+
+### 기술부채 상태 — 17개 유지
+
+| ID | 공식 상태 | 이번 변경 / 잔여 |
+|---|---|---|
+| 001 | OPEN | 1ai 검수 완료; typed Module null 처리 후보, 일반 변환/Provider/Data Source 실효 연계 잔여 |
+| 002 | PARTIAL | 제한된 NACL 입력 판정 시험; SG/Prefix List 실효 연계 잔여 |
+| 003 | PARTIAL | 동일 Subnet 공통 경로 연계 잔여 |
+| 004 | PARTIAL | 동일 Node/Pod, Hairpin/SNAT |
+| 005 | PARTIAL | ELB/ECS 연속 경로 |
+| 006 | OPEN | Collector 운영/수집 통합 |
+| 007 | OPEN | typed 입력 정규화 일부 진척; 공통 모델 미완료 |
+| 008 | OPEN | 로컬 운영/격리 |
+| 009 | OPEN | 통합 UI |
+| 010 | OPEN | 성능/대규모 입력/취소 |
+| 011 | PARTIAL | DNAT/CNI 증거 연계 |
+| 012 | OPEN | 런타임 분석 |
+| 013 | PARTIAL | 이전 IAM 회귀 충돌 해결, 기존 계약/공통 연계 잔여 |
+| 014 | OPEN | Phase 8 실측/출시 증거 |
+| 015 | OPEN | Docker 배포/격리 |
+| 016 | PARTIAL | 자연어 진단 통합 |
+| 017 | OPEN | 기존 보안 계약 유지 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0 / DEFERRED 0. 최종 청산 0/17, 전체 부채 구현 완료 0, 공식 상태 변경 0.
+
+
+## H2g.1ak — 통합 E (Plan 명시 변경값 일관성 및 typed 관계 투영)
+
+- 확정 기준 1aj: 사용자 Python 8542 / JS237 / 고정 Terraform 비교 14/14 MATCH / 복원 관리 소스 938/938 SHA 일치. 보고서 SHA-256 `dc72ccf57db79704b5ca23e9372b27493f65582da3cb427d8c58c32808a6f7e4`, 내부 SHA 8/8, 이전 8501개 exact ID 보존, 25626/25626 실행 단계 PASS. 롤백 불필요. 사용자 PC에서 새로 export한 원본 또는 Git 원격 독립 검증은 아님.
+- H2D-R05/H2E-R01/R02 및 CP-DEBT-001: `planned_values`와 명시적으로 제공된 `change.after`의 관리 리소스 ID 및 네트워크 허용 목록 필드가 충돌하면 해당 값을 미확정으로 보존한다. 형식/누락/타입/중첩 값 불일치를 포함하며 민감/unknown 마스크가 우선한다. 기존 legacy change.after 부재 입력의 계약은 유지하며, 부재를 검증된 일치라고 주장하지 않는다. 일치 확인은 JSON 값의 엄격한 구조적 비교(객체 키 순서 무관, 리스트 순서 유지, bool과 숫자 구별)로 보수적으로 제한한다.
+- 실제 Plan 정규화에서 불일치 native ID를 관계 후보에서 제거하고 동일 ID 충돌을 제한하며, 공통 모델의 typed 직접 참조 및 제한된 prefix-list/ENI/NAT/instance 참조에서 대상 리소스 종류가 맞지 않을 경우 UNKNOWN으로 투영한다. 이후 topology/common relationship/정책 및 기존 static session gate에 반영한다. 정상 입력의 정적 요청/응답 판정과 원본 비변경을 검수했다. 외부 데이터 조회, 계정/region 실효 소속 추정, admission 완화, 실제 AWS 변경/패킷 송신 없음. provider alias 및 Data Source 실효 분석 연계 전체는 잔여.
+- 개발 검수: 신규 37/37 PASS (111/111 phase), 확대 관련 회귀 전 3515 PASS/75 FAIL → 후 3552 PASS/75 FAIL, 실패 ID 변화 없음. 동일 일반 사용자 12개 그룹 분할 전체 회귀 전 8385 PASS/157 FAIL/0 SKIP/0 ERROR, 후 8422 PASS/157 FAIL/0 SKIP/0 ERROR. 기존 8542개 ID/phase 결과 변동 0. JS237/237 및 이름 동일. 제작 환경 HCL/YAML 버전 등 기존 실패 유지; 사용자 WSL 전후 전체 무실패 및 exact prior ID gate 필수. 실제 신규 Terraform 독립 실행/실측은 미수행.
+- Phase 8 검수 진입점 `tests/test_h2g_integrated_e.py`: 완전 명시 after/legacy 부재/구조 불일치/마스크/중복 ID/대상 종류·중첩 정책/정상 요청 및 응답/공통 관계. 독립 Terraform 원본 Plan의 actual after, 필드 순서·provider 표현 차이, 데이터 민감도 및 그래프/정책/경로 연계 검수 필요. H2 필수 종료 NOT_READY; CP-DEBT-001~017 전량 청산 방침, H3/H4/Phase 8 의무 유지. 실제 AWS DENIED, 출시 PENDING.
+
+| ID | 공식 상태 | 진척/잔여 |
+|---|---|---|
+| 001 | OPEN | 1aj 사용자 검수 완료; 1ak 명시 Plan 일관성 및 typed 참조 보강 후보; Provider/Data Source 실효 연계 및 잔여 필수 의미론 |
+| 002 | PARTIAL | SG/NACL/RT 정책 입력 모순과 잘못된 참조 방지; Prefix List 실효 정책 잔여 |
+| 003 | PARTIAL | 동일 Subnet 공통 경로 연계 잔여 |
+| 004 | PARTIAL | 동일 Node/Pod, Hairpin/SNAT |
+| 005 | PARTIAL | ELB/ECS 연속 경로 |
+| 006 | OPEN | Collector 운영/수집 통합 |
+| 007 | OPEN | typed 입력/Plan 관계 정규화 보강; 공통 모델 미완료 |
+| 008 | OPEN | 로컬 운영/격리 |
+| 009 | OPEN | 통합 UI |
+| 010 | OPEN | 성능/대규모 입력/취소 |
+| 011 | PARTIAL | DNAT/CNI 증거 연계 |
+| 012 | OPEN | 런타임 분석 |
+| 013 | PARTIAL | 기존 IAM 계약 유지, 공통 연계 잔여 |
+| 014 | OPEN | Phase 8 실측/출시 증거 |
+| 015 | OPEN | Docker 배포/격리 |
+| 016 | PARTIAL | 자연어 진단 통합 |
+| 017 | OPEN | 기존 보안 계약 유지 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0 / DEFERRED 0. 최종 청산 0/17, 전체 부채 구현 완료 0, 공식 상태 변경 0.
+
+
+## H2g.1al — 통합 F (실제 정적 정책 경로, 명시 Provider/Data Source 문맥 및 Plan 의미론 통합)
+
+- 확정 기준 1ak: 사용자 Python 8579 / JS237 / 고정 Terraform 표현식 14/14 MATCH / 복원 관리 소스 939/939 SHA 일치. 보고서 SHA-256 `2c6e6437de7f7ce07d72087352c483563b4d43bd301c8f563db895512c0a9c81`, 내부 SHA 8/8, 이전 8542개 ID exact 보존, 25737/25737 실행 단계 PASS, 롤백 불필요. 사용자 PC에서 새 export 또는 원격 Git 독립 검증 아님. 이전 인수인계 원본과 A~E 패치 복원.
+- 설계 비전 2026-12-03의 연관 기능 단위 통합, 최초 차단 이후 조건부 진단 유지, Analyzer 외부 통신/패킷/자격 증명/Provider 실행 금지, H2 구현과 Phase 8 최종 검수 분리를 유지한다. 기존 사용자 테스트 수정 0. 이번에는 기존 직접 TCP/UDP 세션 엔진으로 명시적인 standalone Legacy/Modern SG, inline SG reference/self, standalone NACL 규칙 및 NACL association을 연결한다. 단일 VPC IPv4, 기존 명시 local route 및 provider 제한, 완전한 change.after와 mask 구조, 정확 typed ownership 및 전체 정책 조건을 추가 요구. 혼합 inline/standalone·legacy/modern 소유, 미확정/민감/불명확 필드, 잘못된 포트/프로토콜·참조, 누락된 독립 정책 방향은 제한. 완전성/직접 통신/응답 추적에 대한 사용자 가정 유지. 신규 `DIRECT_KNOWN_IPV4_EXPLICIT_POLICIES` 프로파일은 기존 엔진을 재사용하며 실제 AWS 허용 증거 아님.
+- 단일 명시 AWS provider key, root unindexed 관리 선언, literal region 및 모든 관리 리소스의 동일 region/after/masks/선언 증거로 한정한 alias 문맥을 정적 분석에 연결한다. VPC/Subnet/SG data source의 root unindexed 선언·instance·no-op change 집합을 정확히 대조하고, 명시된 region·id·허용 필드·마스크와 동일 관리 대상의 계획값, typed field의 configuration dependency 및 실제 정규화된 관계가 일치할 때만 보강 증거로 사용한다. 새 관리 identity를 생성하거나 외부 data source ID로 대체하지 않는다. 원본 raw ID/alias/data 주소는 이 증거에 추가 출력하지 않고 상태와 건수만 기록한다. `DIRECT_KNOWN_IPV4_EXPLICIT_CONTEXT` 정적 프로파일 및 `plan_context_evidence`를 추가한다. 계정/region 실제 소속, provider package/schema 진위, HCL alias/remap, 외부 data source, 여러 provider 및 중첩 문맥은 완료 처리하지 않는다. 기존 통합 HCL/Plan 선언 증거의 보수적 비교 제한도 유지한다.
+- H2D-R04/R05, H2E-R01/R02, CP-DEBT-001/002/007 및 CP-PRED-01 지원: 명시된 SG/NACL/RT/Prefix List 및 소속 목록의 비교에서 의미상 순서 무관인 허용 구조만 비교 순서를 정규화하고 중복/타입/필드/설명은 그대로 보존한다. 미지원 구조는 기존 엄격 비교·제한 유지. 변경 row metadata 모순 차단, 양쪽 모순 native ID 후보 격리, 지원되는 route gateway/ENI/instance/VPN/Prefix List target kind 확인, region/인터페이스 after 모순 차단. 일반 Terraform 타입 변환, 원격 Module, 새로운 실제 path 모델을 구현했다고 주장하지 않는다.
+- 제작 검수: 신규 96/96 PASS (288/288 phase), 기존 test 파일 변경 0, JS237/237 및 이름 동일. 일반 사용자 12개 그룹 분할 전체 적용 전 8422 PASS/157 FAIL/0 SKIP/0 ERROR, 후 8518 PASS/157 FAIL/0 SKIP/0 ERROR. IAM 기존 오류 진단 1건의 회귀를 수정하고 최종 후보 전체 12개 그룹 재실행. 기존 8579개 ID 및 phase 결과 변동 0. HCL parser 부재/PyYAML 6.0.3(요구 6.0.4) 등 환경 실패는 남아 있음. 사용자 전체 전후 무실패 및 8579 exact prior ID, 신규 96, target hash 및 원본 14식 gate 유지. 실제 HCL/Provider/Terraform 신규 독립 실행, Native 브라우저 및 AWS 미수행. 적용 목표 Python 8675/JS237/942 관리 해시/14 고정식. 실패 시 롤백.
+- Phase 8 진입점 `tests/test_h2g_integrated_f.py`: legacy/modern/inline 및 NACL 단독/복합·요청/응답·차단, alias literal region·동일 binding·no-op data 관계·비교와 sensitive/unknown/오류 거부·원본 불변. 실제 Provider 산출물의 computed inline/standalone 표현, data 값·mask의 출처, 다중/중첩 provider, 공식 Terraform Plan 및 실제 AWS read-only 별도 검수. 신규 profile의 schema-less supplied values는 관측 사실이 아니다. H2 잔여: HCL-side active alias/remap 및 data 연계, 필수 복합/미확정 의미론, 반복 Plan 관계와 남은 정책 입력 의미론. H3/H4 책임 유지. H2 EXIT NOT_READY, 실제 AWS DENIED, 출시 PENDING. 기존 부채/CP-PRED 요구사항 삭제 없음.
+
+| ID | 공식 상태 | 진척/잔여 |
+|---|---|---|
+| 001 | OPEN | 1ak 사용자 검수 완료; 1al 단일 alias와 일치 data의 제한된 Plan 실효 관계 및 독립 정책 연계 후보; HCL/중첩/반복 의미론 잔여 |
+| 002 | PARTIAL | Plan 직접 SG 참조/self 및 독립 정책 요청/응답 연계 후보; Prefix List 실효 정책/교차 경로 잔여 |
+| 003 | PARTIAL | 동일 Subnet 공통 경로 연계 잔여 |
+| 004 | PARTIAL | 동일 Node/Pod, Hairpin/SNAT |
+| 005 | PARTIAL | ELB/ECS 연속 경로 |
+| 006 | OPEN | Collector 운영/수집 통합 |
+| 007 | OPEN | Plan typed context/정책 입력 관계 보강; 공통 모델/연속 경로 미완료 |
+| 008 | OPEN | 로컬 운영/격리 |
+| 009 | OPEN | 통합 UI |
+| 010 | OPEN | 성능/대규모 입력/취소 |
+| 011 | PARTIAL | DNAT/CNI 증거 연계 |
+| 012 | OPEN | 런타임 분석 |
+| 013 | PARTIAL | 기존 IAM 계약 유지, 공통 연계 잔여 |
+| 014 | OPEN | Phase 8 실측/출시 증거 |
+| 015 | OPEN | Docker 배포/격리 |
+| 016 | PARTIAL | 자연어 진단 통합 |
+| 017 | OPEN | 기존 보안 계약 유지 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0 / DEFERRED 0. 최종 청산 0/17, 전체 부채 구현 완료 0, 공식 상태 변경 0.
+
+
+## H2g.1am — 통합 G (반복 Plan 정적 분석 + HCL 단일 명시 Provider 별칭)
+
+- 확정 기준 1al: 사용자 Python 8675 / JS237 / 고정 Terraform 표현식 14/14 MATCH / 복원 관리 소스 942/942 SHA 일치. 보고서 SHA-256 `a5e3fe7ce479a22338527fccd2dc5a7f02c77dd19511d5e4799e9e6bcc2b1788`, 내부 SHA 8/8, 26025/26025 phase PASS, 롤백 불필요. 사용자 PC 새 export 또는 Git 원격 독립 검증은 아님. 인계 원본과 A~F 패치 복원.
+- H2D-R02/R04/R05, H2E-R01/R02, CP-DEBT-001/002/007, CP-PRED-01: 루트 관리 리소스의 제공된 literal count 또는 map for_each 선언을 정확한 인스턴스 주소 집합으로 대조. index 메타데이터 타입과 값, 공통 provider binding, change.after 및 mask, 대상 종류 및 기존 단일 VPC IPv4 local 경로/SG/NACL/endpoint 조건을 함께 적용. `DIRECT_KNOWN_IPV4_EXPLICIT_REPETITION` 정적 프로파일로 기존 요청/응답 엔진에 연결. 기존 독립 정책 및 제한된 alias/data context와 조합 가능. declaration/index/actual set 불일치, 미확정 표현식, 비활성 template, 비지원 key, nested module/다중 provider 등 제한. 기존 declaration reference hint를 실제 ID로 추정하지 않으며 address set match가 Provider 실행 또는 값의 진위 증명이 아님.
+- HCL 루트의 단일 AWS alias/명시 literal region, 모든 선언의 동일 직접 alias 선택, 기존 엄격한 endpoint/typed reference/정책 소속 검사 및 단일 VPC 조건에 한정하여 복사된 선언에서 provider 선택을 정규화하고 실제 정적 요청/응답 엔진을 재사용. 원본 HCL과 digest 유지, alias/region 원시값 추가 출력 없음. provider profile/region override, 다중 provider, Module remap, Data Source, lifecycle 등은 기존 제한 유지. 실제 계정/리전 소속 또는 source authenticity 미검증. 신규 HCL 증거는 선언 바인딩이며 실측 아님.
+- 제작 검수: 신규 70/70 PASS (210/210 phase), 기존 test 파일 변경 0, 일반 사용자 12개 그룹 분할 전체 전 8518 PASS/157 FAIL/0 SKIP/0 ERROR, 후 8588 PASS/157 FAIL/0 SKIP/0 ERROR. 기존 8675개 ID/phase 결과 변동 0. JS237/237 및 이름 동일. 제작 환경 HCL parser/승인 YAML 버전 부재 등 환경 실패는 남아 있음. 사용자 환경 전체 전후 무실패/8675 exact prior ID/신규 70/target hash/원본 14식 gate 유지. 실제 HCL parser 및 신규 공식 Terraform 실행 비교, 실제 AWS, Windows Native 검수 미수행.
+- Phase 8 진입점 `tests/test_h2g_integrated_g.py`: count/map exact instance set/index, inline/standalone/alias/data 조합, 요청/응답 및 차단, 누락/모순/마스킹/비활성 template, HCL 동일 alias root/repeated/typed 관계, 원본 비변경. 실제 Terraform JSON의 표현식 상수/index 형태와 실제 HCL parse, Provider 배포/region/identity 진위, 다중/중첩 문맥 및 입력별 제한 재현 필요. H2 잔여: HCL local Module Provider remap, HCL Data Source 검증 가능한 관계(외부 조회 없이), 필수 복합/미확정/반복 의미론 및 잔여 정책 입력. H2 EXIT NOT_READY, 실제 AWS DENIED, 출시 PENDING. H3/H4/Phase 8 기존 책임 및 모든 기술부채 유지.
+
+| ID | 영역 | 잔여 작업 |
+|---|---|---|
+| 001 | Terraform·IaC | HCL Module remap·Data Source·복합/미확정 의미론 |
+| 002 | SG·Prefix List | 실효 정책 통합 |
+| 003 | 동일 Subnet | 공통 경로 통합 |
+| 004 | 동일 Node·Pod | Hairpin·SNAT |
+| 005 | ELB·ECS | 연속 전달 경로 |
+| 006 | Collector | 운영·수집 통합 |
+| 007 | 공통 분석 모델 | 다중 입력·연속 경로 |
+| 008 | 로컬 보안 | 운영·격리 |
+| 009 | 사용자 인터페이스 | 통합 작업 흐름 |
+| 010 | 성능 | 대규모 입력·취소 |
+| 011 | DNAT·CNI | 실효 증거 연계 |
+| 012 | 런타임 | 상태 분석 |
+| 013 | 관리형 서비스·IAM | 공통 분석 연계 |
+| 014 | 출시 검증 | 페이즈8 검수 대기 |
+| 015 | Docker | 배포·격리 |
+| 016 | 자연어 진단 | 전체 화면 통합 |
+| 017 | 보안 계약 | 운영 보안 통합 |
+
+사용자 보고 양식만 간소화. 공식 OPEN10/PARTIAL7/VERIFIED0/DEFERRED0 유지, 개발 잔여 16/17, Phase8 전담 014 (1/17), 최종 청산 0/17. 1am 신규 구현은 사용자 적용 대기.
+
+
+## H2g.1an — 통합 H (단일 선언 Provider의 로컬 Module remap 및 중첩 alias 연결)
+
+- 확정 기준 1am: 사용자 Python 8745 / JS237 / 고정 Terraform 표현식 14/14 MATCH / 복원 관리 소스 945/945 SHA 일치. 보고서 SHA-256 `a7cc4aeba2f18794080e9da6bf7c316c9bb9a6d73c19293f6faec53456f06cc1`, 내부 SHA 8/8, 26235/26235 실행 단계 PASS, 기존 8675 ID 보존, 롤백 불필요. 사용자 PC 새 export와 Git 원격 독립 확인은 아님.
+- H2D-R04/R05, H2E-R02, CP-DEBT-001/002/007: 단일 명시 루트 AWS 설정 및 literal region을 전제로 각 로컬 Module 호출의 default/`configuration_aliases` mapping을 전수 대조한다. 중첩 및 반복 호출 포함. 모든 참조가 하나의 선언 context로 귀결될 때만 복제된 HCL 문서의 Provider token과 remap을 정규화하여 기존 bounded Module 및 정적 SG/NACL 요청·응답 분석 경로에 연결한다. 모든 호출에서 child alias slot 및 default mapping을 요구(하위 alias 없는 기본 상속은 기존 명시 context에 한해 허용). 원본 ZIP 내용·path-bound identity 불변; 실제 계정/region 소속, schema, Provider package, source authenticity 미검증. 다중 root Provider, child Provider 구성, remote source, data block, 누락/잘못된 mapping, per-resource region override 등 제한. 미확정/민감/잘못된 정책 참조 및 기존 제한 보존. AWS 호출·자격증명 접근·파일 탐색·실제 패킷 송신 없음.
+- 개발 회귀: 신규 52/52 PASS (156/156 phase); 기존 시험 소스 수정 0. 동일 일반 사용자 전체 Python 전 8588 PASS/157 FAIL, 후 8640 PASS/157 FAIL, 수집 8745→8797; 기존 ID 유실 및 phase 결과 변동 0, JS237/237 및 이름 동일. 기존 실패는 HCL parser 및 승인된 YAML 등 환경 차이를 포함; 사용자 환경과 로컬 hashed ID 각 53개 차이 원인 미확정. 사용자 전체 전후 무실패/8745 exact prior ID/신규 52/target hash/기존 14식 gate 유지. 사용자 적용 목표 Python 8797 / JS237 / 관리 소스 946 / 고정 14식 MATCH. 실패 롤백. 신규 공식 Terraform 실행 대조 및 실제 HCL parser/실제 AWS/Native 브라우저 검수 미수행.
+- Phase 8 검수 진입점 `tests/test_h2g_integrated_h.py`: 기본/별칭 루트 및 자식 default/alias, nested·count·map, SG/NACL 허용/차단 및 응답, 잘못된 mapping/선언/소속/민감도, 원본 불변. 독립 실제 HCL parser 및 공식 Terraform의 Provider remap 표현·source/region/identity evidence 대조 필요. HCL Data Source는 조회 없이 값을 확정할 수 없음; 검증 가능한 공급 증거와 연계하는 필수 범위는 미완료. 다중 Provider context 및 nested Plan 실효 연계, 필수 복합 타입/미확정 의미론과 비활성 선언 검증 잔여. Terraform 전체 엔진 구현은 목표 아님. H2 EXIT NOT_READY, live DENIED, release PENDING.
+
+### 담당 단계별 개발 잔여 관리표 (1an; 공식 부채 상태/출시 조건 변경 없음)
+
+| ID | 잔여 작업 | 담당 단계 |
+|---|---|---|
+| 001 | HCL Data Source 공급 증거, nested Plan 및 필수 표현식/비활성 선언 | H2 |
+| 002 | 잔여 정책 입력 및 실효 정책 통합 | H2~H3 |
+| 003 | 동일 Subnet 공통 경로 | H3 |
+| 004 | 동일 Node·Pod, Hairpin/SNAT | H3 |
+| 005 | ELB·ECS 연속 경로 | H3 |
+| 006 | 실제 수집 구현 및 검수 | 8-A |
+| 007 | 공통 모델·연속 경로 | H3 |
+| 008 | 운영 안정성·격리 | 8-C |
+| 009 | 통합 작업 흐름 | H4 |
+| 010 | 대규모 입력·취소 | 8-C |
+| 011 | DNAT·CNI 실효 증거 연계 | H3·8-A |
+| 012 | 런타임 상태 분석·증거 연계 | H3·8-A |
+| 013 | 관리형 서비스·IAM 공통 연계 | H3 |
+| 014 | 페이즈8 검수 대기 | 8 |
+| 015 | 페이즈8 패키징 대기 | 8-D~E |
+| 016 | 자연어 진단 전체 화면 통합 | H4 |
+| 017 | 운영 보안 통합 및 실측 | H4·8 |
+
+H2 종료는 H2 책임 범위 구현 및 검수 진입점 준비 기준이며 후속 단계 구현을 선행하지 않는다. 개발 잔여 16 / 페이즈8 검수 대기 1 / 최종 청산 0. 014는 검수 전담 업무이므로 분류한 것이며 청산이 아니다. 015의 패키징은 미구현으로 검수 대기와 구분한다. 모든 기존 출시 조건과 실제 AWS 전 모의 보안 게이트 유지.
+
+
+## H2g.1ao — 통합 I (중첩·반복 로컬 Plan 및 범위별 공급 Data Source 연계)
+
+- 확정 기준 1an: 사용자 Python 8797 / JS237 / 재생성 고정 Terraform 14/14 MATCH / 복원 관리 소스 946/946 SHA 일치. 보고서 SHA-256 `1fe0383b91c4211fc3fc85a31597d9584312b7eebeef4f377eb2db35ee8fc08b`, 내부 SHA 9/9, 26391/26391 실행 단계 PASS, 기존 8745 ID exact 보존, 롤백 불필요. 사용자 PC 새 export 또는 Git 원격 독립 검증은 아님. 원본 Plan 바이트 미복구; 기존 14개 값과 타입에 일치한 재생성 증거 `1d5dd64f57c4a434b7fa16083503840ef4ca7fb1ee5aaee73eea1f8cffc8fab2` 및 1an 승인 비교 기록 유지. 영구 증거 경로 `~/cloudpath-qa-evidence/terraform/h2g1j/fixture-plan.json` 및 패키지 내 사본; 실제 출처 진위 독립 검증은 미수행.
+- H2D-R04/R05, H2E-R01/R02, CP-DEBT-001/002/007, CP-PRED-01: 하나의 명시 루트 AWS Provider 및 literal region을 전제로 로컬 Module의 선언 트리, literal 양수 count/map for_each, 전체 중첩 scope/instance/index/변경 집합을 전수 대조한다. 관리 리소스는 기존 허용 타입 및 complete after/mask, 일치 region, 정확 typed ID 관계, 단일 IPv4 VPC/route/SG/NACL 기존 조건을 유지. 최대 8계층, 300 scope/instance, local path root 내부 정규화 및 순환/동일 경로 선언 모순 제한. 실제 파일 로드/Provider 실행/외부 조회/실제 패킷 없음. `DIRECT_KNOWN_IPV4_EXPLICIT_MODULES` 프로파일과 `plan_module_evidence` 집계 상태를 추가하고 기존 요청/응답 엔진 재사용. 외부/미확정/비활성/다중 Provider/deposed/삭제/지원하지 않는 주소·타입·변경은 제한. 단순 선언 일치가 실제 AWS 관측/진위 증명 아님.
+- VPC/Subnet/SG Data Source의 module-local 직접 dependency 및 동일 관리 리소스의 known ID/필드/region/no-op/마스크를 동일 scope에서 대조. 반복 Module의 각각의 data instance를 독립 검증; 서로 다른 instance의 값 대체 및 scope 밖 참조·외부 관리 identity 생성 금지. data 선언 자체의 count/for_each와 HCL data 공급 증거는 아직 미지원. 기존 독립 정책과 root/child 혼합, 요청·응답 허용/차단 결합 검수.
+- 제작 검수: 신규 84/84 PASS (252/252 phase), 집중 277 PASS, 동일 일반 사용자 전체 전 8640 PASS/157 FAIL, 후 8724 PASS/157 FAIL, 수집 8797→8881, 기존 ID 유실/phase 결과 변화/기존 시험 수정 0. JS237/237 및 이름 동일. 제작 환경 HCL parser/승인 YAML 부재 등 환경 실패 유지; 사용자/로컬 해시 ID 각각 53/53개 차이 원인 미확정. 사용자 WSL 전체 전후 무실패, 8797 exact prior ID, 신규 84개, target 948 hashes 및 재생성 고정 14식 gate 유지. 실패 롤백. 실제 HCL, 신규 공식 Terraform 실행, AWS, 브라우저 미수행.
+- Phase 8 진입점 `tests/test_h2g_integrated_i.py`: 중첩/반복 Module과 리소스, 단일 provider region/binding, local source/주소/변경 증거 모순, same-scope data와 반복 scope 교차 대체, inline/standalone SG/NACL 및 요청·응답, 원본 불변. 실제 공식 Terraform Plan 구조/Provider 공급 값 및 독립 실측은 Phase 8에서 검수 필요. H2 잔여 구현: HCL data 공급 증거 연계, 필수 복합/미확정 표현식·비활성 선언 및 남은 정책 입력/예측 제약조건. 다중 Provider context는 구현 완료 아님. H2 EXIT NOT_READY; live DENIED, release PENDING; H3/H4/Phase8 및 부채 17개 전량 청산 유지.
+
+### 담당 단계별 개발 잔여 관리표 (1ao)
+
+| ID | 잔여 작업 | 담당 단계 |
+|---|---|---|
+| 001 | HCL Data Source 공급 증거·필수 표현식·비활성 선언 | H2 |
+| 002 | 잔여 정책 입력·실효 정책 통합 | H2~H3 |
+| 003 | 동일 Subnet 공통 경로 | H3 |
+| 004 | 동일 Node·Pod, Hairpin/SNAT | H3 |
+| 005 | ELB·ECS 연속 경로 | H3 |
+| 006 | 실제 수집 구현 | 8-A |
+| 007 | 공통 모델·연속 경로 | H3 |
+| 008 | 운영 안정성·격리 | 8-C |
+| 009 | 통합 작업 흐름 | H4 |
+| 010 | 대규모 입력·취소 | 8-C |
+| 011 | DNAT·CNI 실효 증거 연계 | H3·8-A |
+| 012 | 런타임 상태 분석·증거 연계 | H3·8-A |
+| 013 | 관리형 서비스·IAM 공통 연계 | H3 |
+| 014 | 페이즈8 검수 대기 | 8 |
+| 015 | 페이즈8 패키징 대기 | 8-D~E |
+| 016 | 자연어 진단 전체 화면 통합 | H4 |
+| 017 | 운영 보안 통합 및 실측 | H4·8 |
+
+공식 상태 변경 없음: OPEN10/PARTIAL7/VERIFIED0/DEFERRED0. 개발 잔여16, 페이즈8 검수 대기1, 최종 청산0. 신규 1ao 사용자 적용 대기. 후속 페이즈 작업을 불필요하게 선행하지 않는다.
+
+
+## H2g.1ap — 통합 J (반복 Data Source 공급 증거의 실제 분석 연계)
+
+- 확정 기준 1ao: 사용자 8881 Python / 237 JS / 14 고정 표현식 / 복원 948 SHA 일치. 보고서 SHA `97c4156d5e46f103e8c47c872a0f71be5400dddb398f697fbbfe78aa6b77dca3`, 내부 10/10, 기존 8797 ID 보존, 26643/26643 실행 단계 PASS. 원격 Git 및 사용자 PC 직접 export 미확인.
+- H2D-R04/R05, H2E-R02, CP-DEBT-001/002/007 연계: 루트 및 로컬 중첩 Module의 VPC/Subnet/SG data 선언 자체에 대한 literal 양수 count/map for_each를 정확한 인스턴스 집합, index 타입·값, 동일 provider, no-op change, 마스크, typed 공급값 및 정확한 indexed configuration reference와 대조한다. 기존 정적 요청·응답 엔진 재사용. 루트 반복 data는 기존 엄격한 Module 선언 트리 검증 경로를 재사용하므로 module_instances=0 가능. 미확정/민감/잘못된 key/누락/중복/다른 scope/실제 ID 불일치 거부. data source가 새 관리 identity를 생성하지 않으며 reference hint가 표현식 평가 증명은 아님. 단일 선언 Provider 및 기존 단일 IPv4 VPC 조건 유지. AWS 조회/실제 패킷/자격 증명 접근 없음.
+- 제작 검수: 신규 70/70 PASS (210/210 phase), 집중 372 PASS, 최종 후보 전체 8794 PASS/157 기존 환경 FAIL, 기존 1ao의 전체 제작 회귀 8724 PASS/157 FAIL 기록을 동일 관리 소스 948 SHA로 재확인하여 비교(기준선 전체를 이번 응답에서 다시 실행하지 않음). 기존 8881 ID/phase 변화 0, 기존 테스트 파일 변경 0, JS237 및 이름 동일. 실제 HCL 파서 및 승인 YAML 등 기존 환경 실패는 유지. 사용자 전체 전후 무실패, 8881 exact ID, 신규 70, 949 hashes, 고정 14식 비교, 실패 롤백 유지. 신규 공식 Terraform 및 AWS/Windows Native 검수 미수행.
+- Phase 8 진입점 `tests/test_h2g_integrated_j.py`: root/nested count/map, 단일 및 다중 인스턴스, indexed 참조, swapped/unknown/masked/missing/extra/invalid 증거 및 요청·응답. 공급 Plan의 진위와 실제 Provider 의미론은 독립 검수 필요. HCL Data Source 공급 증거 연계, 필수 복합/미확정 표현식·비활성 선언과 잔여 정책 입력/예측 제약조건은 미완료. H2 EXIT NOT_READY. 후속 H3/H4/Phase8 의무 및 17개 전량 청산 유지.
+
+
+## H2g.1aq — 통합 K (HCL Data Source의 명시 공급 증거 연계)
+
+- 확정 기준 1ap: 사용자 Python 8951 / JS237 / 기존 14식 MATCH / 복원 관리 소스 949/949 SHA 일치. 보고서 SHA `c981a4415c60f0f51cea53ce4ca53a0e590a5aa3a7b4b182f4d070b9b0421c00`, 내부 10/10, 26853/26853 실행 단계 PASS, 8881 prior ID exact 보존. 사용자 PC 새 export 및 Git 원격 독립 확인은 아님.
+- H2D-R02/R04/R05, H2E-R02/R05, CP-DEBT-001/002/007, CP-PRED-01 연계: 기존 HCL/Plan/Provider Schema 명시 입력 비교 CLI/웹에서, 루트 파일 및 선택한 ZIP root의 VPC/Subnet/SG Data Source를 별도 임시 투영으로 검증한다. 단일 명시 AWS default/alias 및 literal region, 동일 선언/관리 주소 집합, 정확한 selector와 schema 상태, no-op/unknown/sensitive/after 등 기존 Plan의 독립 입장 게이트 및 인스턴스 집합을 모두 대조한다. literal count/map, 직접 managed .id 및 literal ID 선택, literal map의 each.value를 지원한다. 소비자별 typed .id 참조·실제 Plan 정규화 관계를 정확히 대조한 후 복사본에서만 관계를 치환하고 기존 HCL gate/공통 모델/정적 요청·응답 엔진을 재사용한다. `supplied_hcl_data_projection`을 원래 비교 결과와 분리하며 원래 HCL 입력의 restriction/identity, 현재 등록 inventory, 세션 admission은 변경하지 않는다. 실제 조회나 관리 identity 신규 생성 없음. 계정/리전 실효 소속과 증거 진위는 미검증.
+- 불일치, 다른 selector/alias/region, scope 밖/미등록 data, unknown/sensitive, 미지원 field/selector/반복·자동 tfvars 누락, module 선언, 미지원 정책 입력은 제한. nested HCL Module Data Source, 명시 tfvars·일반 expression selector 및 비활성/복합 미확정 표현식은 잔여이며 기존 H3/H4/8 책임을 당겨오지 않는다.
+- 개발 회귀: 신규 80/80 PASS (240/240 phase), 기존 test 파일 변경 0. 일반 사용자 동일 환경 전체 전 8794 PASS/157 FAIL, 후 8874 PASS/157 FAIL, 수집 8951→9031, 기존 8951 ID/phase 결과 변화 0, JS237/237 이름 동일. 제작 환경 hcl2/승인 YAML 등 기존 환경 실패 157건 유지(원인 전체 독립 재분류 아님), 사용자/제작 hashed ID 각각 53개 차이 원인 미확정. 실제 HCL 파서 및 신규 공식 Terraform 비교, AWS/Native 브라우저 미수행. 사용자 전체 전후 무실패/8951 exact prior ID/신규 80/target 951 hashes/기존 승인 14식 gate 유지. 실패 롤백.
+- Phase 8 진입점 `tests/test_h2g_integrated_k.py`: 단일/반복 data, root/선택 ZIP, alias/default, selector ID/managed ref/each.value, 교차 key·mask·schema·누락·잘못된 참조, 임시 비교와 원본 불변, 요청/응답·차단·UNKNOWN. 독립 실제 HCL parser 및 Terraform Plan/Schema의 동일 입력 증거, 실제 AWS 읽기 전용 검수는 Phase 8 책임. 웹은 기존 선언 비교의 JSON 결과에 임시 비교를 추가하며 별도 UI·브라우저 실측은 H4/Phase8 잔여. H2 EXIT NOT_READY, live DENIED, release PENDING.
+
+### 담당 단계별 개발 잔여 관리표 (1aq 사용자 적용 대기)
+
+| ID | 잔여 작업 | 담당 단계 |
+|---|---|---|
+| 001 | 중첩 HCL Data Source·필수 표현식/비활성 선언 | H2 |
+| 002 | 잔여 정책 입력·실효 정책 통합 | H2~H3 |
+| 003 | 동일 Subnet 공통 경로 | H3 |
+| 004 | 동일 Node·Pod, Hairpin/SNAT | H3 |
+| 005 | ELB·ECS 연속 경로 | H3 |
+| 006 | 실제 수집 구현 | 8-A |
+| 007 | 공통 모델·연속 경로 | H3 |
+| 008 | 운영 안정성·격리 | 8-C |
+| 009 | 통합 작업 흐름 | H4 |
+| 010 | 대규모 입력·취소 | 8-C |
+| 011 | DNAT·CNI 실효 증거 연계 | H3·8-A |
+| 012 | 런타임 상태 분석·증거 연계 | H3·8-A |
+| 013 | 관리형 서비스·IAM 공통 연계 | H3 |
+| 014 | 페이즈8 검수 대기 | 8 |
+| 015 | Docker 패키징·설치 | 8-D~E |
+| 016 | 자연어 진단 전체 화면 통합 | H4 |
+| 017 | 운영 보안 통합 및 실측 | H4·8 |
+
+공식 OPEN10/PARTIAL7/VERIFIED0/DEFERRED0 유지. 개발 잔여16, 페이즈8 검수 대기1, 최종 청산0. 1aq는 사용자 적용 대기이며 확정 기준은 1ap.
+
+
+## H2g.1ar — 통합 L (명시 변수 Data Source selector)
+
+1aq 사용자 보고서 9031 Python/237 JS/951 복원 SHA/14 고정식 MATCH, 27093 phase PASS 및 기존 8951 ID 보존. 1ar 후보: 명시 문자열 Data Source selector 변수의 선언·기본값 또는 선택 tfvars·Plan 변수값·참조를 대조. root 및 선택 ZIP, single/count/map, 기존 임시 투영에 한정. 원본·admission 불변. 신규 41 PASS, 집중 301 PASS, JS237 PASS. 제작 환경 전체 회귀는 시간 제한으로 미완료; 사용자 전후 전체 무실패와 exact ID/target SHA/14식 비교 필수. 신규 공식 Terraform 및 실제 HCL 파서, AWS, Native 브라우저 미수행. 중첩 HCL data·복합 및 미확정 표현식·비활성 선언·잔여 정책 입력 및 예측 제약조건 잔여. H2 EXIT NOT_READY, live DENIED, release PENDING.
+
+- 사용자 1aq 보고서 SHA-256 `97a0573f0e4c3b996e77b24255d92b84ced2abc517bfebd63d799f47c5b8f3a6`, 내부 10/10, 복원 951/951. 1ar는 적용 후보이며 승인 아님.
+- Phase 8 검수 진입점 `tests/test_h2g_integrated_l.py`: 변수 기본값/명시 tfvars·Plan 일치, 타입·민감도·누락·자동 파일·참조 불일치 및 실제 정적 요청/응답 비교, 입력 불변.
+
+### 담당 단계별 개발 잔여 관리표 (1ar 후보)
+
+| ID | 잔여 작업 | 담당 단계 |
+|---|---|---|
+| 001 | 중첩 HCL Data Source·필수 표현식/비활성 선언 | H2 |
+| 002 | 잔여 정책 입력·실효 정책 통합 | H2~H3 |
+| 003 | 동일 Subnet 공통 경로 | H3 |
+| 004 | 동일 Node·Pod, Hairpin/SNAT | H3 |
+| 005 | ELB·ECS 연속 경로 | H3 |
+| 006 | 실제 수집 구현 | 8-A |
+| 007 | 공통 모델·연속 경로 | H3 |
+| 008 | 운영 안정성·격리 | 8-C |
+| 009 | 통합 작업 흐름 | H4 |
+| 010 | 대규모 입력·취소 | 8-C |
+| 011 | DNAT·CNI 실효 증거 연계 | H3·8-A |
+| 012 | 런타임 상태 분석·증거 연계 | H3·8-A |
+| 013 | 관리형 서비스·IAM 공통 연계 | H3 |
+| 014 | 페이즈8 검수 대기 | 8 |
+| 015 | Docker 패키징·설치 | 8-D~E |
+| 016 | 자연어 진단 전체 화면 통합 | H4 |
+| 017 | 운영 보안 통합 및 실측 | H4·8 |
+
+공식 OPEN10/PARTIAL7/VERIFIED0/DEFERRED0 유지. 개발 잔여16, 페이즈8 검수 대기1, 최종 청산0.
+
+
+## H2g.1as — 통합 M (선언·공급 증거 통합)
+
+1ar 사용자 9072 Python/237 JS/952 복원 SHA/14 고정식 MATCH, 27216 phase PASS 및 기존 9031 ID 보존. 1as 통합 M 후보: HCL Data Source와 일반 명시 변수(기존 bounded literal type evaluator), literal count/map 관리 인스턴스 및 동일 scope Data Source, local nested Module과 literal count/map Module instance, 기존 단일 root Provider default/alias remap을 통합. 각 scope의 정확한 선언·Plan instance·schema·source·typed consumer field를 대조하고, 복사된 선언만 치환하여 기존 Module 확장기/정적 세션 비교를 재사용. 동일 source 재사용 시 치환 결과 모순 제한. 외부 data lookup, 새 native identity, 원본/admission 변경 없음. 신규 89/89 PASS; 집중 전 720 PASS/10 FAIL, 후 809 PASS/10 FAIL(같은 10개 hcl2 부재), JS237 PASS. 제작 환경 전체 회귀 및 실제 HCL parser/공식 Terraform 신규 검증 미수행. 사용자 전후 전체 회귀·exact prior IDs·목표 해시·기존 14식 비교 필수. 동일 scope managed ID 대응과 직접 typed field에 한정; child variable selector, cross-module data 참조, 외부 data identity, 복수 실제 Provider 문맥 및 미확정/비활성 선언은 완료 아님. 반복 Module count/map 검수는 단일 instance, 중첩 1~2단 synthetic parser shape 기준. H2 EXIT NOT_READY, live DENIED, release PENDING. M~O 3회 종료 목표 및 부채 17개 전량 청산 유지; 필수 결함은 다음 통합 N 범위에서 보완, H3/H4/8 책임 중복 구현 금지.
+
+- 사용자 1ar 보고서 SHA-256 `9bb3d6b8a129392c4b6cc476743774c8ba39faec51a3706434b43e7d3e6c107f`, 내부 10/10, 복원 952/952. 1as는 적용 후보이며 승인 아님.
+- Phase 8 검수 진입점 `tests/test_h2g_integrated_m.py`: 일반 변수 및 명시 override, 실제 네트워크 필드, 반복 관리 consumer, nested Module default/alias 및 data 반복, 잘못된 scope/selector/source/mapping/mask/instance/consumer 차단, 원본 불변. 실제 Terraform/HCL 및 다중 반복 scope 실증은 별도 검수.
+- 승인된 종료 계획: M 선언·공급 증거, N 필수 표현식·정책 입력·비활성 선언·M 필수 결함 잔여, O 대표 복합 IaC 및 H2 종료 gate. 3회는 목표이지 보장 아님. Terraform 범용 실행 엔진 재구현 금지.
+
+### 담당 단계별 개발 잔여 관리표 (1as 후보)
+
+| ID | 잔여 작업 | 담당 단계 |
+|---|---|---|
+| 001 | 필수 Data Source 조합 잔여·필수 표현식/미확정·비활성 선언 | H2 |
+| 002 | 잔여 정책 입력·실효 정책 통합 | H2~H3 |
+| 003 | 동일 Subnet 공통 경로 | H3 |
+| 004 | 동일 Node·Pod, Hairpin/SNAT | H3 |
+| 005 | ELB·ECS 연속 경로 | H3 |
+| 006 | 실제 수집 구현 | 8-A |
+| 007 | 공통 모델·연속 경로 | H3 |
+| 008 | 운영 안정성·격리 | 8-C |
+| 009 | 통합 작업 흐름 | H4 |
+| 010 | 대규모 입력·취소 | 8-C |
+| 011 | DNAT·CNI 실효 증거 연계 | H3·8-A |
+| 012 | 런타임 상태 분석·증거 연계 | H3·8-A |
+| 013 | 관리형 서비스·IAM 공통 연계 | H3 |
+| 014 | 페이즈8 검수 대기 | 8 |
+| 015 | Docker 패키징·설치 | 8-D~E |
+| 016 | 자연어 진단 전체 화면 통합 | H4 |
+| 017 | 운영 보안 통합 및 실측 | H4·8 |
+
+공식 OPEN10/PARTIAL7/VERIFIED0/DEFERRED0 유지. 개발 잔여16, 페이즈8 검수 대기1, 최종 청산0.
+
+
+## H2g.1at — 통합 N (필수 정책 입력·비활성 선언·자식 변수 보완)
+
+1as 사용자 9161 Python/237 JS/953 복원 SHA/14 고정식 MATCH, 27483 phase PASS, 기존 9072 ID exact 보존. 1at 통합 N 후보: HCL 로컬 자식 Module의 Data Source ID selector를 명시 문자열 기본값/직접 literal 호출 인수/검증된 부모 변수 전달로 한정하고, 제공된 configuration variable 및 argument expression과 값·타입·민감도·동일 scope Plan 관리 ID를 대조. 1~2계층 테스트 및 기존 원본/admission 불변. HCL 정책 선언에 기존 bounded evaluator를 재사용하여 IPv6 CIDR/ICMP type·code/관리 Prefix List 주소군·용량·CIDR의 명시 표현식 입력 보완. IPv6 endpoint/실효 통신 및 prefix membership 조회를 추가하지 않음. 비활성 root/Module resource 및 data declaration에서 정확한 whole var/local 참조의 미선언 여부 및 literal null 반복 조건을 값 평가 없이 탐지. 비활성 인스턴스 생성 없음; schema/복합 표현식 전체 유효성 추정 금지. 신규 66/66 PASS (198/198 phase); 집중 전 2595 PASS/38 FAIL, 후 2661 PASS/38 FAIL, 2633 기존 ID/phase 결과 완전 동일; JS237 PASS. 제작 환경 전체 회귀 미수행, 실제 HCL parser 미설치로 38개 실패. 신규 테스트는 synthetic parser shape 기반. 사용자 전후 전체 PASS/9161 exact prior IDs/954 target hashes/기존 14식 비교 필수; 실패 롤백. H2 EXIT NOT_READY; live DENIED, release PENDING. 다음 O에서 대표 복합 입력, 기존 복합/null 및 CP-PRED-01 입력부, 비활성 참조·미확정·외부 ID·교차 scope·복수 Provider·다중 HCL 반복 Module의 제한과 필수 요구사항을 대조하며 종료 판정. 기존 지원되지 않은 optional(T) 무기본값 null, 복수 Provider 문맥 및 cross-scope/외부 data ID는 구현 완료 아님. 필수 요구사항이면 해결 전 승격/종료 금지; H3/H4/8 기존 책임은 유지. 모든 부채 17개 유지.
+
+- 사용자 1as 보고서 SHA-256 `80957c3807e0351b9dde6b7998aeb4f3a811b96307ce830c0ca8bda006449eb9`, 내부 10/10, 복원 953/953. 1at는 적용 후보이며 승인 아님.
+- Phase 8 검수 진입점 `tests/test_h2g_integrated_n.py`: 자식 기본값/literal/parent forwarding, 중첩 1~2단, wrong config/ID/sensitive/missing, IPv6·ICMP 유효값 및 잘못된 값, IPv4/IPv6 prefix inline/standalone comparison, 비활성 root/Module의 선언 참조·null 진단, 원본 및 입장 상태 불변.
+- O의 필수 gate는 실제 복합 입력 증거와 요구사항별 완료/제한/후속 담당 책임을 확인할 것. 기한 자체는 종료 근거가 아님.
+
+### 담당 단계별 개발 잔여 관리표 (1at 후보)
+
+| ID | 잔여 작업 | 담당 단계 |
+|---|---|---|
+| 001 | O 복합 입력 종료 검수 및 필수 미지원 조합·비활성/미확정 제한 재판정 | H2 |
+| 002 | O 필수 정책 입력 검수·H3 실효 정책 통합 | H2~H3 |
+| 003 | 동일 Subnet 공통 경로 | H3 |
+| 004 | 동일 Node·Pod, Hairpin/SNAT | H3 |
+| 005 | ELB·ECS 연속 경로 | H3 |
+| 006 | 실제 수집 구현 | 8-A |
+| 007 | 공통 모델·연속 경로 | H3 |
+| 008 | 운영 안정성·격리 | 8-C |
+| 009 | 통합 작업 흐름 | H4 |
+| 010 | 대규모 입력·취소 | 8-C |
+| 011 | DNAT·CNI 실효 증거 연계 | H3·8-A |
+| 012 | 런타임 상태 분석·증거 연계 | H3·8-A |
+| 013 | 관리형 서비스·IAM 공통 연계 | H3 |
+| 014 | 페이즈8 검수 대기 | 8 |
+| 015 | Docker 패키징·설치 | 8-D~E |
+| 016 | 자연어 진단 전체 화면 통합 | H4 |
+| 017 | 운영 보안 통합 및 실측 | H4·8 |
+
+공식 OPEN10/PARTIAL7/VERIFIED0/DEFERRED0 유지. 개발 잔여16, 페이즈8 검수 대기1, 최종 청산0.
+
+
+## H2g.1av — O 실제 파서 검수 결함 수정 후보
+
+H2 종료 O 실제 HCL 9 probe 중 정상 3개 실패, 부정 6개 PASS; 기존 9227 Python/237 JS/954 SHA 및 14 고정식 PASS, 원본 불변. 진단 추적 재현: DECLARED_PROVIDER_AND_ADDRESSES, provider 요구 객체 키 `"source"` (따옴표 포함)와 기존 `source` 기대 차이로 정상 선언이 NOT_COMPARABLE. 1av O 복구 후보: Terraform required_providers 내부의 정확한 literal source/version/configuration_aliases 키만 정규화하고 충돌 시 차단. 업로드 root/child 및 통합 선언 비교 파싱 경계에서 동일 helper 사용, 일반 맵/값/외부 조회/미확정 처리 및 보안 계약 불변. 신규 25/25 PASS (75 phase): 진단 형태 재구성 9개 포함. 집중 1529 PASS/25 FAIL -> 1554 PASS/25 FAIL, 기존 1554 ID/실행 단계 결과 동일; JS 237 PASS. 제작 환경 승인 hcl2 미설치; 실제 O 9개 재실행 미수행, 전체 회귀 미수행. 사용자 전후 전체 PASS 및 동일 기존 JS 결과, 14 고정식, 변경하지 않은 실제 O 9/9 PASS 필수; 실패 시 롤백. H2 EXIT PENDING_REQUIREMENT_REVIEW, AWS DENIED, 출시 PENDING; 공식 Terraform 신규 생성·실제 AWS 실측 아님. CP-DEBT 17개 유지; H2 종료 후 GitHub 동기화와 Codex H3/H4 이관.
+
+- N 보고서 SHA-256 `506c35e1919bf1a32254326aacf817b484ea3f3e5a4070c707bd02e91b2b805f`
+- O 실패 보고서 SHA-256 `dafe9c70af700212b57a9e00abe71c652c786f608d78f1a1e97f121ad62b8bc1`
+- O 진단 보고서 SHA-256 `e523e9a6f51a9bce3beacb9994847f5ab26bf11b308231e40d866dd8e6a4a52b`
+
+### 담당 단계별 개발 잔여 관리표 (1av 후보)
+
+| ID | 잔여 작업 | 담당 단계 |
+|---|---|---|
+| 001 | 실제 HCL O 재검수 및 필수 요구사항 종료 심사 | H2 |
+| 002 | O 필수 정책 입력 검수·H3 실효 정책 통합 | H2~H3 |
+| 003 | 동일 Subnet 공통 경로 | H3 |
+| 004 | 동일 Node·Pod, Hairpin/SNAT | H3 |
+| 005 | ELB·ECS 연속 경로 | H3 |
+| 006 | 실제 수집 구현 | 8-A |
+| 007 | 공통 모델·연속 경로 | H3 |
+| 008 | 운영 안정성·격리 | 8-C |
+| 009 | 통합 작업 흐름 | H4 |
+| 010 | 대규모 입력·취소 | 8-C |
+| 011 | DNAT·CNI 실효 증거 연계 | H3·8-A |
+| 012 | 런타임 상태 분석·증거 연계 | H3·8-A |
+| 013 | 관리형 서비스·IAM 공통 연계 | H3 |
+| 014 | 페이즈8 검수 대기 | 8 |
+| 015 | Docker 패키징·설치 | 8-D~E |
+| 016 | 자연어 진단 전체 화면 통합 | H4 |
+| 017 | 운영 보안 통합 및 실측 | H4·8 |
+
+공식 OPEN10/PARTIAL7/VERIFIED0/DEFERRED0 유지. 개발 잔여16, 페이즈8 검수 대기1, 최종 청산0.
+
+
+## H2g.1aw — 필수 선언 및 typed optional 종료 보완 후보
+
+1av 사용자 전체 9252 Python / JS237, 27756 phase, O 실제 HCL 9/9, 955 해시 복원, 기존 고정 14식 MATCH. 1aw 후보: object optional(T) 및 optional(T,null)의 미입력/명시 null을 typed null로 보존하고 확정된 sibling 선택 허용. 미확정·민감 값의 null 치환 금지, 필수 필드 null/정책 필드 미확정 제한 유지. 기존 historical 4 case는 동일 ID와 새 정확값 단언으로 갱신. 기존 inactive syntax audit를 공급 schema 비교에 재사용하여 literal zero Module/Resource의 미선언 var/local과 필수 필드 gap 함께 표기; 비활성 인스턴스 생성/Provider 실행 없음. 기존 alias/partition 선언 비교와 원본 불변성 유지. 신규 32개(합성30 PASS, 실제 HCL2 미실행: hcl2 부재 실패), 집중 기존 605 PASS/10 FAIL -> 전체 635 PASS/12 FAIL, 기존 615 ID/phase 결과 동일. JS237 PASS, 전체 수집9284, 전체 실행 미수행. 사용자 전체 전후 회귀 및 실제 O 9개, 신규 실제 HCL2 필수. R01/R03 대표 범위 보강이며 전 언어/Provider validate 재현 아님. R04 다중 provider 및 외부·교차 scope 공급 관계 실효 분석은 현재 제한; 필수 여부/연계 책임 최종 심사 전 H2 종료 미승인. 기존 H3/H4 책임, SEC/S8 및 모든 17 부채 전량 청산 유지. 상세 운영 로깅 CP-ENH-OBS-001은 V1 이후 별도 과제이며 필수 오류 진단 및 보안 증거 의무 유지. AWS DENIED, 출시 PENDING.
+
+- 1av 사용자 보고서 SHA-256 `2eb188aeb0d06ffba48c266b86464b9504e11ffe3e5fdecd50620e11abb4acd2`
+- Phase 8 진입점: `tests/test_h2g_exit_w.py`, 기존 O 검수, `compare_module_providers`, 기존 통합 비교 UI/CLI. 독립 Terraform 공식 schema/Plan 및 실제 AWS 비교는 별도. 정상/오류/미확정/민감/비활성/Provider 문맥의 차이를 검증.
+
+### 담당 단계별 개발 잔여 관리표 (1aw 후보)
+
+| ID | 잔여 작업 | 담당 단계 |
+|---|---|---|
+| 001 | 1aw 적용·R01/R03/R04 필수 종료 심사 | H2 |
+| 002 | O 필수 정책 입력 검수·H3 실효 정책 통합 | H2~H3 |
+| 003 | 동일 Subnet 공통 경로 | H3 |
+| 004 | 동일 Node·Pod, Hairpin/SNAT | H3 |
+| 005 | ELB·ECS 연속 경로 | H3 |
+| 006 | 실제 수집 구현 | 8-A |
+| 007 | 공통 모델·연속 경로 | H3 |
+| 008 | 운영 안정성·격리 | 8-C |
+| 009 | 통합 작업 흐름 | H4 |
+| 010 | 대규모 입력·취소 | 8-C |
+| 011 | DNAT·CNI 실효 증거 연계 | H3·8-A |
+| 012 | 런타임 상태 분석·증거 연계 | H3·8-A |
+| 013 | 관리형 서비스·IAM 공통 연계 | H3 |
+| 014 | 페이즈8 검수 대기 | 8 |
+| 015 | Docker 패키징·설치 | 8-D~E |
+| 016 | 자연어 진단 전체 화면 통합 | H4 |
+| 017 | 운영 보안 통합 및 실측 | H4·8 |
+
+공식 OPEN10/PARTIAL7/VERIFIED0/DEFERRED0 유지. 개발 잔여16, 페이즈8 검수 대기1, 최종 청산0.
+
+## 7-H2g.1ax 적용 후보 — 비활성 선언·레거시 표현식·공급 관계 통합 검수
+
+- 기준은 7-H2g.1aw 관리 소스 956개다. H2D-R01/R03/R04, H2D-R05, H2E-R02, CP-PRED-01과 관련된다. 비활성 선언에서 인덱스·함수 인자의 선언 참조 및 확실한 리터럴 형상 불일치를 진단한다. 인스턴스를 생성하지 않으며 Provider 검증이나 실제 값 평가를 주장하지 않는다.
+- 기존 참조 해석기에서 레거시 속성 전용 splat과 인덱스의 적용 순서를 구현했다. 실제 HCL의 리터럴 및 로컬 Module의 확정 목록·정확한 참조를 검수한다. 혼합 splat 문법, 미입증 참조 및 일반 Terraform 실행 제한을 유지한다.
+- 공급된 HCL·Plan·스키마에서 부모 관리 ID를 정확한 자식 인수로 연결하고, 교차 스코프 Data Source의 유형·No-Op·마스크와 소비 관계를 대조한다. 사용하지 않는 별칭은 두 입력에서 명시적으로 일치하고 실제 사용하는 Provider가 하나일 때 임시 비교에서 제외된다. 서로 다른 두 사용 Provider의 실제 계정/소속, 대조 근거가 없는 외부 값, 일반 동적 조회는 계속 제한된다. 원본 입력, 제품의 독립 세션 적격성 및 실제 AWS DENIED를 보존한다.
+- 재현 근거 `tests/test_h2g_exit_ax.py`, 기존 O 실제 HCL, 1aw 전체 Python 및 JavaScript 단계 일치, 공급된 고정 Plan의 14식 비교. WSL 실행 결과·관리 해시·사용자 H2 종료 승인 및 Git 기준점은 적용 보고서로 확인한다. Phase 8 독립 Terraform 산출물, 승인된 실제 AWS, Windows Native, 운영 보안 실측과 독립 호스트 설치·재시작 책임을 유지한다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2 | 선언·레거시 splat·교차 Module/Provider 근거 보완 후보. WSL 적용·정확 회귀·종료 심사 | OPEN | 미청산 |
+| 002 | H2~H3 | 공급 관계를 정책 입력과 대조. H3 실효 정책·SG/Prefix List 통합 | PARTIAL | 미청산 |
+| 003 | H3 | 동일 Subnet 공통 경로 | PARTIAL | 미청산 |
+| 004 | H3 | 동일 Node·Pod, Hairpin/SNAT | PARTIAL | 미청산 |
+| 005 | H3 | ELB·ECS 연속 경로 | PARTIAL | 미청산 |
+| 006 | 8-A | 독립 읽기 전용 수집 구현 및 실제 비교 | OPEN | 미청산 |
+| 007 | H3 | 공통 모델과 다중 VPC·서비스 연속 경로 | OPEN | 미청산 |
+| 008 | 8-C | 운영 안정성·격리·민감정보 | OPEN | 미청산 |
+| 009 | H4/8-B | 통합 작업 흐름과 Native 브라우저 E2E | OPEN | 미청산 |
+| 010 | 8-C | 대규모 입력·성능·취소 | OPEN | 미청산 |
+| 011 | H3/8-A | DNAT·CNI 실효 근거 연결 및 실제 원본 수집 | PARTIAL | 미청산 |
+| 012 | H3/8-A | 런타임 상태 분석과 관측 근거 | OPEN | 미청산 |
+| 013 | H3 | 관리형 서비스·IAM 공통 연결 | PARTIAL | 미청산 |
+| 014 | 8 | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Docker 패키징·독립 호스트 설치 및 재시작 | OPEN | 미청산 |
+| 016 | H4 | 전 화면 한국어 자연어 진단 통합 | PARTIAL | 미청산 |
+| 017 | H4/8 | 사용자 보안 통제·독립 실측·수집 승인 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0 / DEFERRED 0. 출시 PENDING. CP-ENH-OBS-001은 기존 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 통합 1차 적용 후보
+
+H2g.1ax 사용자 검수 기준과 WSL 커밋을 대조했다. 이 후보의 구현 범위 및 남은 종료 조건은 [통합 검수 계획](PHASE_7_H3_H4_INTEGRATION.md)을 따른다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 1ax 적용·H2 심사 기준 확인. 선언 지원 범위 최종 추적과 실환경 검증 | OPEN | 미청산 |
+| 002 | H2/H3/H4 | Peering·TGW 증거 연결. 교차 VPC SG·중간장비·공통 정책 연결 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 공통 결과에서 요청·응답 보존. 동일 Subnet 예외와 실제 비교 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 기존 EKS 분기 노출. 동일 Node·Pod, hairpin/SNAT 구현과 검수 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | 가상 외부 및 내부 ELB→ECS→RDS 조건부 경로. 다중 그룹·런타임 반환 근거 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 읽기 전용 Collector와 승인·원본 자료 자동화 | OPEN | 미청산 |
+| 007 | H3/H4 | 공통 출처·흐름·재현 후보. 다중 VPC·다중 홉, 선언/Plan의 종합 경로 | OPEN | 미청산 |
+| 008 | H4/8-C | 새 화면에도 로컬 HTTP 가드 적용. 운영 격리·수명·보관과 실측 | OPEN | 미청산 |
+| 009 | H4/8-B | 폴더·루트·재현 UI. 필수 편집 통합 및 Windows Native E2E | OPEN | 미청산 |
+| 010 | H4/8-C | 크기 제한 재사용. 대규모 입력, 취소, 성능 기준 검수 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | EKS Service DNAT 요청·응답 tuple 표기. CNI·conntrack 검증 준비 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | 통신·인가·인증을 구분. DNS·TLS·호스트·앱 근거 연결 | OPEN | 미청산 |
+| 013 | H3/H4 | Endpoint·RDS·S3 공통 화면. IAM 및 계획/관측 종합 연결 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 비권한 Docker·공급망 및 독립 호스트 패키징 검수 준비 | OPEN | 미청산 |
+| 016 | H4/8-B | 통합 화면의 한국어 요청·응답과 근거. 전체 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 새 API에 기존 계약 적용. SEC/S8 및 Collector 승인·격리 준비 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 2차 후보
+
+H3/H4 통합 1차는 사용자 WSL에서 관리 파일 963개, Python 9,342개, JS 237개, 실제 HCL 9개 및 공급 고정식 14개를 확인했다. 이번 후보는 [IPv4 후보 쌍의 요청·응답 연구 및 검수](PHASE_7_H3_H4_CORRELATED_POLICY.md)에서 범위와 후속 작업을 관리한다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 1ax 사용자 검수 완료. 선언 지원 범위 최종 추적과 실환경 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 공통 방향별 SG·NACL·라우트와 역방향 포트 평가 재사용. Peering/TGW의 Prefix List·교차 VPC SG 근거 연동. 선언 정책 추출과 다중 홉·중간장비 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 같은 서브넷 주소 쌍의 충돌 제외. 로컬 전달·중간장비 실제 비교 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Node·Pod, hairpin/SNAT 구현과 검수 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | 조건부 ELB→ECS→RDS 경로 1차 사용자 회귀 완료. 다중 대상·런타임 반환 근거 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 읽기 전용 Collector, 승인 및 원본 자료 자동화 | OPEN | 미청산 |
+| 007 | H3/H4 | HCL/Plan의 같은 후보 쌍에 요청·조건부 응답 정책 적용. 자동 정책 취득·범용 다중 홉·가상 Plan 투영 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | 기존 로컬 API 통제 재사용. 운영 격리·수명·보관 실측 | OPEN | 미청산 |
+| 009 | H4/8-B | 두 후보 선택과 정책 파일 지문 재현. 필수 편집과 Windows Native E2E | OPEN | 미청산 |
+| 010 | H4/8-C | 후보 구간 연산 상한 적용. 대형 구성·취소·운영 성능 검수 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | EKS Service 조건부 변환에 CNI·conntrack 검증 연결 잔여 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·애플리케이션 근거 연결 | OPEN | 미청산 |
+| 013 | H3/H4 | Endpoint·RDS·S3 공통 결과 1차 연결. IAM 및 계획/관측 합성 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 비권한 Docker·공급망·독립 호스트 패키징 검수 준비 | OPEN | 미청산 |
+| 016 | H4/8-B | 요청·응답별 후보 수와 미확정 규칙 한국어 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 기존 로컬 계약 유지. SEC/S8·Collector 승인 및 독립 실측 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 3차 후보
+
+2차 WSL 검수에서 관리 소스 968개, Python 9,372개, JS 237개, 실제 HCL 9개, 공급 고정식 14개를 확인했다. [Plan 가상 IPv4](PHASE_7_H3_H4_PLAN_HYPOTHESIS.md)는 특정 가상 주소와 선언 정책을 기존 엔진에 연결한다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 원본 Plan 지원 범위 추적과 실환경 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 단일 Plan 주소 가정에 연결된 SG·NACL·경로 재검증. 전체 후보 정책, 중간장비·다중 홉 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 로컬 전달·중간장비 교차 검증 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 노드·Pod, hairpin/SNAT 구현·검수 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | 다중 ELB 대상·런타임 반환 근거 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 읽기 전용 Collector의 원본·승인 자동화 | OPEN | 미청산 |
+| 007 | H3/H4 | Plan 가상 IPv4 및 기존 정책 경로 연결. 전체 후보 쌍 정책 자동 연결과 다중 VPC·다중 홉 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 | OPEN | 미청산 |
+| 009 | H4/8-B | Plan 증거 및 가정 재입력과 토폴로지 불변성. 편집 통합 및 Windows Native E2E | OPEN | 미청산 |
+| 010 | H4/8-C | 대형 구성, 취소와 운영 성능 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | EKS CNI·conntrack 경로 연결 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·앱 근거 | OPEN | 미청산 |
+| 013 | H3/H4 | IAM 및 관리형 서비스 계획/관측 합성 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 비권한 Docker·공급망·독립 호스트 검수 준비 | OPEN | 미청산 |
+| 016 | H4/8-B | 가상 Plan 출처 및 미확정 사유 한국어 표시. 전체 화면·Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | SEC/S8과 Collector 승인·격리 준비 및 실측 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 4차 후보
+
+사용자 WSL에서 3차 관리 소스 971개, Python 9,396개, JS 237개, 실제 HCL 9개와 고정식 14개를 확인했다. 이번 작업은 [Terraform Plan 연결 정책의 후보 쌍 평가](PHASE_7_H3_H4_DECLARED_POLICY.md)다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | Plan 지원 프로파일 추적 및 실환경 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | Plan 인라인 연결 정책의 전체 후보 쌍 집계. 다른 정책 형태와 다중 홉·중간장비 연계 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 동일 서브넷의 후보 충돌·NACL 경계 비적용 검수. 중간장비 및 실제 비교 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | EKS 동일 노드·Pod, hairpin/SNAT 구현·검수 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | 다중 ELB 대상 및 런타임 반환 근거 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 승인 기반 독립 읽기 전용 Collector 및 원본·Manifest 자동화 | OPEN | 미청산 |
+| 007 | H3/H4 | 동일 VPC Plan 후보 쌍과 연결 정책 집계. HCL 연결 정책과 다중 VPC·다중 홉 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | Plan 지문 재현·제외 주소 재입력. 토폴로지 편집 및 Windows Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 기존 구간 계산 한계 재사용. 대형 구성·취소·운영 성능 검수 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | EKS CNI·conntrack 경로 검증 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·앱 근거 연결 | OPEN | 미청산 |
+| 013 | H3/H4 | IAM 및 관리형 서비스의 계획/관측 합성 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 비권한 Docker·공급망·독립 호스트 검수 준비 | OPEN | 미청산 |
+| 016 | H4/8-B | Plan 정책 소속·조건부 집계 한국어 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 기존 로컬 경계, SEC/S8·Collector 승인·격리 및 실측 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 5차 후보
+
+사용자 WSL에서 4차 관리 소스 974개, Python 9,416개, JS 237개, 실제 HCL 9개와 고정식 14개를 확인했다. 이번 작업은 [HCL 선언 연결 정책과 후보 쌍](PHASE_7_H3_H4_HCL_JOINT_POLICY.md)이다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | Plan/HCL 지원 범위 추적과 실환경 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | HCL 연결 정책의 후보 쌍 집계. 추가 Plan 정책, 중간장비·다중 홉 연계 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 동일 서브넷 정책 경계 재검증. 중간장비 및 실제 비교 | PARTIAL | 미청산 |
+| 004 | H3/H4 | EKS 동일 노드·Pod, hairpin/SNAT 구현·검수 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | 다중 ELB 대상 및 런타임 반환 근거 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 승인 기반 독립 읽기 전용 Collector와 자료 자동화 | OPEN | 미청산 |
+| 007 | H3/H4 | Plan·HCL 후보 쌍의 연결 정책 검사. 다중 VPC·다중 홉 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | 원본 지문, 가정·제외주소 재입력. 토폴로지 편집 및 Windows Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 구간 계산 한계, 대형 구성·취소·운영 성능 검수 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | EKS CNI·conntrack 경로 검증 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·앱 근거 연결 | OPEN | 미청산 |
+| 013 | H3/H4 | IAM 및 관리형 서비스 계획/관측 합성 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 비권한 Docker·공급망·독립 호스트 검수 준비 | OPEN | 미청산 |
+| 016 | H4/8-B | HCL 정책 소속·미확정 한국어 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 로컬 경계 및 SEC/S8·Collector 승인·격리 실측 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+
+## Phase 7 H3/H4 6차 후보
+
+사용자 WSL에서 5차 관리 소스 976개, Python 9,436개 및 기존 실행 단계, JS 237개, 실제 HCL 9개와 고정식 14개를 확인했다. 이번 작업과 잔여 구현은 [H3/H4 6차와 잔여 과제](PHASE_7_H3_H4_REMAINING_IMPLEMENTATION.md)에 기록한다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | Plan/HCL 지원 범위 추적과 실환경 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | Plan 독립 SG·NACL 규칙과 후보 쌍 계산 통합. 추가 Plan 프로파일, 중간장비·다중 홉 연계 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | Plan 독립 NACL 규칙 순서와 양방향 포트 검수. 중간장비 및 실제 비교 | PARTIAL | 미청산 |
+| 004 | H3/H4 | EKS 동일 노드·Pod, hairpin/SNAT 구현·검수 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | 다중 ELB 대상 및 런타임 반환 근거 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 승인 기반 독립 읽기 전용 Collector와 자료 자동화 | OPEN | 미청산 |
+| 007 | H3/H4 | Plan 독립 정책과 HCL 후보 쌍 검수. 다중 VPC·다중 홉 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | 원본 지문, 가정·제외주소 재입력. 토폴로지 편집 및 Windows Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 구간 계산 한계, 대형 구성·취소·운영 성능 검수 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | EKS CNI·conntrack 경로 검증 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·앱 근거 연결 | OPEN | 미청산 |
+| 013 | H3/H4 | IAM 및 관리형 서비스 계획/관측 합성 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 비권한 Docker·공급망·독립 호스트 검수 준비 | OPEN | 미청산 |
+| 016 | H4/8-B | Plan 독립 규칙 적용 안내. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 로컬 경계 및 SEC/S8·Collector 승인·격리 실측 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+
+## Phase 7 H3/H4 7차 후보
+
+사용자 WSL 6차의 관리 소스 978개, Python 9,457개 및 기존 실행 단계, JS 237개, 실제 HCL 9개, 고정식 14개를 확인했다. 변경 범위와 적용 근거는 [H3/H4 통합 7차](PHASE_7_H3_H4_CONTINUOUS_PATHS.md)에 기록한다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 인증된 Plan 컨텍스트·반복·로컬 모듈 회귀 및 실환경 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | TGW 피어링 CIDR 및 참조 미확정, Plan 확장. 중간장비·Prefix List 연계 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | TGW 방향별 NACL 경계 및 EKS 노드 로컬 검수. NAT·실제 비교 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 다른 Pod의 동일 노드 조건부 Service 경로. 같은 Pod hairpin/SNAT | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB 가중 그룹과 여러 HCL 배치 후보 왕복. 실제 대상 선택·관측 및 추가 조합 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 승인 기반 독립 읽기 전용 Collector와 자료 자동화 | OPEN | 미청산 |
+| 007 | H3/H4 | TGW 피어링 순방향·반환 및 Plan 모델 통합. NAT·서비스 연계 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | Plan v2 배치 복원·키보드 이동·교체 감지. 전 화면과 Windows Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 구간 계산 한계, 대형 구성·취소·운영 성능 검수 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | EKS 노드 로컬 DNAT·조건부 반환 및 가정 표시. 실제 CNI·conntrack 검증 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·앱 근거 연결 | OPEN | 미청산 |
+| 013 | H3/H4 | ALB 다중 후보 경로. Endpoint/S3/IAM 계획·관측 합성 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 비권한 Docker·공급망·독립 호스트 검수 준비 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 중간 검사, EKS 가정 및 ALB 분기 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 로컬 경계 및 SEC/S8·Collector 승인·격리 실측 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+
+## Phase 7 H3/H4 8차 후보
+
+통합 7차 WSL 보고서 통과를 확인했다. 변경 범위와 Phase 8 인계 준비는 [H3/H4 통합 8차](PHASE_7_H3_H4_TRANSLATION_AND_EVIDENCE.md)에 기록한다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 지원 Plan의 로컬 고객 관리 Prefix List 검수. 실환경 비교 | OPEN | 미청산 |
+| 002 | H3/H4 | 고객 관리형 IPv4 Prefix List SG 연계. AWS 관리형 목록·중간장비 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | Public NAT 전후 포트 검수. 중간장비·실환경 비교 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 근거 결합된 같은 Pod hairpin/SNAT 조건부 구현. CNI 훅별 호스트 근거 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | HCL 다중 ALB 후보 왕복 검수. ELB/ECS/NLB/RDS 조합 및 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 Collector 승인 흐름과 읽기 전용 수집 자료 자동화 | OPEN | 미청산 |
+| 007 | H3/H4 | Public NAT 반환·Prefix List·S3 정책 병렬 판정. 사설 NAT 및 서비스 연계 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | Plan v2 배치·교체 감지·Packet Trace 진단. Windows Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 대형 구성·취소·운영 성능 시험 준비 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod DNAT/SNAT와 가정 표시. 실제 CNI·conntrack 및 훅별 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·앱 근거 연결 | OPEN | 미청산 |
+| 013 | H3/H4 | IaC S3 Bucket·Endpoint 정책 쌍. 전체 경로·IAM 유효 인가 연계 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 비권한 Docker·공급망·독립 호스트 패키징과 검수 준비 | OPEN | 미청산 |
+| 016 | H4/8-B | 주요 Packet Trace의 첫 중단·다음 확인·원시 근거. 전 화면과 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 로컬 경계 및 SEC/S8·Collector 승인·격리 검수 준비 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+
+## Phase 7 H3/H4 9차 후보
+
+통합 8차 WSL 보고서 통과를 확인했다. [9차 변경 범위](PHASE_7_H3_H4_COMPOSED_PATHS.md)와 [Phase 8 인계](PHASE_8_GPT_HANDOFF.md)를 연결했다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 지원 Plan의 로컬 고객 관리 Prefix List 검수. 실환경 비교 | OPEN | 미청산 |
+| 002 | H3/H4 | 사설 NAT·TGW와 변환 후 CIDR 검사. AWS 관리형 목록·중간장비 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | Public/Private NAT 변환·반환 검수. 중간장비·실환경 비교 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 근거 결합된 같은 Pod hairpin/SNAT 조건부 구현. CNI 훅별 호스트 근거 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | HCL 다중 ALB 후보 왕복 검수. ELB/ECS/NLB/RDS 조합 및 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 사설 NAT와 TGW 왕복 통합. 추가 중간장비·서비스 연계 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | Plan v2 배치·Packet Trace·인계 절차. Windows Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 대형 구성·취소·운영 성능 시험 준비 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod DNAT/SNAT와 가정 표시. 실제 CNI·conntrack 및 훅별 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·앱 근거 연결 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 동일 요청의 IAM·Bucket·Endpoint 결합과 독립 진단. 모델 범위 및 실제 비교 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 사설 NAT 변환·S3 요청별 인가 근거. 전 화면과 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+
+## Phase 7 H3/H4 10차 후보
+
+통합 9차 WSL 보고서 통과를 확인했다. [10차 변경 범위](PHASE_7_H3_H4_SERVICE_AND_RUNTIME.md)와 검수 절차를 갱신했다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 사설 NAT·TGW와 변환 후 CIDR 검사. AWS 관리형 목록·중간장비 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | Public/Private NAT 변환·반환 검수. 중간장비·실환경 비교 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/SNAT 및 워크로드 변환 표시. CNI 훅별 근거 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | HCL·Plan·인벤토리 관계와 ELB 대상별 구간 통합. 실제 대조 및 추가 조합 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | Plan v2 배치·Packet Trace·인계 절차. Windows Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 대형 구성·취소·운영 성능 시험 준비 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod 변환·역변환 화면 복원. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | 대상별 RDS·구성원 근거와 기존 S3 결합. 실제 비교 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 런타임 독립 근거 및 EKS 변환 표시와 다중 서비스 분기. 전 화면과 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 11차 후보
+
+통합 10차 사용자 WSL 보고서가 통과했다. [11차 구현 및 GPT 인수인계 대장](PHASE_7_H3_H4_GPT_HANDOFF.md)에 구현, 검수 결과와 인계 조건을 기록한다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | TGW 표 고객 관리형 IPv4 참조와 v2 AWS 관리형 S3·DynamoDB 목록 회귀. 중간장비 및 추가 표 조합 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | Public/Private NAT 변환·반환 검수. 중간장비·실환경 비교 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin v3의 제출 CNI 훅과 정책 근거. 적용 범위 및 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | TGW 표 근거·S3 인가의 경로 결합. 중간장비 추가 조합과 동일 논리 구성 실제 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace의 교체 전 결과·재현 가정 폐기와 내보내기 보호. Windows Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 대형 구성·취소·운영 성능 시험 준비 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 과거 CNI 변환 전후 근거와 TGW 목록 설명. 전 화면과 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 12차 후보
+
+11차 WSL 검수 통과, 12차는 적용 검수 대기.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | TGW 추가 표·중간장비 조합 및 실효 정책 통합 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 동일 Subnet 방향별 근거 보존·NAT 구현 유지. 중간장비 연속 경로 및 실환경 비교 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 공통 방향별 경로 제한 재사용. 중간장비 추가 조합 및 동일 논리 구성 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 명시적 대기 취소·오래된 결과 폐기. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 5 MiB 파일·8 MiB 요청 경계 및 대기 취소. 서버 계산 취소·대형 구성 성능 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 방향별 제한·독립 근거 한국어 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+
+## Phase 7 H3/H4 13차 후보
+
+12차 WSL 검수 통과. 13차 적용 검수 대기. 변경 근거·테스트·후속 실측은 [13차 상세](PHASE_7_H3_H4_RC13_TGW_INDEPENDENT_LAYERS.md).
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | TGW 단일·다중 표의 독립 근거 확보. 추가 표·중간장비 연속 경로 및 실효 정책 통합 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 동일 Subnet·TGW 방향별 독립 근거 확보. 중간장비 연속 경로 및 실환경 비교 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | TGW 세 층 독립 근거 통합. 중간장비 추가 조합 및 동일 논리 구성 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 명시적 대기 취소·오래된 결과 폐기. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 5 MiB 파일·8 MiB 요청 경계 및 대기 취소. 서버 계산 취소·대형 구성 성능 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 단계·제한·표 ID와 독립 근거 한국어 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.

@@ -41,12 +41,16 @@ for kind in ('alb', 'nlb'):
     MODES['ecs_path_' + kind] = (inspect_ecs_elb_paths, ELB_FILES + ('node',), ELB_PARAMS, kwfiles, ELB_PATH_PARAMS + kwparams, ('prefix_list',))
 
 
-def analyze_workload_upload(data, current_identity):
+def analyze_workload_upload(data, current_identity, *, external_client=False, allow_partial_targets=False):
     if not isinstance(data, dict) or set(data) != {'input_identity', 'mode', 'files', 'params'} or data['input_identity'] != current_identity:
         raise ValueError('Invalid or stale workload request')
     mode = data['mode']
     if not isinstance(mode, str) or mode not in MODES:
         raise ValueError('Unknown workload mode')
+    if type(external_client) is not bool or (external_client and mode not in ('ecs_path_alb', 'ecs_path_nlb')):
+        raise ValueError('External client requires an explicit ELB path mode')
+    if type(allow_partial_targets) is not bool or (allow_partial_targets and mode not in ('ecs_path_alb', 'ecs_path_nlb')):
+        raise ValueError('Partial targets require an explicit ELB path mode')
     engine, files, params, kwfiles, kwparams, optional = MODES[mode]
     required = set(files + kwfiles)
     entries, values = data['files'], data['params']
@@ -71,9 +75,12 @@ def analyze_workload_upload(data, current_identity):
             raise ValueError('Invalid workload parameter')
         elif key == 'client_ip' and str(IPv4Address(value)) != value:
             raise ValueError('Explicit IPv4 required')
+    network_scope = {'external_client': True} if external_client else {}
+    if allow_partial_targets:
+        network_scope['allow_partial_targets'] = True
     result = engine(*(raws[k] for k in files), *(values[k] for k in params),
                     **{k + '_raw': raws[k] for k in kwfiles + optional if k in raws},
-                    **{k: values[k] for k in kwparams})
+                    **{k: values[k] for k in kwparams}, **network_scope)
     # Wrong LB type must not be presented under the selected mode. Unresolved type stays unresolved.
     if mode.startswith(('ecs_service_', 'ecs_path_')):
         svc = result.get('service_correlation', result)

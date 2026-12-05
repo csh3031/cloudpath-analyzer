@@ -8,9 +8,11 @@ from backend.iac.resource_address import resource_kind, parse_reference
 LIST = 'aws_ec2_managed_prefix_list'
 ENTRY = 'aws_ec2_managed_prefix_list_entry'
 LIMIT = 512
+TYPES = {LIST, ENTRY}
 
 
-def _projection(resources, states, plan):
+def project_declared_prefix_lists(resources, states, *, plan):
+    """Return internal verified declarations by exact list address."""
     lists = {r.id: r for r in resources if r.provider == 'aws' and resource_kind(r.id) == LIST}
     attached = {a: [] for a in lists}
     unresolved_owner = False
@@ -71,7 +73,8 @@ def _projection(resources, states, plan):
 
 
 def compare_prefix_lists(left, right, states):
-    l, r = _projection(left, {}, False), _projection(right, states, True)
+    l = project_declared_prefix_lists(left, {}, plan=False)
+    r = project_declared_prefix_lists(right, states, plan=True)
     return [{'address': a, 'field': 'prefix_list_entries',
              'status': 'NOT_COMPARABLE' if l.get(a) is None or r.get(a) is None else
                        'SAME_DECLARED_PREFIX_LIST' if l[a] == r[a] else 'DIFFERENT_DECLARED_PREFIX_LIST'}

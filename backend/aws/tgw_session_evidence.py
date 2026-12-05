@@ -6,8 +6,9 @@ from ipaddress import IPv4Address, IPv4Network
 from backend.aws.peering_evidence import _load, _timestamp
 from backend.aws.policy_evidence import _acl, _sg, _port
 from backend.aws.prefix_list_evidence import load_link_prefix_lists
+from backend.aws.private_nat_evidence import read_private_nat_hypothesis
 from backend.iac.plan_adapter import _read
-from backend.aws.tgw_evidence import trace_transit_gateway
+from backend.aws.tgw_evidence import CHAIN_FORMAT, tgw_prefix_list_times, trace_transit_gateway
 
 
 def _tgw_references(raw, route, a, b, ai, bi, doc, prefix_raws):
@@ -25,6 +26,7 @@ def _tgw_references(raw, route, a, b, ai, bi, doc, prefix_raws):
         raise ValueError('Invalid TGW SG reference envelope')
     stamps=[_timestamp(x) for x in (ev['collected_at'],a['collected_at'],b['collected_at'],doc['collected_at'])]
     stamps.extend(_timestamp(_read(x)['collected_at']) for x in prefix_raws if x is not None)
+    stamps.extend(map(_timestamp,tgw_prefix_list_times(doc)))
     gap=(max(stamps)-min(stamps)).total_seconds()
     summary=dict(input_identity='sha256-tgw-sg-references-v1:'+hashlib.sha256(raw).hexdigest(),time_gap_seconds=gap,status='UNRESOLVED',reason=None,matched_records=0,live_observation=False)
     def unresolved(reason): return {},dict(summary,reason=reason)
@@ -91,17 +93,33 @@ def _tgw_references(raw, route, a, b, ai, bi, doc, prefix_raws):
 
 
 def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destination_ip,
-                        source_port, destination_port, *, source_prefix_list_raw=None, destination_prefix_list_raw=None, sg_reference_raw=None):
+                        source_port, destination_port, *, source_prefix_list_raw=None, destination_prefix_list_raw=None,
+                        sg_reference_raw=None, private_nat_raw=None):
     if not _port(source_port) or not _port(destination_port):
         raise ValueError('Expected explicit TCP ports in 1..65535')
-    route = trace_transit_gateway(source_raw, destination_raw, tgw_raw, source_ip, destination_ip, source_prefix_list_raw=source_prefix_list_raw, destination_prefix_list_raw=destination_prefix_list_raw)
+    nat_mode = private_nat_raw is not None
+    private_nat = read_private_nat_hypothesis(private_nat_raw,(source_port,destination_port)) if nat_mode else None
+    route = trace_transit_gateway(source_raw, destination_raw, tgw_raw, source_ip, destination_ip,
+                                  source_prefix_list_raw=source_prefix_list_raw, destination_prefix_list_raw=destination_prefix_list_raw,
+                                  private_nat=private_nat)
     aid, a, ai = _load(source_raw)
     bid, b, bi = _load(destination_raw)
-    (al, bl), _ = load_link_prefix_lists(source_prefix_list_raw, destination_prefix_list_raw, aid, bid, a, b, _read(tgw_raw)['collected_at'])
-    reference_map,reference_summary=_tgw_references(sg_reference_raw,route,a,b,ai,bi,_read(tgw_raw),(source_prefix_list_raw,destination_prefix_list_raw))
+    doc = _read(tgw_raw)
+    chain = doc['format'] == CHAIN_FORMAT
+    (al, bl), _ = load_link_prefix_lists(source_prefix_list_raw, destination_prefix_list_raw, aid, bid, a, b, doc['collected_at'])
+    if chain or nat_mode:
+        reference_map = {}
+        reference_summary = (dict(status='UNRESOLVED',
+                                  reason='PRIVATE_NAT_SG_REFERENCE_UNSUPPORTED' if nat_mode else 'TGW_CHAIN_SG_REFERENCES_UNSUPPORTED',
+                                  matched_records=0, live_observation=False) if sg_reference_raw is not None else None)
+    else:
+        reference_map, reference_summary = _tgw_references(
+            sg_reference_raw, route, a, b, ai, bi, doc, (source_prefix_list_raw, destination_prefix_list_raw))
     ae, be = route['source_endpoint'], route['destination_endpoint']
+    wire = route.get('private_nat_endpoint')
+    assumption = route.get('private_nat_hypothesis')
     request, response = [], []
-    result = dict(analysis_type='STATIC_AWS_SINGLE_TGW_TCP_CONSTRAINTS',
+    result = dict(analysis_type='STATIC_AWS_TGW_PEERING_CHAIN_TCP_CONSTRAINTS' if chain else 'STATIC_AWS_SINGLE_TGW_TCP_CONSTRAINTS',
                   **{k: route[k] for k in ('source_input_identity','destination_input_identity','tgw_input_identity')},
                   scenario=dict(source_ip=source_ip,destination_ip=destination_ip,source_port=source_port,destination_port=destination_port,protocol='tcp'),
                   route=route,request=request,response=response,live_observation=False,
@@ -112,11 +130,23 @@ def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destina
                                'Conditional reply is not a packet observation. No AWS calls or packet transmission.'])
 
     if source_prefix_list_raw is not None or destination_prefix_list_raw is not None:
-        result['limitations'][3] = 'SG references remain unresolved; inventory-bound IPv4 prefix lists supported for SG and VPC routes only; runtime tracking unverified.'
+        result['limitations'][3] = 'SG references remain unresolved; inventory-bound IPv4 prefix lists supported for SG and VPC routes; runtime tracking unverified.'
 
     if reference_summary is not None:
         result['sg_reference_evidence']=reference_summary
-        result['limitations'][3]='Direct single-TGW inbound SG reference candidates require separately bound metadata, enabled gateway/attachments and supported AZs. Outbound references unresolved; runtime tracking unverified.'
+        if not chain:
+            result['limitations'][3]='Direct single-TGW inbound SG reference candidates require separately bound metadata, enabled gateway/attachments and supported AZs. Outbound references unresolved; runtime tracking unverified.'
+    if chain:
+        result['limitations'][1] = 'Same-region TGW peering with explicit per-side associations; primary IPv4, single-ENI EC2 and same-AZ endpoint attachment subnets.'
+        result['limitations'][3] = 'SG references across TGW peering are not evaluated. Runtime tracking, host and application state remain unverified.'
+    if nat_mode:
+        result.update(analysis_type='STATIC_AWS_PRIVATE_NAT_TGW_TCP_CONSTRAINTS',
+                      private_nat_hypothesis=assumption or dict(status='UNKNOWN',reason=route['reason']))
+        result['limitations'][1:4] = [
+            'Same-region primary IPv4 VPCs with distinct client, private NAT and source attachment subnets.',
+            'Return to the translated private address and original client are separate conditional legs.',
+            'SG references are not evaluated across NAT; translation state and application state remain unverified.',
+        ]
 
     def reserved(inv, ep):
         net=IPv4Network(next(s['CidrBlock'] for s in inv['Subnets'] if s['SubnetId']==ep['subnet_id']))
@@ -136,28 +166,18 @@ def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destina
         tracked=dict(status='CONDITIONAL',reason='REQUIRES_ESTABLISHED_TRACKED_REQUEST')
         skip=dict(status='NOT_APPLICABLE',reason='TGW_SAME_SUBNET_DESTINATION_NACL_NOT_EVALUATED')
         # Keep each route layer separate; a missing layer cannot be rendered as a pass.
-        def route_step(key, accepted, final=False):
+        def route_step(key):
             layer=r.get(key)
             if not layer:
-                return dict(status='UNKNOWN',reason=r['reason'],route_evidence=None)
+                return dict(status='UNKNOWN',reason=r.get('tgw_route_reason',r['reason']),route_evidence=None)
             status=layer['status']; reason=layer['reason']
-            if status==accepted:
-                status='ALLOW_CANDIDATE'
-                if final and r['status']!='TGW_ROUTE_CANDIDATE':
-                    status=r['status'] if r['status'] in ('BLOCKED','UNKNOWN') else 'UNKNOWN'; reason=r['reason']
+            if status=='ACTIVE_ROUTE_CANDIDATE': status='ALLOW_CANDIDATE'
             elif status!='BLOCKED': status='UNKNOWN'
-            # A successful low-level lookup does not establish the selected target.
-            if key=='source_route' and status=='ALLOW_CANDIDATE' and not r.get('tgw_route_table_id'):
-                status='UNKNOWN';reason=r['reason']
-            if key=='tgw_route' and status=='ALLOW_CANDIDATE' and not r.get('destination_local_route'):
-                status='UNKNOWN';reason=r['reason']
             return dict(status=status,reason=reason,route_evidence=layer,route_table_id=layer.get('route_table_id') or (r.get('tgw_route_table_id') if key=='tgw_route' else None))
-        sr=route_step('source_route','ACTIVE_ROUTE_CANDIDATE')
-        dr=route_step('destination_local_route','ACTIVE_ROUTE_CANDIDATE',True)
-        for inv, row in ((si,sr),(di,dr)):
-            table=next((t for t in inv['RouteTables'] if t['RouteTableId']==row.get('route_table_id')), {})
-            if table.get('PropagatingVgws'):
-                row.update(status='UNKNOWN',reason='ROUTE_PROPAGATION_NOT_IN_SCOPE')
+        sr=route_step('source_route')
+        dr=route_step('destination_local_route')
+        if da==dst['subnet_id'] and dr['status']!='ALLOW_CANDIDATE':
+            skip=dict(status='UNKNOWN',reason='TGW_SAME_SUBNET_NACL_APPLICABILITY_UNCONFIRMED')
         reply=rows is response
         def sg(inv,ep,peer,egress):
             def match(gid,i,j,pair):
@@ -167,17 +187,41 @@ def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destina
                 if ref is None or pair!={'GroupId':ref} or ref not in peer['security_group_ids'] or not ep.get('eni_id') or not peer.get('eni_id') or ep['eni_id']==peer['eni_id']: return None
                 return dict(referenced_group_id=ref,peer_eni_id=peer['eni_id'],peer_private_ip=peer['private_ip'],reference_scope='DIRECT_SINGLE_TGW_PRIVATE_ENI',transit_gateway_id=route['transit_gateway_id'],reference_evidence_identity=reference_summary['input_identity'],reference_pair_index=j)
             return _sg({g['GroupId']:g for g in inv['SecurityGroups']},ep,peer,egress,port,prefix_lists=al if inv is ai else bl,peer_reference=match if reference_map else None)
+        tgw_steps = []
+        for seq, hop in enumerate(r.get('gateway_hops', ()), 1):
+            details = {**hop, 'status': 'ALLOW_CANDIDATE' if hop['status'] == 'ACTIVE_ROUTE_CANDIDATE' else hop['status']}
+            tgw_steps.append((f'TGW_ROUTE_HOP_{seq}', details, None, None))
+        if not tgw_steps:
+            tgw_steps.append(('TGW_ROUTE', route_step('tgw_route'),src,sa))
         steps=[('SOURCE_SG_EGRESS',tracked if reply else sg(si,src,dst,True),src,None),
                ('SOURCE_WORKLOAD_NACL_EGRESS',acl(si,src['subnet_id'],dst,True),src,None),
                ('SOURCE_VPC_ROUTE',sr,src,None),
                # AWS applies attachment ingress (original source IP) on traffic toward TGW.
                ('SOURCE_ATTACHMENT_NACL_INGRESS',acl(si,sa,src,False),src,sa),
-               ('TGW_ROUTE',route_step('tgw_route','ACTIVE_ROUTE_CANDIDATE'),src,sa),
+               *tgw_steps,
                ('DESTINATION_ATTACHMENT_LOCAL_ROUTE',dr,dst,da),
                # AWS: no NACL evaluation from TGW to instance in same subnet.
                ('DESTINATION_ATTACHMENT_NACL_EGRESS',skip if da==dst['subnet_id'] else acl(di,da,dst,True),dst,da),
                ('DESTINATION_WORKLOAD_NACL_INGRESS',skip if da==dst['subnet_id'] else acl(di,dst['subnet_id'],src,False),dst,None),
                ('DESTINATION_SG_INGRESS',tracked if reply else sg(di,dst,src,False),dst,None)]
+        if nat_mode:
+            nat_status = dict(status='CONDITIONAL',reason='PRIVATE_NAT_REPLY_STATE_ASSUMED' if reply else 'PRIVATE_NAT_SNAT_PORT_ASSUMED')
+            if reply:
+                steps = steps[:-1] + [
+                    ('PRIVATE_NAT_REVERSE_MAPPING',nat_status,wire,None),
+                    ('PRIVATE_NAT_CLIENT_RETURN_ROUTE',route['private_nat_return_route'],wire,None),
+                    ('PRIVATE_NAT_CLIENT_EGRESS',_acl(ai['NetworkAcls'],wire,ae,True,source_port),wire,None),
+                    ('PRIVATE_NAT_CLIENT_INGRESS',_acl(ai['NetworkAcls'],ae,be,False,source_port),ae,None),
+                    ('PRIVATE_NAT_CLIENT_SG_INGRESS',tracked,ae,None),
+                ]
+            else:
+                steps = [
+                    ('PRIVATE_NAT_CLIENT_SG_EGRESS',sg(ai,ae,dst,True),ae,None),
+                    ('PRIVATE_NAT_CLIENT_NACL_EGRESS',_acl(ai['NetworkAcls'],ae,dst,True,port),ae,None),
+                    ('PRIVATE_NAT_CLIENT_ROUTE',route['private_nat_source_route'],ae,None),
+                    ('PRIVATE_NAT_SUBNET_INGRESS',_acl(ai['NetworkAcls'],wire,ae,False,port),wire,None),
+                    ('PRIVATE_NAT_SNAT',nat_status,wire,None),
+                ] + steps[1:]
         active=enabled; stop=None; status='CONDITIONAL_CANDIDATE' if enabled else 'NOT_EVALUATED'
         for stage,ev,ep,sub in steps:
             was=active; active=add(rows,stage,ev,active,ep,sub)
@@ -192,8 +236,20 @@ def analyze_tgw_session(source_raw, destination_raw, tgw_raw, source_ip, destina
         add(request,'TGW_SCOPE',dict(status='UNKNOWN',reason='AWS_RESERVED_SUBNET_ADDRESS'),True)
         req,stop='UNKNOWN','TGW_SCOPE'; resp,rstop='NOT_EVALUATED',None
     else:
-        req,stop=direction(request,ae,be,ai,bi,route['request'],route['response'],destination_port,True)
-        resp,rstop=direction(response,be,ae,bi,ai,route['response'],route['request'],source_port,req=='CONDITIONAL_CANDIDATE')
+        tg_source = wire if nat_mode else ae
+        reply_port = assumption['translated_source_port'] if nat_mode else source_port
+        req,stop=direction(request,tg_source,be,ai,bi,route['request'],route['response'],destination_port,True)
+        resp,rstop=direction(response,be,tg_source,bi,ai,route['response'],route['request'],reply_port,req=='CONDITIONAL_CANDIDATE')
+        if nat_mode:
+            result['translated_tuples'] = {
+                'request_after_snat': {'source_ip':wire['private_ip'],'source_port':reply_port,
+                                       'destination_ip':destination_ip,'destination_port':destination_port},
+                'return_before_reverse_nat': {'source_ip':destination_ip,'source_port':destination_port,
+                                              'destination_ip':wire['private_ip'],'destination_port':reply_port},
+                'return_after_reverse_nat': {'source_ip':destination_ip,'source_port':destination_port,
+                                             'destination_ip':source_ip,'destination_port':source_port},
+            }
+    nat_assumptions = assumption.get('assumptions',[]) if assumption else []
     return dict(result,request_status=req,response_status=resp,first_request_stop=stop,
                 conditional_first_response_stop=rstop,session_status='BLOCKED' if req=='BLOCKED' else 'UNKNOWN',
-                response_assumptions=['REQUEST_DELIVERY_PREDICTED','TCP_REPLY_CONNECTION_TRACKED'])
+                response_assumptions=['REQUEST_DELIVERY_PREDICTED','TCP_REPLY_CONNECTION_TRACKED',*nat_assumptions])

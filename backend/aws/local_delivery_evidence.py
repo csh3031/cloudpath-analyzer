@@ -35,3 +35,13 @@ def subnet_policy(acl_check, inv, start, end, egress, port, local):
             return dict(status='NOT_APPLICABLE',reason='DIRECT_SAME_SUBNET_NO_NACL_BOUNDARY')
         return dict(status='UNKNOWN',reason='SAME_SUBNET_NACL_APPLICABILITY_UNCONFIRMED')
     return acl_check(inv['NetworkAcls'],start,end,egress,port)
+
+
+def unresolved_local_direction(local, start, stage, *, reply, enabled):
+    """Preserve an unsupported on-link guard without treating it as a hop or policy deny."""
+    if not local or local['status'] == 'ALLOW_CANDIDATE':
+        return None
+    mode = ('CONDITIONAL_CHECK' if reply else 'PREDICTED_PATH') if enabled else 'INDEPENDENT_CHECK'
+    row = dict(stage=stage, status='UNKNOWN', reason=local['reason'], evaluation_mode=mode,
+               eni_id=start['eni_id'], subnet_id=start['subnet_id'], route_evidence=local)
+    return [row], ('UNKNOWN' if enabled else 'NOT_EVALUATED'), (stage if enabled else None)

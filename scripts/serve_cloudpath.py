@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from backend.analyzer.forwarding_analyzer import _endpoint, _ip
 from backend.iac.session_projection import evaluate_projected_session, FLAGS
-from backend.iac.upload_snapshot import validate_files, load_snapshot, MAX_BODY, MAX_BYTES, MAX_FILES
+from backend.iac.upload_snapshot import validate_files, load_snapshot, package_project_folder, MAX_BODY, MAX_BYTES, MAX_FILES
 from backend.models.diagnostics import CommunicationScenario
 from backend.analyzer.graph_analyzer import analyze_graphs
 from backend.output.topology_html import build_resource_display, render_topology_html
@@ -157,7 +157,7 @@ class AnalysisApp:
         return result
 
 
-    def analyze_aws_egress(self, data):
+    def analyze_aws_egress(self, data, *, nat_return_raw=None):
         from ipaddress import IPv4Address
         from backend.aws.egress_session_evidence import analyze_internet_egress_session
         if self._aws_raw is None:
@@ -173,7 +173,9 @@ class AnalysisApp:
         for k in ('source_port','destination_port'):
             if type(data[k]) is not int or not 1 <= data[k] <= 65535:
                 raise ValueError('Invalid TCP port')
-        result = analyze_internet_egress_session(self._aws_raw,self.endpoints[data['source']]['ip'],dst,data['source_port'],data['destination_port'])
+        result = analyze_internet_egress_session(
+            self._aws_raw, self.endpoints[data['source']]['ip'], dst, data['source_port'],
+            data['destination_port'], nat_return_raw=nat_return_raw)
         if result['input_identity'] != self.identity:
             raise ValueError('Result identity mismatch')
         return result
@@ -271,6 +273,11 @@ def create_server(app, port=8001):
                 return self.reply(200, (ROOT/'frontend/static/s3_viewer.html').read_bytes(), 'text/html; charset=utf-8')
             if urlsplit(self.path).path == '/rds':
                 return self.reply(200, (ROOT/'frontend/static/rds_viewer.html').read_bytes(), 'text/html; charset=utf-8')
+            if urlsplit(self.path).path == '/workspace':
+                return self.reply(200, (ROOT/'frontend/static/path_workspace.html').read_bytes(), 'text/html; charset=utf-8')
+            if urlsplit(self.path).path == '/api/path-workspace':
+                from backend.iac.path_workspace import workspace_context
+                return self.reply(200, workspace_context(app))
             if urlsplit(self.path).path == '/api/context':
                 return self.reply(200, app.context())
             return self.reply(404, {'error':'Not found'})
@@ -279,15 +286,15 @@ def create_server(app, port=8001):
             if not self.host_ok() or self.headers.get('Origin') != 'http://' + self.headers.get('Host','') or not secrets.compare_digest(self.headers.get('X-CloudPath-Token',''),app.token):
                 return self.reply(403, {'error':'Local origin/token required'})
             path = urlsplit(self.path).path
-            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare'):
+            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace'):
                 return self.reply(404, {'error':'Not found'})
             try:
                 length = int(self.headers.get('Content-Length','0'))
-                limit = MAX_BODY if path in ('/api/upload','/api/aws-evidence','/api/aws-peering','/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare') else 16384
+                limit = MAX_BODY if path in ('/api/upload','/api/aws-evidence','/api/aws-peering','/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace') else 16384
                 if not 0 < length <= limit or self.headers.get_content_type() != 'application/json' or self.headers.get('Transfer-Encoding'):
                     raise ValueError('JSON body required within size limit')
                 raw_body = self.rfile.read(length)
-                if path in ('/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare'):
+                if path in ('/api/upload', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace'):
                     from backend.iac.plan_adapter import _read
                     if len(raw_body) != length:
                         raise ValueError('Incomplete JSON body')
@@ -295,12 +302,17 @@ def create_server(app, port=8001):
                 else:
                     body = json.loads(raw_body)
                 if path == '/api/upload':
-                    if not isinstance(body, dict) or not {'input_identity','files'} <= set(body) <= {'input_identity','files','root','tfvars'} or body['input_identity'] != app.identity:
+                    if (not isinstance(body, dict) or not {'input_identity'} <= set(body) <= {'input_identity','files','folder_files','root','tfvars'}
+                            or len(set(body) & {'files', 'folder_files'}) != 1 or body['input_identity'] != app.identity):
                         raise ValueError('Stale input; reload the page')
                     # Commit only after successful parsing, indexing and rendering.
-                    candidate = load_web_app(body['files'], **{k: body[k] for k in ('root', 'tfvars') if k in body})
+                    files = body['files'] if 'files' in body else package_project_folder(body['folder_files'])
+                    candidate = load_web_app(files, **{k: body[k] for k in ('root', 'tfvars') if k in body})
                     app = candidate
                     result = app.context()
+                elif path == '/api/path-workspace':
+                    from backend.iac.path_workspace import analyze_workspace
+                    result = analyze_workspace(app, body)
                 elif path == '/api/aws-analyze':
                     result = app.analyze_aws(body)
                 elif path == '/api/aws-egress':
@@ -354,6 +366,8 @@ def create_server(app, port=8001):
             except (ValueError, TypeError, UnicodeError, TimeoutError) as exc:
                 if path == '/api/upload':
                     return self.reply(400, {'error':str(exc) if isinstance(exc, ValueError) else 'Invalid upload'})
+                if path == '/api/path-workspace':
+                    return self.reply(400, {'error':'통합 경로 입력 오류. 현재 지문, 입력 필드와 증거 파일을 확인하세요.'})
                 if path == '/api/iac-compare':
                     return self.reply(400, {'error':'IaC 선언 비교 입력 오류: 파일 형식, 크기, 지원 범위 및 현재 입력 지문을 확인하세요.'})
                 if path == '/api/iac-services':

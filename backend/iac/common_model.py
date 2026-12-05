@@ -59,9 +59,14 @@ PLAN_STATES = {'PLANNED_VALUE', 'UNKNOWN_AFTER_APPLY', 'SENSITIVE', 'NOT_PROVIDE
 
 
 def project_common_model(resources, *, source, provenance=()):
-    if source not in ('TERRAFORM_HCL', 'TERRAFORM_PLAN_JSON'):
+    if source not in ('TERRAFORM_HCL', 'TERRAFORM_PLAN_JSON', 'AWS_INVENTORY_JSON'):
         raise ValueError('Unsupported common IaC evidence source')
     plan = source == 'TERRAFORM_PLAN_JSON'
+    inventory = source == 'AWS_INVENTORY_JSON'
+    presence = ('PLANNED_VALUE' if plan else
+                'INVENTORY_PRESENT_UNVERIFIED' if inventory else 'HCL_PRESENT_UNVERIFIED')
+    relation_evidence = ('RESOLVED_PLAN_ID_LINK' if plan else
+                         'SUPPLIED_INVENTORY_ID_LINK' if inventory else 'EXACT_HCL_DECLARATION_LINK')
     states = {p['resource']: p for p in provenance}
     if len(resources) > MAX_ROWS:
         raise ValueError('Common IaC resource limit exceeded')
@@ -85,10 +90,10 @@ def project_common_model(resources, *, source, provenance=()):
                 return s if s in PLAN_STATES else 'UNRESOLVED_REFERENCE_OR_VALUE'
             # HCL source does not carry authoritative provider sensitivity masks.
             # Never export the attribute value or label it as known/non-sensitive.
-            return 'HCL_PRESENT_UNVERIFIED' if field in attrs else 'NOT_PROVIDED'
+            return presence if field in attrs else 'NOT_PROVIDED'
         row = {'address': address, 'kind': kind, 'native_id_status':
                p.get('native_id_status') if plan and p.get('native_id_status') in PLAN_STATES
-               else 'NOT_PROVIDED' if plan else 'NOT_OBSERVED', 'relationships': [],
+               else 'NOT_PROVIDED' if plan else presence if inventory else 'NOT_OBSERVED', 'relationships': [],
                'policy_fields': {f: status(f) for f in POLICY_FIELDS.get(kind, ())}}
         for field in LINK_FIELDS.get(kind, ()):
             work -= 1
@@ -98,7 +103,7 @@ def project_common_model(resources, *, source, provenance=()):
             state = status(field)
             rel = {'field': field, 'value_status': state, 'targets': [], 'evidence': 'NOT_ESTABLISHED'}
             row['relationships'].append(rel)
-            if state != ('PLANNED_VALUE' if plan else 'HCL_PRESENT_UNVERIFIED'):
+            if state != presence:
                 continue
             target_kind, multiple = LINKS[field]
             value = attrs.get(field)
@@ -109,13 +114,18 @@ def project_common_model(resources, *, source, provenance=()):
             work -= len(seq)
             found = [parse_reference(v, attribute='id', wrapped_only=True, aws_only=True) if isinstance(v, str) and len(v) <= 1024 else None for v in seq]
             if any(eligible.get(t) != target_kind for t in found):
+                if inventory:
+                    incomplete = True
                 continue
             found = sorted(set(found))
             if len(found) > targets_left:
                 incomplete = True
                 continue
             targets_left -= len(found)
-            rel.update(targets=found, evidence='RESOLVED_PLAN_ID_LINK' if plan else 'EXACT_HCL_DECLARATION_LINK')
+            rel.update(targets=found, evidence=relation_evidence)
+        if inventory:
+            rows.append(row)
+            continue
         row['inline_policy_projection'] = {f: normalized_inline(index[address], f, source=source,
             states=p.get('attributes', {}), kinds=eligible, budget=policy_budget)[0]
             for f in INLINE_FIELDS.get(kind, ())}
@@ -125,7 +135,9 @@ def project_common_model(resources, *, source, provenance=()):
     result = {'schema': 'cloudpath-iac-evidence-v1', 'source': source,
             'resources': rows, 'incomplete': incomplete, 'connectivity_status': 'NOT_EVALUATED',
             'policy_equivalence': 'NOT_EVALUATED',
-            'address_constraints': address_constraints(resources, provenance, source=source)}
+            'address_constraints': [] if inventory else address_constraints(resources, provenance, source=source)}
+    if inventory:
+        return result
     iam = project_iam_declarations(resources, source=source, provenance=provenance)
     if iam['resources']:
         result['iam_declarations'] = iam

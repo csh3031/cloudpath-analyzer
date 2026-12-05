@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>통합 경로 분석 · CloudPath Analyzer</title>
+<style>
+:root{color-scheme:light;--ink:#172942;--muted:#51637a;--edge:#d5dfeb;--brand:#194987;--paper:#fff;background:#f4f7fb;font-family:system-ui,sans-serif;color:var(--ink)}
+body{max-width:1240px;margin:auto;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:1.8rem;margin:0} h2{margin:0 0 12px;font-size:1.2rem} h3{font-size:1rem;margin-bottom:8px}
+a{color:var(--brand)} .small,p[role=status]{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:minmax(310px,1fr) minmax(330px,1.25fr);gap:16px;margin-top:16px}
+section,details.panel{padding:16px;background:var(--paper);border:1px solid var(--edge);border-radius:9px;margin:0 0 14px}
+summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere} label{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-weight:500;min-width:0}
+fieldset{min-width:0;border:1px solid var(--edge);border-radius:6px;margin:12px 0;padding:8px 12px}
+input,textarea,select,button{font:inherit;color:inherit} input:not([type=checkbox]),textarea,select{background:white;border:1px solid #9caec3;border-radius:5px;padding:6px;max-width:100%;box-sizing:border-box}
+textarea{width:100%;resize:vertical} input[type=file]{font-size:.85rem;width:100%}
+.check{flex-direction:row;align-items:center}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+button{border:1px solid var(--brand);border-radius:6px;background:var(--brand);color:white;padding:7px 12px;cursor:pointer}
+button.secondary{background:white;color:var(--brand)}button:disabled{opacity:.55;cursor:default}
+.code{font-family:monospace;font-size:.83rem;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font-size:.84rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:7px;text-align:left;vertical-align:top;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+.ok{color:#13583c}.bad,.error{color:#902721}.unknown{color:#67440b}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+[data-wrap=wide]{grid-column:1/-1}
+@media(max-width:800px){body{padding:14px}main{display:block}}
+@media(max-width:440px){.fields{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>통합 경로 분석</h1>
+<nav aria-label="분석 화면"><a href="/">구조도 · 패킷 흐름</a> <span aria-hidden="true"> / </span> <a href="/iac-compare">IaC 선언 비교</a> <span aria-hidden="true"> / </span> <a href="/iac-iam">IAM 증거</a></nav>
+</header>
+<p id="context-status" role="status" aria-live="polite">현재 입력을 확인하는 중입니다.</p>
+<button id="reload-context" type="button" class="secondary" hidden>현재 서버 입력 다시 확인</button>
+<main>
+<div>
+<details class="panel">
+<summary>현재 분석 입력 교체</summary>
+<form id="upload">
+<label>HCL 파일 또는 Plan·Inventory JSON·프로젝트 ZIP <input id="config-files" type="file" accept=".tf,.tfvars,.json,.zip" multiple></label>
+<label>Terraform 프로젝트 폴더 <input id="config-folder" type="file" webkitdirectory multiple></label>
+<div class="fields">
+<label>ZIP/폴더 내부 루트 <input id="project-root" placeholder="예: . 또는 environments/dev"></label>
+<label>선택한 tfvars 경로 <input id="project-tfvars" placeholder="예: environments/dev/dev.tfvars"></label>
+</div>
+<button id="upload-run" type="submit" class="secondary" disabled>입력 교체</button>
+<p id="upload-status" role="status" aria-live="polite"></p>
+</form>
+</details>
+<section>
+<h2>분석 시나리오</h2>
+<form id="scenario">
+<label>분석 종류<select id="mode" disabled></select></label>
+<div id="params" class="fields"></div>
+<fieldset id="file-panel" hidden><legend>오프라인 증거 파일</legend><div id="files"></div></fieldset>
+<p id="scenario-help" class="small"></p>
+<button id="directional-policy-template" type="button" class="secondary" hidden>방향별 정책 JSON 양식 저장</button>
+<div class="actions"><button id="run" type="submit" disabled>정적 분석 실행</button><button id="cancel-analysis" type="button" class="secondary" hidden>분석 결과 대기 취소</button><button id="reset-replay" type="button" class="secondary" hidden>새 시나리오</button></div>
+</form>
+<p id="analysis-status" role="status" aria-live="polite"></p>
+</section>
+<details class="panel">
+<summary>시나리오 저장·재현</summary>
+<p class="small">시나리오에는 입력 지문과 요청만 저장됩니다. 근거 파일과 일부 매개변수는 재현 시 다시 선택합니다.</p>
+<label>저장한 시나리오 JSON<input id="import-file" type="file" accept=".json" disabled></label>
+<button id="export-scenario" type="button" class="secondary" disabled>현재 시나리오 저장</button>
+</details>
+</div>
+<div>
+<section aria-labelledby="result-title">
+<h2 id="result-title">분석 결과</h2>
+<div id="result"><p class="small">분석을 실행하면 요청·응답과 검사 근거를 확인할 수 있습니다.</p></div>
+<details id="raw-panel" hidden><summary>분석기 원본 근거</summary><pre id="raw"></pre></details>
+</section>
+<details class="panel">
+<summary>입력 출처·관계 근거</summary>
+<label>리소스<select id="resource-evidence"></select></label>
+<pre id="resource-details"></pre>
+</details>
+</div>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const booleanNames = new Set(['complete_config','complete_nacl_config','complete_routing_config','assume_direct_private','assume_tracked_response','assume_unmodified_default_nacl','standard_aws_reservations','approved','external_client']);
+const optionalText = new Set(['source_ipv4','destination_ipv4']);
+const lists = new Set(['cidrs','excluded_ipv4','source_excluded_ipv4','destination_excluded_ipv4']);
+const jointModes = new Set(['joint_policy','joint_plan_policy','joint_hcl_policy']);
+const policyFields = new Set(['sg','nacl','route']);
+const evidenceLabels = {directional_policy:'방향별 정책 JSON', source_prefix_list:'출발 VPC Prefix List',
+  destination_prefix_list:'도착 VPC Prefix List', sg_reference:'교차 VPC 보안 그룹 참조 근거',
+  plan_file:'현재 등록한 Terraform Plan JSON', nat_return:'NAT 조건부 반환 가정 JSON', private_nat:'사설 NAT·TGW 반환 가정 JSON',
+  runtime_evidence:'DNS·TLS·호스트 응답 근거 JSON', database_targets:'ECS 대상별 RDS 접속 근거 JSON'};
+const sourceKinds = {hcl:'선언',plan:'계획',inventory:'제공 인벤토리'};
+const fieldOptions = {endpoint_kind:['INSTANCE','WRITER','READER'],endpoint_type:['Interface','Gateway']};
+let context = null, exported = null, replay = null, epoch = 0, busy = false, activeAnalysis = null;
+const MAX_FILE_BYTES = 5*1024*1024, MAX_REQUEST_BYTES = 8*1024*1024;
+function requireActive(signal){if(signal?.aborted)throw Error('분석 결과 대기가 취소됐습니다.');}
+function say(target, message, error=false){
+  const targetEl = get(target);targetEl.textContent=message;targetEl.classList.toggle('error',error);
+}
+function node(tag,text,klass){
+  const element=document.createElement(tag);
+  if(text!==undefined)element.textContent=text;
+  if(klass)element.className=klass;
+  return element;
+}
+function entry(value,label){const option=node('option',label);option.value=value;return option;}
+function errorText(error){return error instanceof Error ? error.message : '처리 중 오류가 발생했습니다.';}
+function changeBusy(value){
+  busy=value;get('upload-run').disabled=busy||!context;get('run').disabled=busy||!context;
+  get('mode').disabled=busy||!context;get('import-file').disabled=busy||!context;
+  get('export-scenario').disabled=busy||!context||!exported;
+  get('reload-context').disabled=busy;
+}
+function clearResult(){
+  epoch++;exported=null;get('export-scenario').disabled=true;
+  get('raw-panel').hidden=true;get('raw-panel').open=false;get('raw').textContent='';
+  get('result').replaceChildren(node('p','현재 시나리오에 대한 결과가 없습니다.','small'));
+}
+function label(key){
+  return context?.labels[key] || (key == null ? '—' : `미등록 코드 (${String(key)})`);
+}
+function stage(key){
+  if(context?.labels?.[key])return context.labels[key];
+  const match=typeof key==='string'&&/^(request|response):(.+)$/.exec(key);
+  if(match&&context?.labels?.[match[2]])return `${match[1]==='request'?'요청':'응답'} · ${context.labels[match[2]]}`;
+  return String(key ?? '—');
+}
+function badge(value){
+  return node('span',label(value),value==='BLOCKED'?'bad':value==='UNKNOWN'?'unknown':value==='PASS'?'ok':'');
+}
+function activeMode(){return get('mode').value;}
+function populateParams(values={}){
+  const mode=activeMode(), spec=context.modes[mode];
+  if(!spec)return;
+  const fields=get('params');fields.replaceChildren();
+  for(const key of spec.params){
+    let input;
+    if(booleanNames.has(key)){
+      input=node('input');input.type='checkbox';input.checked=values[key]===true;input.dataset.type='boolean';
+    }else if(key==='source'||key==='destination'){
+      input=node('select');input.dataset.type='index';input.append(entry('','선택'));
+      context.endpoints.forEach((ep,i)=>input.append(entry(i,`${ep.resource} · ${ep.ip}`)));
+      if(Number.isInteger(values[key]))input.value=String(values[key]);
+      input.required=true;
+    }else if(jointModes.has(mode)&&(key==='source_resource'||key==='destination_resource')){
+      input=node('select');input.append(entry('','선택'));
+      context.address_constraints.forEach(row=>input.append(entry(row.resource,row.resource)));
+      if(typeof values[key]==='string')input.value=values[key];
+      input.required=true;
+    }else if(key==='protocol'||Object.hasOwn(fieldOptions,key)){
+      input=node('select');
+      for(const v of (fieldOptions[key]|| (mode==='policy'||jointModes.has(mode)?['TCP','UDP']:mode.startsWith('iac_')||mode.startsWith('hypothetical')?['tcp','udp']:['tcp'])))input.append(entry(v,v));
+      if(typeof values[key]==='string')input.value=values[key];
+    }else if(lists.has(key)||policyFields.has(key)){
+      input=node('textarea');input.rows=2;input.dataset.type=lists.has(key)?'list':'json';
+      if(lists.has(key))input.value=Array.isArray(values[key])?values[key].join('\n'):'';
+      else {input.value=values[key]===undefined?'':JSON.stringify(values[key]);input.required=true;}
+    }else{
+      input=node('input');input.maxLength=key==='path'||key==='host'?2048:1000;
+      if(key.endsWith('_port')||key==='port'){
+        input.type='number';input.min=key==='port'?'0':'1';input.max='65535';input.step='1';
+        input.dataset.type='integer';
+      }
+      if(typeof values[key]==='string'||typeof values[key]==='number')input.value=String(values[key]);
+      input.required=!optionalText.has(key);
+    }
+    input.name=key;input.id='param-'+key;
+    let fieldLabel=context.field_labels[key]||key;
+    if(key==='approved'&&mode==='joint_plan_policy')fieldLabel='이 Plan으로 전체 후보 쌍의 정책을 검사';
+    if(key==='approved'&&mode==='joint_hcl_policy')fieldLabel='직접 로컬 경로와 관련 정책의 완전성을 가정';
+    let display=node('label',fieldLabel,booleanNames.has(key)?'check':'');
+    if(policyFields.has(key))display.dataset.wrap='wide';
+    display.append(input);fields.append(display);
+  }
+  const files=get('files');files.replaceChildren();
+  for(const role of [...spec.required_files,...spec.optional_files]){
+    const item=node('input');item.id='role-'+role;item.name=role;item.type='file';item.accept='.json';
+    const required=spec.required_files.includes(role)||Object.hasOwn(replay?.evidence_sha256||{},role);
+    item.required=required;
+    const wrapper=node('label',(evidenceLabels[role]||role) + (required?' · 필수':' · 선택'));wrapper.append(item);files.append(wrapper);
+  }
+  get('file-panel').hidden=!files.childElementCount;
+  get('directional-policy-template').hidden=mode!=='joint_policy';
+  get('scenario-help').textContent=mode==='joint_policy'
+    ?'미할당 출발지와 목적지를 선택하고, 요청과 응답의 규칙을 방향별 JSON으로 제출하세요. 규칙이 완전한 방향에만 complete_assertion을 true로 지정하세요.'
+    : mode==='joint_plan_policy'
+    ?'등록한 Plan을 다시 선택하세요. 같은 VPC의 신규 EC2 두 개에 연결된 SG·서브넷 ACL 정책을 모든 후보 주소 쌍에 적용합니다. 검증된 독립 규칙도 적용합니다.'
+    : mode==='joint_hcl_policy'
+    ?'등록한 HCL에서 같은 VPC의 EC2 후보 두 개를 선택하세요. 보안 그룹·서브넷 ACL 연결을 분석에 사용합니다.'
+    : mode==='tgw'
+    ?'두 VPC 인벤토리와 TGW 증거를 선택하세요. 사설 NAT를 경유하면 세 원본에 연결된 변환 가정 JSON도 제출하세요.'
+    : mode==='eks_service_session'
+    ?'동일 노드의 다른 Pod나 같은 Pod로 돌아오는 Service 경로는 선택한 백엔드의 변환 가정을 각각 제출하세요.'
+    : mode==='aws_egress'
+    ?'Public NAT의 변환 포트를 확인하려면 이 인벤토리와 요청에 연결된 반환 가정 JSON을 선택하세요.'
+    : mode==='aws_direct'
+    ?'같은 요청과 ENI에 연결한 DNS·TLS·호스트 근거를 첨부하면 정적 네트워크 판정과 함께 볼 수 있습니다.'
+    : mode.startsWith('ecs_rds_targets_')
+    ?'로드밸런서에 등록된 ECS 대상별 RDS 접속 근거를 제출하세요. 실제 대상 선택은 별도 확인이 필요합니다.'
+    : mode==='hypothetical_plan'
+    ?'현재 등록한 Plan 파일을 다시 선택하세요. 신규 EC2의 미정 주소만 입력하고 이번 요청의 가정을 확인하세요.'
+    : mode==='hypothetical'
+    ?'주소가 아직 정해지지 않은 HCL 엔드포인트만 가상으로 지정할 수 있습니다.'
+    : replay?'저장된 입력 지문이 확인됐습니다. 동일한 증거 파일을 선택하고 누락 필드를 입력하세요.':'';
+}
+function showResource(){
+  const item=context?.resources.find(row=>row.address===get('resource-evidence').value);
+  get('resource-details').textContent=item?JSON.stringify(item,null,2):'현재 입력에 표시 가능한 공통 관계가 없습니다.';
+}
+async function readContext(signal){
+  requireActive(signal);
+  const response=await fetch('/api/path-workspace',{cache:'no-store',...(signal?{signal}:{})});
+  requireActive(signal);
+  if(!response.ok)throw Error('현재 입력을 가져오지 못했습니다.');
+  const next=await response.json();
+  requireActive(signal);
+  if(next?.schema!=='cloudpath-path-workspace-v1'||typeof next.input_identity!=='string'||typeof next.token!=='string')throw Error('분석 계약 버전이 다릅니다.');
+  return next;
+}
+function applyContext(next,message=''){
+  context=next;replay=null;clearResult();
+  get('mode').replaceChildren(...Object.entries(context.modes).map(([key,spec])=>entry(key,spec.label)));
+  get('resource-evidence').replaceChildren(...context.resources.map(row=>entry(row.address,row.address)));
+  say('context-status',[message,`${context.scope_label} · ${context.input_identity} · ${context.relationships_incomplete?'일부 관계 미확정':'지정 모델 관계 추출'}`].filter(Boolean).join(' · '));
+  say('analysis-status','');
+  get('reload-context').hidden=true;
+  get('import-file').value='';
+  get('reset-replay').hidden=true;
+  showResource();populateParams();
+}
+function discardContext(message){
+  context=null;replay=null;clearResult();
+  for(const id of ['mode','params','files','resource-evidence'])get(id).replaceChildren();
+  for(const id of ['file-panel','directional-policy-template','reset-replay'])get(id).hidden=true;
+  get('scenario-help').textContent='';get('import-file').value='';
+  get('reload-context').hidden=false;
+  say('analysis-status','');
+  say('context-status',message,true);
+  showResource();
+}
+function sameInput(left,right){
+  return left.input_identity===right.input_identity&&left.token===right.token;
+}
+async function checkInput(ctx,signal){
+  const next=await readContext(signal);
+  requireActive(signal);
+  if(ctx!==context)return false;
+  if(sameInput(next,ctx))return true;
+  get('upload').reset();
+  say('upload-status','');
+  applyContext(next,'서버 입력 또는 세션이 변경되어 이전 결과와 시나리오를 지웠습니다');
+  return false;
+}
+async function refreshContext(){
+  changeBusy(true);
+  try{applyContext(await readContext());}
+  catch(error){discardContext(errorText(error));}
+  finally{changeBusy(false);}
+}
+async function checkVisibleInput(){
+  if(!context||busy)return;
+  const ctx=context;
+  changeBusy(true);
+  try{await checkInput(ctx);}
+  catch(error){discardContext(errorText(error));}
+  finally{changeBusy(false);}
+}
+function selectedFolder(files){
+  return files.flatMap(file=>{
+    const components=file.webkitRelativePath.split('/');
+    const filePath=components.slice(1);
+    if(filePath.length===0||filePath.some(item=>['.git','.terraform','.aws','.ssh','__macosx'].includes(item.toLowerCase())))return [];
+    if(/\.(tf|tfvars)\.json$/i.test(file.name))throw Error('폴더의 JSON HCL은 별도 Plan JSON으로 명시해 제출하세요.');
+    if(!/\.(tf|tfvars)$/.test(file.name))return [];
+    return [{file,name:filePath.join('/')}];
+  });
+}
+async function encodeEntries(entries,signal){
+  requireActive(signal);
+  let size=0;
+  for(const {file} of entries){
+    if(!Number.isSafeInteger(file.size)||file.size<=0)throw Error('비어 있거나 크기를 확인할 수 없는 파일입니다.');
+    size+=file.size;
+    if(size>MAX_FILE_BYTES)throw Error('선택 파일 합계는 5 MiB까지입니다.');
+  }
+  const encoded=[];
+  for(const {file,name} of entries){
+    requireActive(signal);
+    const content=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      const cleanup=()=>signal?.removeEventListener('abort',cancel);
+      const fail=()=>{cleanup();reject(Error('로컬 파일을 읽지 못했거나 읽기가 취소됐습니다.'));};
+      const cancel=()=>{cleanup();try{reader.abort();}catch{}reject(Error('분석 결과 대기가 취소됐습니다.'));};
+      reader.onerror=fail;reader.onabort=fail;
+      reader.onload=()=>{cleanup();resolve(String(reader.result).split(',',2)[1]);};
+      signal?.addEventListener('abort',cancel,{once:true});
+      try{reader.readAsDataURL(file);}catch(error){cleanup();reject(error);}
+    });
+    requireActive(signal);
+    encoded.push({name,content_base64:content});
+  }
+  return encoded;
+}
+async function post(path,body,ctx,signal){
+  requireActive(signal);
+  const serialized=JSON.stringify(body);
+  if(new TextEncoder().encode(serialized).byteLength>MAX_REQUEST_BYTES)throw Error('전체 요청은 8 MiB까지입니다. 파일 또는 입력 값을 줄이세요.');
+  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-CloudPath-Token':ctx.token},body:serialized,...(signal?{signal}:{})});
+  requireActive(signal);
+  if(response.status===403){
+    let current;
+    try{current=await checkInput(ctx,signal);}
+    catch(error){requireActive(signal);discardContext(errorText(error));return null;}
+    if(!current)return null;
+    throw Error('로컬 연결을 확인하지 못했습니다.');
+  }
+  const result=await response.json();
+  requireActive(signal);
+  if(!response.ok)throw Error(result.error||'분석 요청이 거부되었습니다.');
+  return result;
+}
+function requestValues(form){
+  const params={};
+  for(const input of form.querySelectorAll('#params [name]')){
+    const typ=input.dataset.type;
+    if(typ==='boolean')params[input.name]=input.checked;
+    else if(typ==='integer'||typ==='index'){
+      if(input.value===''||!Number.isInteger(Number(input.value)))throw Error('선택 항목과 포트를 확인하세요.');
+      params[input.name]=Number(input.value);
+    }else if(typ==='list')params[input.name]=input.value.split(/[,\s]+/).filter(Boolean);
+    else if(typ==='json'){
+      try{params[input.name]=JSON.parse(input.value);}catch{throw Error('정책 조건 JSON 형식을 확인하세요.');}
+    }else params[input.name]=input.value;
+  }
+  return params;
+}
+function checkTable(container,direction,title){
+  const h=node('h3',title);h.append(' · ',badge(direction.status));container.append(h);
+  if(direction.first_stop)container.append(node('p',`최초 차단·미확정: ${stage(direction.first_stop)}`,'small'));
+  const rows=direction.checks||[];
+  if(!rows.length)return;
+  const table=node('table'), thead=node('thead'), titles=node('tr'), tbody=node('tbody');
+  for(const col of ['검사','상태·범위','대상·근거'])titles.append(node('th',col));thead.append(titles);
+  for(const row of rows){
+    const tr=node('tr'), state=node('td'), evidence=node('td');
+    state.append(badge(row.status),node('div',label(row.evaluation_mode),'small'));
+    const target=row.transit_gateway_id||row.resource||row.eni_id||row.subnet_id;
+    if(target)evidence.append(node('div',String(target),'code'));
+    if(row.route_table_id&&row.route_table_id!==target)evidence.append(node('div',row.route_table_id,'code'));
+    if(row.reason)evidence.append(node('div',context.labels[row.reason]||`원본 근거: ${row.reason}`,'small'));
+    tr.append(node('td',stage(row.stage||row.id)),state,evidence);tbody.append(tr);
+  }
+  table.append(thead,tbody);container.append(table);
+}
+function showResult(answer){
+  const output=get('result');output.replaceChildren();
+  const view=answer.view,r=answer.result;
+  if(view){
+    const title=node('p',`증거 출처: ${answer.evidence_source_label} · `);title.append('통신 ',badge(view.connectivity_status),' · 인가 ',badge(view.authorization_status),' · 인증 ',badge(view.authentication_status));output.append(title);
+    if(view.reason)output.append(node('p',context.labels[view.reason]||`판정 근거: ${view.reason}`,'small'));
+    checkTable(output,view.request,'요청');
+    checkTable(output,view.response,view.response_conditional?'응답 · 조건부':'응답');
+    if(r.runtime_evidence){
+      const runtime=r.runtime_evidence;
+      const fields={dns:'DNS',tls:'TLS',source_firewall:'출발 호스트 방화벽',destination_firewall:'목적 호스트 방화벽',
+        listener:'목적지 리스너',application:'애플리케이션 응답'};
+      const details=node('details');details.open=true;
+      details.append(node('summary','제출된 DNS·TLS·호스트 근거'),node('p',label(runtime.reason),'small'));
+      for(const row of runtime.checks){
+        const summary=node('p',fields[row.check]+' · ');
+        summary.append(badge(row.status),` · ${label(row.reason)}`);
+        if(row.http_status!==undefined)summary.append(` · HTTP ${row.http_status}`);
+        if(row.version)summary.append(` · ${row.version}`);
+        details.append(summary);
+      }
+      output.append(details);
+    }
+    const nat=r.nat_return_hypothesis;
+    if(nat){
+      output.append(node('p',label(nat.reason),'small'));
+      if(nat.status==='CONDITIONAL_NAT_RETURN_TUPLE'){
+        for(const [key,title] of [['before_reverse_nat','NAT 역변환 전'],['after_reverse_nat','NAT 역변환 후']]){
+          const tuple=nat[key];
+          output.append(node('p',`${title} · ${tuple.source_ip}:${tuple.source_port} → ${tuple.destination_ip}:${tuple.destination_port}`,'code'));
+        }
+        const items=node('ul');
+        for(const item of nat.assumptions)items.append(node('li',label(item),'small'));
+        output.append(items);
+      }
+    }
+    if(r.private_nat_hypothesis){
+      output.append(node('p',label(r.private_nat_hypothesis.reason),'small'));
+      if(r.translated_tuples){
+        const labels={request_after_snat:'사설 NAT 변환 후 요청',return_before_reverse_nat:'사설 NAT 역변환 전 응답',
+          return_after_reverse_nat:'사설 NAT 역변환 후 응답'};
+        for(const [key,tuple] of Object.entries(r.translated_tuples))
+          output.append(node('p',`${labels[key]} · ${tuple.source_ip}:${tuple.source_port} → ${tuple.destination_ip}:${tuple.destination_port}`,'code'));
+        const items=node('ul');
+        for(const item of r.private_nat_hypothesis.assumptions)items.append(node('li',label(item),'small'));
+        output.append(items);
+      }
+    }
+    for(const branch of view.branches){
+      const details=node('details');details.append(node('summary',stage(branch.label||'미확정 대상')));
+      checkTable(details,branch.request,'요청');checkTable(details,branch.response,'조건부 응답');
+      if(branch.path_kind)details.append(node('p',label(branch.path_kind),'small'));
+      if(branch.reason)details.append(node('p',context.labels[branch.reason]||`원본 근거: ${branch.reason}`,'small'));
+      if(branch.assumptions?.length){
+        const items=node('ul');
+        for(const item of branch.assumptions)items.append(node('li',context.labels[item]||item,'small'));
+        details.append(items);
+      }
+      if(branch.translation_status){
+        details.append(node('p',`주소·포트 변환: ${label(branch.translation_status)}`));
+        if(branch.request_tuple){
+          const tuple=branch.request_tuple;
+          details.append(node('p',`백엔드 요청 ${tuple.source_ip}:${tuple.source_port} → ${tuple.destination_ip}:${tuple.destination_port}`,'code'));
+        }
+        if(branch.conditional_reply_tuple){
+          const tuple=branch.conditional_reply_tuple;
+          if(tuple.backend_destination_ip&&tuple.backend_destination_port){
+            details.append(node('p',`역변환 전 백엔드 응답 ${tuple.backend_source_ip}:${tuple.backend_source_port} → ${tuple.backend_destination_ip}:${tuple.backend_destination_port}`,'code'));
+          }
+          details.append(node('p',`조건부 응답의 클라이언트 시점 출발지 ${tuple.client_visible_source_ip}:${tuple.client_visible_source_port}`,'code'));
+        }
+      }
+      if(branch.health_check){checkTable(details,branch.health_check.request,'독립 상태 점검');}
+      for(const segment of branch.segments||[]){
+        const leg=node('details');leg.append(node('summary',stage(segment.label)));
+        checkTable(leg,segment.request,'요청');checkTable(leg,segment.response,'조건부 응답');
+        details.append(leg);
+      }
+      output.append(details);
+    }
+    if(view.independent_findings.length){
+      output.append(node('h3','독립 검사'));
+      for(const row of view.independent_findings){
+        const direction=row.direction==='request'?'요청 · ':row.direction==='response'?'응답 · ':'';
+        output.append(node('p',`${direction}${stage(row.layer||row.stage)} · ${label(row.status)} · ${label(row.reason)}`,'small'));
+      }
+    }
+  }else{
+    const domain=r.domain||r, hypothesis=r.hypothetical_session;
+    output.append(node('p',`증거 출처: ${answer.evidence_source_label}`),
+                  node('p',`입력 범위: ${sourceKinds[context.scope]} · ${label(r.reason||domain.reason||r.status||domain.status)}`));
+    if(hypothesis){
+      output.append(node('p',`가상 요청·응답 결과: ${label(hypothesis.prediction)}`));
+      for(const [key,title] of [['request','가상 요청'],['response','가상 조건부 응답']]){
+        const phase=hypothesis[key];
+        const checks=phase.steps.map(([stage,status,evaluation_mode])=>({stage,status,evaluation_mode}));
+        const stop=checks.find(row=>['BLOCKED','UNKNOWN'].includes(row.status)&&row.evaluation_mode==='PREDICTED_PATH');
+        checkTable(output,{status:phase.status,checks,first_stop:stop?.stage},title);
+      }
+    }
+    if(jointModes.has(answer.mode)){
+      output.append(node('p',`서로 다른 주소 후보 쌍 ${r.candidate_pairs?.toLocaleString() ?? '미확정'}`));
+      if(r.incomplete_layers.length)output.append(node('p',`완전성 미확인: ${r.incomplete_layers.map(label).join(', ')}`,'small'));
+      if(!r.assume_tracked_response)output.append(node('p','응답 보안 그룹의 연결 추적 전제가 미확정입니다.','small'));
+      for(const [key,title] of [['request','요청 정책'],['conditional_response','요청 일치 쌍의 조건부 응답 정책'],['round_trip','요청·응답 공동 조건']]){
+        const value=r[key];
+        if(!value)continue;
+        const row=node('p',title+' · ');
+        if(value.candidate_pairs===0)row.append('검사할 후보 쌍이 없습니다.');
+        else row.append(badge(value.coverage),` · 일치 ${value.counts.ALLOW.toLocaleString()} / 불일치 ${value.counts.DENY.toLocaleString()} / 미확정 ${value.counts.UNKNOWN.toLocaleString()}`);
+        output.append(row);
+      }
+      if(r.attachment_status==='CERTIFIED_PLAN_RELATIONSHIPS'){
+        output.append(node('p','Plan의 보안 그룹, 서브넷 ACL 및 로컬 라우트 연결을 확인했습니다.','small'));
+      }
+      if(r.attachment_status==='HCL_DECLARATION_RELATIONSHIPS')output.append(node('p','HCL의 보안 그룹, 서브넷 ACL 및 로컬 경로 선언을 사용했습니다.','small'));
+      if(r.nacl_boundary==='NOT_APPLICABLE')output.append(node('p','같은 서브넷 내부이므로 서브넷 ACL 경계가 적용되지 않습니다.','small'));
+      output.append(node('p','실제 주소 할당과 통신 도달 여부는 미확정입니다.','small'));
+    }
+    if(domain.conditional_cidr_coverage)output.append(node('p',`조건부 후보: ${label(domain.conditional_cidr_coverage)} · 후보 수 ${domain.candidate_count ?? '미확정'}`));
+    if(r.policy_layers)for(const [key,value] of Object.entries(r.policy_layers))output.append(node('p',`${key} · ${label(value.conditional_status)}`));
+    if(r.route?.hops)for(const hop of r.route.hops)output.append(node('p',`${stage(hop.stage||hop.kind)} · ${hop.resource||hop.target||''}`,'small'));
+  }
+  output.append(node('p',context.notice,'small'));
+  get('raw-panel').hidden=false;
+  get('raw').textContent=JSON.stringify(answer.component_evidence?{result:r,evidence:answer.component_evidence}:r,null,2);
+  exported=answer.scenario;
+}
+get('resource-evidence').addEventListener('change',showResource);
+get('mode').addEventListener('change',()=>{replay=null;get('reset-replay').hidden=true;clearResult();populateParams();});
+get('scenario').addEventListener('input',()=>{clearResult();say('analysis-status','');});
+get('reset-replay').addEventListener('click',()=>{replay=null;get('reset-replay').hidden=true;clearResult();populateParams();});
+get('upload').addEventListener('submit',async event=>{
+  event.preventDefault();if(!context||busy)return;
+  const ctx=context;
+  changeBusy(true);say('upload-status','선택한 로컬 소스를 확인하는 중입니다.');
+  try{
+    const folder=Array.from(get('config-folder').files), files=Array.from(get('config-files').files);
+    if((folder.length>0)===(files.length>0))throw Error('파일 또는 폴더 중 한 가지를 선택하세요.');
+    const items=folder.length?selectedFolder(folder):files.map(file=>({file,name:file.name}));
+    if(!items.length||items.length>(folder.length?200:50))throw Error('선택한 소스 파일 수를 확인하세요.');
+    const body={input_identity:ctx.input_identity,[folder.length?'folder_files':'files']:await encodeEntries(items)};
+    const root=get('project-root').value.trim(),variables=get('project-tfvars').value.trim();
+    if(root)body.root=root;if(variables)body.tfvars=variables;
+    const registered=await post('/api/upload',body,ctx);
+    if(!registered)return;
+    discardContext('새로 등록한 입력을 확인하는 중입니다.');
+    get('upload').reset();
+    const next=await readContext();
+    applyContext(next);
+    say('upload-status',sameInput(next,registered)?'새 입력이 등록됐습니다.':'등록 이후 서버 입력이 다시 바뀌었습니다. 현재 입력을 확인하세요.');
+  }catch(error){say('upload-status',errorText(error),true);}
+  finally{changeBusy(false);}
+});
+get('cancel-analysis').addEventListener('click',()=>{
+  if(!activeAnalysis||activeAnalysis.signal.aborted)return;
+  clearResult();activeAnalysis.abort();get('cancel-analysis').disabled=true;
+  say('analysis-status','결과 대기를 취소했습니다. 이미 시작한 서버 계산은 계속될 수 있습니다.');
+});
+get('scenario').addEventListener('submit',async event=>{
+  event.preventDefault();if(!context||busy)return;
+  clearResult();
+  const ctx=context, requestEpoch=epoch, mode=activeMode(), bound=replay?.evidence_sha256;
+  const operation=new AbortController(), signal=operation.signal;activeAnalysis=operation;
+  changeBusy(true);get('cancel-analysis').hidden=false;get('cancel-analysis').disabled=false;
+  say('analysis-status','오프라인 증거를 검사하는 중입니다.');
+  try{
+    const params=requestValues(event.currentTarget);
+    const selected=Array.from(get('files').querySelectorAll('input')).filter(input=>input.files.length);
+    const encoded=await encodeEntries(selected.map(input=>({file:input.files[0],name:input.files[0].name})),signal);
+    if(epoch!==requestEpoch||ctx!==context)return;
+    const data=await post('/api/path-workspace',{input_identity:ctx.input_identity,mode,params,
+      files:Object.fromEntries(selected.map((input,i)=>[input.name,encoded[i]])),
+      ...(bound===undefined?{}:{replay_evidence:bound})},ctx,signal);
+    if(!data||!await checkInput(ctx,signal)||epoch!==requestEpoch||signal.aborted)return;
+    if(data.input_identity!==ctx.input_identity)throw Error('현재 입력과 응답의 지문이 다릅니다.');
+    showResult(data);say('analysis-status','분석이 완료됐습니다.');
+  }catch(error){if(!signal.aborted&&epoch===requestEpoch&&ctx===context)say('analysis-status',errorText(error),true);}
+  finally{activeAnalysis=null;get('cancel-analysis').hidden=true;get('cancel-analysis').disabled=true;changeBusy(false);}
+});
+get('import-file').addEventListener('change',async event=>{
+  const input=event.currentTarget,file=input.files[0],ctx=context;
+  if(!file||!context||busy)return;
+  const requestEpoch=epoch;
+  changeBusy(true);
+  try{
+    if(file.size>65536)throw Error('저장된 시나리오 JSON은 64 KiB까지입니다.');
+    const data=JSON.parse(await file.text());
+    if(!await checkInput(ctx)||epoch!==requestEpoch)return;
+    if(data?.schema!=='cloudpath-path-scenario-v1'||data.input_identity!==context.input_identity||
+       !Object.hasOwn(context.modes,data.mode))throw Error('저장된 시나리오의 입력 지문 또는 분석 종류가 다릅니다.');
+    const spec=context.modes[data.mode], allowed=[...spec.required_files,...spec.optional_files];
+    if(!data.params||Array.isArray(data.params)||typeof data.params!=='object'||!data.evidence_sha256||
+       Array.isArray(data.evidence_sha256)||typeof data.evidence_sha256!=='object'||
+       !Object.keys(data.params).every(key=>spec.params.includes(key))||
+       !Object.entries(data.evidence_sha256).every(([role,hash])=>allowed.includes(role)&&/^[a-f0-9]{64}$/.test(hash))||
+       !spec.required_files.every(role=>Object.hasOwn(data.evidence_sha256,role)))throw Error('저장된 시나리오 필드나 파일 지문이 잘못되었습니다.');
+    replay=data;clearResult();get('mode').value=data.mode;get('reset-replay').hidden=false;
+    populateParams({...data.params,approved:false});say('analysis-status','시나리오를 불러왔습니다. 입력을 확인한 후 실행하세요.');
+  }catch(error){if(epoch===requestEpoch&&ctx===context)say('analysis-status',errorText(error),true);}
+  finally{input.value='';changeBusy(false);}
+});
+function saveJson(data,filename){
+  const link=node('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+get('export-scenario').addEventListener('click',async()=>{
+  if(!context||busy||!exported)return;
+  const ctx=context, current=exported;
+  changeBusy(true);
+  try{
+    if(await checkInput(ctx)&&current===exported)saveJson(current,'cloudpath-path-scenario.json');
+  }catch(error){if(ctx===context)say('analysis-status',errorText(error),true);}
+  finally{changeBusy(false);}
+});
+get('directional-policy-template').addEventListener('click',()=>{
+  if(context?.directional_policy_template)saveJson(context.directional_policy_template,'cloudpath-directional-policy.json');
+});
+get('reload-context').addEventListener('click',refreshContext);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVisibleInput();});
+window.addEventListener('pageshow',event=>{if(event.persisted)checkVisibleInput();});
+refreshContext();
+</script>
+</body>
+</html>

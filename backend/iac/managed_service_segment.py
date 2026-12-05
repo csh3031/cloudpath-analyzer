@@ -5,6 +5,9 @@ Service IPs are assertions, not allocated addresses. Temporary model-only ENIs
 let the existing session engine evaluate the exact same network policy rules.
 No overlay is persisted or returned as inventory or a Terraform resource.
 """
+from collections import Counter
+import json
+
 from backend.analyzer.forwarding_analyzer import _endpoint, _ip, _subnet
 from backend.analyzer.network_acl_analyzer import association
 from backend.analyzer.routing_analyzer import find_route_table
@@ -18,30 +21,59 @@ from backend.iac.upload_snapshot import _module_direct_eligible
 from backend.models.diagnostics import CommunicationScenario
 from backend.models.infrastructure import InfrastructureResource
 from backend.models.service_config import valid_port
-import json
 
 _NETWORK = frozenset('aws_vpc aws_subnet aws_instance aws_network_interface aws_security_group aws_security_group_rule aws_vpc_security_group_ingress_rule aws_vpc_security_group_egress_rule aws_network_acl aws_default_network_acl aws_network_acl_rule aws_network_acl_association aws_route_table aws_default_route_table aws_main_route_table_association aws_route_table_association aws_route'.split())
 _SERVICES = frozenset((*LB, *LISTENER, *RULE, *TG, *ATTACH, 'aws_ecs_cluster', 'aws_ecs_service', 'aws_ecs_task_definition', 'aws_db_instance', 'aws_db_subnet_group'))
 _FLAGS = {'complete_config', 'complete_nacl_config', 'complete_routing_config', 'assume_direct_private', 'assume_tracked_response'}
+_ALB_KINDS = {'ALB_BACKEND', 'ALB_BACKENDS'}
+_MAX_BACKENDS = 16
+
+
+def _read_endpoint(ep):
+    if (type(ep) is not dict or set(ep) != {'address', 'subnet', 'ip'}
+            or not resource_kind(ep['address']) or resource_kind(ep['subnet']) != 'aws_subnet'
+            or _ip(ep['ip']) is None):
+        raise ValueError('Invalid segment endpoint')
+
+
+def _read_backend(backend):
+    if (type(backend) is not dict or set(backend) != {'target_group', 'binding', 'destination'}
+            or resource_kind(backend['target_group']) not in _TARGETS
+            or resource_kind(backend['binding']) not in (*ATTACH, 'aws_ecs_service')):
+        raise ValueError('Invalid backend binding')
+    _read_endpoint(backend['destination'])
 
 
 def read_segment(raw):
     req = _bounded_json(raw, MAX_REQUEST)
     kind = req.get('kind')
-    fields = {'kind', 'source', 'destination', 'source_port', 'assumptions'}
-    if kind == 'ALB_BACKEND': fields |= {'alb_request', 'target_group', 'binding'}
-    elif kind != 'RDS_DIRECT': raise ValueError('Unsupported segment kind')
+    fields = {'kind', 'source', 'source_port', 'assumptions'}
+    if kind == 'ALB_BACKENDS': fields |= {'alb_request', 'backends'}
+    elif kind == 'ALB_BACKEND': fields |= {'alb_request', 'target_group', 'binding', 'destination'}
+    elif kind == 'RDS_DIRECT': fields.add('destination')
+    else: raise ValueError('Unsupported segment kind')
     if set(req) != fields or not valid_port(req['source_port']): raise ValueError('Invalid segment request')
     flags = req['assumptions']
     if type(flags) is not dict or set(flags) != _FLAGS or any(type(v) is not bool for v in flags.values()):
         raise ValueError('Explicit segment assumptions required')
-    for side in ('source', 'destination'):
-        ep = req[side]
-        if type(ep) is not dict or set(ep) != {'address','subnet','ip'} or not resource_kind(ep['address']) or resource_kind(ep['subnet']) != 'aws_subnet' or _ip(ep['ip']) is None:
-            raise ValueError('Invalid segment endpoint')
+    _read_endpoint(req['source'])
     if kind == 'ALB_BACKEND':
-        if resource_kind(req['target_group']) not in _TARGETS or resource_kind(req['binding']) not in (*ATTACH,'aws_ecs_service'):
-            raise ValueError('Invalid backend binding')
+        _read_backend({key: req[key] for key in ('target_group', 'binding', 'destination')})
+    elif kind == 'ALB_BACKENDS':
+        backends = req['backends']
+        if type(backends) is not list or not 1 <= len(backends) <= _MAX_BACKENDS:
+            raise ValueError('Invalid number of backend hypotheses')
+        keys = set()
+        for backend in backends:
+            _read_backend(backend)
+            endpoint = backend['destination']
+            key = (backend['target_group'], backend['binding'], endpoint['address'], endpoint['subnet'], endpoint['ip'])
+            if key in keys:
+                raise ValueError('Duplicate backend hypothesis')
+            keys.add(key)
+    else:
+        _read_endpoint(req['destination'])
+    if kind in _ALB_KINDS:
         ar = read_request(json.dumps(req['alb_request'], ensure_ascii=True, allow_nan=False).encode())
         if ar['kind'] != 'ALB_RULE': raise ValueError('Expected ALB rule request')
     return req
@@ -59,13 +91,88 @@ def _checks(row):
     return {c['check']:c['status'] for c in row.get('configuration_checks',[])}
 
 
-def evaluate_hcl_service_segment(resources, raw):
-    """Evaluate one asserted segment; no ALB selection, ECS placement or RDS DNS assertion.
+def _alb_bindings(req, rows, projection):
+    listener = rows.get(req['alb_request']['address'])
+    ev = projection['request_evaluation']
+    if not listener or ev['status'] != 'FORWARD_CONFIGURATION_CANDIDATE':
+        return None
+    lb = _linked(listener, 'load_balancer_arn', rows)
+    source = req['source']['address']
+    if lb.get('address') != source or resource_kind(source) not in LB:
+        return None
+    return {row['target_group']: row for row in ev['path_bindings']}
 
-    The returned segment prediction is conditional on explicit placement and
-    completeness. The enclosing connectivity/authorization remain unknown.
+
+def _evaluate_alb_backends(req, evaluate_one, bindings, shared_failure):
+    outcomes = []
+    inspected = set()
+    for index, backend in enumerate(req['backends']):
+        one = {k: req[k] for k in ('source', 'source_port', 'alb_request', 'assumptions')}
+        result = evaluate_one({**one, **backend, 'kind': 'ALB_BACKEND'})
+        target_group, binding = backend['target_group'], backend['binding']
+        outcomes.append({'candidate_index': index, 'target_group': target_group, 'binding': binding,
+                         'destination_address': backend['destination']['address'], 'segment': result})
+        if result['status'] == 'SEGMENT_EVALUATED':
+            inspected.add((target_group, binding))
+    counts = Counter(row['segment']['segment_prediction'] for row in outcomes)
+    groups = [
+        {'target_group': group, 'declared_bindings': len(row['bindings']),
+         'inspected_bindings': sum((group, binding['address']) in inspected for binding in row['bindings']),
+         'unresolved_binding_count': row['unresolved_binding_count']}
+        for group, row in (bindings or {}).items()
+    ]
+    return {
+        'schema': 'cloudpath-iac-service-backends-v1', 'kind': req['kind'], 'layer': 'HYPOTHETICAL',
+        'status': 'BACKENDS_EVALUATED' if counts['REACHABLE'] or counts['BLOCKED'] or inspected else 'UNKNOWN',
+        'reason': shared_failure or ('ALB_FORWARDING_NOT_ESTABLISHED' if bindings is None
+                                     else 'EXPLICIT_BACKEND_HYPOTHESES_ONLY'),
+        'source': req['source']['address'] if bindings is not None else None,
+        'source_selection': 'EXPLICIT_HYPOTHESIS_NOT_ASSIGNED',
+        'backend_selection': 'NOT_OBSERVED', 'target_health': 'NOT_OBSERVED',
+        'authorization_status': 'UNKNOWN', 'connectivity_status': 'NOT_EVALUATED',
+        'runtime_state': 'NOT_OBSERVED', 'inventory_registration': 'NOT_PERFORMED',
+        'complete': False, 'declared_groups': groups, 'backends': outcomes,
+        'hypothesis_counts': {state: counts[state] for state in ('REACHABLE', 'BLOCKED', 'UNKNOWN')},
+    }
+
+
+def evaluate_hcl_service_segment(resources, raw):
+    """Evaluate asserted service segments against one HCL configuration.
+
+    Each prediction is conditional on explicit placement and coverage. A batch
+    summarizes only its supplied hypotheses and preserves uninspected groups.
     """
     req = read_segment(raw)
+    if not 1 <= len(resources) <= 300:
+        raise ValueError('Invalid resource count')
+    idx = {r.id: r for r in resources}
+    shared_failure = None
+    rows, bindings = {}, None
+    if len(idx) != len(resources) or any(
+            r.provider != 'aws' or resource_kind(r.id) not in _NETWORK | _SERVICES
+            or r.id.count('.') != 1 or '[' in r.id
+            or set(r.attributes) & {'count', 'for_each', 'dynamic', 'provider', 'region', 'lifecycle', 'provisioner', 'connection'}
+            for r in resources):
+        shared_failure = 'UNSUPPORTED_ROOT_CONTEXT'
+    else:
+        projection = project_hcl_services(resources, request=req.get('alb_request'))
+        if projection['work_limit_exceeded']:
+            shared_failure = 'SERVICE_PROJECTION_LIMIT'
+        else:
+            rows = {r['address']: r for r in projection['resources']}
+            if req['kind'] in _ALB_KINDS:
+                bindings = _alb_bindings(req, rows, projection)
+    network = [r for r in resources if resource_kind(r.id) in _NETWORK]
+
+    def evaluate_one(one):
+        return _evaluate_one(one, idx, rows, network, bindings, shared_failure)
+
+    if req['kind'] == 'ALB_BACKENDS':
+        return _evaluate_alb_backends(req, evaluate_one, bindings, shared_failure)
+    return evaluate_one(req)
+
+
+def _evaluate_one(req, idx, rows, network, bindings, shared_failure):
     out = {'schema':'cloudpath-iac-service-segment-v1','layer':'HYPOTHETICAL',
            'kind':req['kind'],'status':'UNKNOWN','reason':'SEGMENT_UNRESOLVED',
            'segment_prediction':'UNKNOWN','connectivity_status':'NOT_EVALUATED',
@@ -74,25 +181,18 @@ def evaluate_hcl_service_segment(resources, raw):
            'source':None,'destination':None,'destination_port':None,
            'placement_basis':'EXPLICIT_HYPOTHESIS_NOT_ASSIGNED','assumptions':dict(req['assumptions'])}
     def stop(reason): return dict(out,reason=reason)
-    if not 1<=len(resources)<=300: raise ValueError('Invalid resource count')
-    idx = {r.id:r for r in resources}
-    if len(idx)!=len(resources) or any(r.provider!='aws' or resource_kind(r.id) not in _NETWORK|_SERVICES or r.id.count('.')!=1 or '[' in r.id or set(r.attributes)&{'count','for_each','dynamic','provider','region','lifecycle','provisioner','connection'} for r in resources):
-        return stop('UNSUPPORTED_ROOT_CONTEXT')
-    projection=project_hcl_services(resources,request=req.get('alb_request'))
-    if projection['work_limit_exceeded']:return stop('SERVICE_PROJECTION_LIMIT')
-    rows={r['address']:r for r in projection['resources']}
+    if shared_failure:
+        return stop(shared_failure)
     src,dst=req['source'],req['destination']
     a,b=src['address'],dst['address']; ak,bk=resource_kind(a),resource_kind(b)
     if a==b or a not in idx or b not in idx:return stop('ENDPOINT_DECLARATION_UNRESOLVED')
     out.update(source=a,destination=b)
     if req['kind']=='ALB_BACKEND':
-        ev=projection['request_evaluation']; listener=rows.get(req['alb_request']['address'],{})
-        lb=_linked(listener,'load_balancer_arn',rows)
-        if ev['status']!='FORWARD_CONFIGURATION_CANDIDATE' or lb.get('address')!=a or ak not in LB:
+        if bindings is None:
             return stop('ALB_FORWARDING_NOT_ESTABLISHED')
         tg=rows.get(req['target_group'],{})
-        targets=[x for x in ev['path_bindings'] if x['target_group']==req['target_group']]
-        matches=[x for t in targets for x in t['bindings'] if x['address']==req['binding'] and ((x['kind']=='INSTANCE_ATTACHMENT_DECLARATION' and bk=='aws_instance' and x['target_address']==b) or (x['kind']=='ECS_SERVICE_DECLARATION' and bk=='aws_ecs_service' and x['address']==b))]
+        target=bindings.get(req['target_group'],{})
+        matches=[x for x in target.get('bindings',[]) if x['address']==req['binding'] and ((x['kind']=='INSTANCE_ATTACHMENT_DECLARATION' and bk=='aws_instance' and x['target_address']==b) or (x['kind']=='ECS_SERVICE_DECLARATION' and bk=='aws_ecs_service' and x['address']==b))]
         if len(matches)!=1:return stop('EXPLICIT_TARGET_BINDING_UNRESOLVED')
         port=matches[0]['port']
         vpcs=_targets(tg,'vpc_id')
@@ -105,7 +205,6 @@ def evaluate_hcl_service_segment(resources, raw):
         port=_value(rows[b],'port');vpcs=[]
     if not valid_port(port):return stop('DESTINATION_PORT_UNRESOLVED')
     out['destination_port']=port
-    network=[r for r in resources if resource_kind(r.id) in _NETWORK]
     if len(network)+2>300:return stop('OVERLAY_RESOURCE_LIMIT')
     # All native resources remain unchanged. The model-only aliases never leave
     # this function; their names are deterministic and collision-checked.

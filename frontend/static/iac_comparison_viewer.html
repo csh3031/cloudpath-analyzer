@@ -8,30 +8,64 @@
 <label>Provider Schema JSON<input type="file" id="schema" accept=".json"></label>
 <label>ZIP Root 선택 (선택 사항)<input id="root" maxlength="512"></label>
 <label>ZIP tfvars 선택 (선택 사항)<input id="tfvars" maxlength="512"></label>
+<details>
+<summary>제공한 AWS Inventory와 관계 비교</summary>
+<label>AWS Inventory JSON<input type="file" id="inventory" accept=".json"></label>
+<label>리소스 대응표 JSON<input type="file" id="relationship-map" accept=".json"></label>
+<button id="mapping-template" type="button">현재 파일의 대응표 초안 저장</button>
+<p>대응표의 addresses에 공통 HCL·Plan 주소와 제공한 Inventory 리소스 주소를 한 쌍씩 입력하세요. 예를 들어 <code>"aws_vpc.main": "aws_vpc.vpc-12345678"</code>처럼 작성합니다. 빠진 관계 대상은 미확정으로 표시됩니다.</p>
+</details>
 <button id="run" type="button">선언 비교</button> <button id="clear" type="button">입력 및 결과 초기화</button>
-<p id="status" role="status" aria-live="polite"></p><pre id="result" hidden></pre>
+<p id="status" role="status" aria-live="polite"></p><p id="inventory-summary" hidden></p><pre id="result" hidden></pre>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), limit=5*1024*1024;
 let generation=0, active=null;
-function invalidate(){generation++;if(active)active.abort();active=null;$('run').disabled=false;$('status').textContent='';$('result').textContent='';$('result').hidden=true;}
-for(const id of ['hcl','plan','schema','root','tfvars'])$(id).addEventListener('input',invalidate);
-$('clear').onclick=()=>{invalidate();for(const id of ['hcl','plan','schema','root','tfvars'])$(id).value='';};
+const inputIds=['hcl','plan','schema','root','tfvars','inventory','relationship-map'];
+function invalidate(){generation++;if(active)active.abort();active=null;$('run').disabled=false;$('status').textContent='';$('result').textContent='';$('result').hidden=true;$('inventory-summary').hidden=true;}
+for(const id of inputIds)$(id).addEventListener('input',invalidate);
+$('clear').onclick=()=>{invalidate();for(const id of inputIds)$(id).value='';};
 async function entry(f){const bytes=new Uint8Array(await f.arrayBuffer());let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return {name:f.name,content_base64:btoa(str)};}
 async function context(signal){const r=await fetch('/api/context',{cache:'no-store',signal});if(!r.ok)throw Error('context');return r.json();}
+function selection(){
+ const root=$('root').value.trim(),tfvars=$('tfvars').value.trim();
+ return {...(root?{root}:{}),...(tfvars?{tfvars}:{})};
+}
+async function fileDigest(file){
+ const hash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+ return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+}
+$('mapping-template').onclick=async()=>{
+ const ticket=generation,h=Array.from($('hcl').files),p=$('plan').files[0],i=$('inventory').files[0], project=selection();
+ try{
+  if(!h.length||h.length>50||!p||!i||[...h,p,i].reduce((n,f)=>n+f.size,0)>limit)throw Error('files');
+  const hcl=Object.fromEntries(await Promise.all(h.map(async file=>[file.name,await fileDigest(file)])));
+  const map={schema:'cloudpath-inventory-relationship-map-v1',files:{hcl,project_selection:project,plan:await fileDigest(p),inventory:await fileDigest(i)},addresses:{}};
+  if(ticket!==generation)return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(map,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='cloudpath-inventory-relationship-map.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),0);
+ }catch(e){if(ticket===generation)$('status').textContent='대응표 초안을 만들려면 HCL, Plan, Inventory 파일을 선택하세요.';}
+};
 $('run').onclick=async()=>{
  invalidate();const ticket=generation, controller=new AbortController();active=controller;const signal=controller.signal;$('run').disabled=true;$('status').textContent='비교 중';
  try{
-  const h=Array.from($('hcl').files),p=$('plan').files[0],s=$('schema').files[0],root=$('root').value.trim(),tfvars=$('tfvars').value.trim();
+  const h=Array.from($('hcl').files),p=$('plan').files[0],s=$('schema').files[0],i=$('inventory').files[0],m=$('relationship-map').files[0],project=selection();
   const zip=h.length===1&&h[0].name.endsWith('.zip');
-  if(!h.length||h.length>50||!p||!s||!p.name.endsWith('.json')||!s.name.endsWith('.json')||(!zip&&(!h.some(f=>f.name.endsWith('.tf'))||h.some(f=>! /\.(tf|tfvars)$/.test(f.name))||root||tfvars))||[...h,p,s].reduce((n,f)=>n+f.size,0)>limit)throw Error('files');
+  if(!h.length||h.length>50||!p||!s||Boolean(i)!==Boolean(m)||[p,s,i,m].some(f=>f&&!f.name.endsWith('.json'))||(!zip&&(!h.some(f=>f.name.endsWith('.tf'))||h.some(f=>! /\.(tf|tfvars)$/.test(f.name))||Object.keys(project).length))||[...h,p,s,i,m].filter(Boolean).reduce((n,f)=>n+f.size,0)>limit)throw Error('files');
   const ctx=await context(signal), files=[];for(const f of h){files.push(await entry(f));if(ticket!==generation)return;}
-  const body={input_identity:ctx.input_identity,hcl_files:files,plan_file:await entry(p),schema_file:await entry(s)};if(root)body.root=root;if(tfvars)body.tfvars=tfvars;
+  const body={input_identity:ctx.input_identity,hcl_files:files,plan_file:await entry(p),schema_file:await entry(s),...project};
+  if(i){body.inventory_file=await entry(i);body.relationship_map_file=await entry(m);}
   if(ticket!==generation)return;
   const r=await fetch('/api/iac-compare',{method:'POST',headers:{'Content-Type':'application/json','X-CloudPath-Token':ctx.token},body:JSON.stringify(body),cache:'no-store',signal});if(!r.ok)throw Error('request');
   const out=await r.json(),now=await context(signal);if(ticket!==generation)return;
   if(now.input_identity!==ctx.input_identity||now.token!==ctx.token||out.schema!=='cloudpath-declaration-comparison-web-v1'||out.input_identity!==ctx.input_identity||out.inventory_registration!=='NOT_PERFORMED'||out.session_admission_changed!==false||out.comparison?.connectivity!=='NOT_EVALUATED'||out.comparison?.effective_policy_equivalence!=='NOT_EVALUATED'||out.comparison?.declaration_projection?.session_admission_changed!==false)throw Error('evidence');
   const status=out.comparison.declaration_projection.status;if(!['VISIBLE_DECLARATION_PROJECTION_MATCH','DECLARATION_PROJECTION_GAPS'].includes(status))throw Error('status');
+  if(i){
+   const comparison=out.comparison.inventory_relationships,counts=comparison?.counts;
+   if(comparison?.schema!=='cloudpath-inventory-relationship-comparison-v1'||comparison.mapping_source!=='USER_ASSERTED'||comparison.live_observation!==false||!['SAME_RELATIONSHIP','DIFFERENT_RELATIONSHIP','NOT_COMPARABLE'].every(key=>Number.isSafeInteger(counts?.[key])&&counts[key]>=0))throw Error('inventory');
+   $('inventory-summary').textContent=`제공한 대응표 기준 관계 일치 ${counts.SAME_RELATIONSHIP}건 · 차이 ${counts.DIFFERENT_RELATIONSHIP}건 · 미확정 ${counts.NOT_COMPARABLE}건`;
+   $('inventory-summary').hidden=false;
+  }
   $('status').textContent=status==='VISIBLE_DECLARATION_PROJECTION_MATCH'?'관측된 선언·인스턴스 증거 일치 (검증 범위 제한)':'선언·인스턴스 증거 불일치 또는 부족';$('result').textContent=JSON.stringify(out.comparison,null,2);$('result').hidden=false;
  }catch(e){if(ticket===generation)$('status').textContent='비교 실패: 입력 파일, 형식, 크기, 지원 범위 또는 현재 분석 입력을 확인하세요.';}
  finally{if(ticket===generation){active=null;$('run').disabled=false;}}
