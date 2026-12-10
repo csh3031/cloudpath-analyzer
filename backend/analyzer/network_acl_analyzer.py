@@ -141,33 +141,40 @@ def evaluate_network_acls(resources, scenario):
     if src[0].id==dst[0].id:
         return [obs('PASS',d,'동일 서브넷 직접 통신: NACL 경계 검사 비적용',src[0].id,
                     [{'direction':d,'applicable':False,'match':'NOT_APPLICABLE'}]) for d in ('egress','ingress')]
-    result=[]
-    for d,side,peer in [('egress',src,dst_ip),('ingress',dst,src_ip)]:
-        subnet,vpc=side
-        acl,error=association(resources,subnet,vpc)
-        ev=[{'direction':d,'subnet':subnet.id,'acl':acl.id if acl else None,'applicable':True}]
-        if not scenario.complete_nacl_config:
-            result.append(obs('UNKNOWN',d,'NACL 규칙 및 연결의 완전성 미확인',subnet.id,ev)); continue
-        if error=='implicit_default' and scenario.assume_unmodified_default_nacl and src_ip.version==4:
-            ev[0].update({'acl':'implicit_default','match':'MATCH','rule_number':100,'action':'allow','assumed':True})
-            result.append(obs('PASS',d,'변경되지 않은 IPv4 기본 NACL 가정에 따른 허용',subnet.id,ev)); continue
-        if error:
-            ev[0]['reason']=error
-            result.append(obs('UNKNOWN',d,'NACL 연결 또는 기본 정책 미확정',subnet.id,ev)); continue
-        rows,invalid=collect_rules(resources,acl,d)
-        if invalid:
-            result.append(obs('UNKNOWN',d,'규칙 번호/방향/관리 방식이 미확정 또는 충돌',subnet.id,ev)); continue
-        for rule_id,num,action,rule in rows:
-            m=matches(rule,peer,p,port)
-            ev.append({'direction':d,'acl':acl.id,'rule':rule_id,'rule_number':num,'action':action,
-                       'match':'MATCH' if m is True else 'NO_MATCH' if m is False else 'UNKNOWN'})
-            if m is False: continue
-            if m is None or action not in ('allow','deny'):
-                result.append(obs('UNKNOWN',d,'선행 일치 가능 규칙의 판정 미확정',subnet.id,ev)); break
-            result.append(obs('PASS' if action=='allow' else 'BLOCKED',d,f'첫 일치 규칙 {num}: {action}',subnet.id,ev)); break
-        else:
-            ev.append({'direction':d,'acl':acl.id,'rule_number':'*','action':'deny','match':'MATCH'})
-            result.append(obs('BLOCKED',d,'일치 규칙 없음: 암묵적 기본 거부',subnet.id,ev))
-    return result
+    return [evaluate_acl_boundary(resources, *side, peer, p, port, direction,
+                complete=scenario.complete_nacl_config, assume_default=scenario.assume_unmodified_default_nacl,
+                assumptions=assumptions)
+            for direction, side, peer in [('egress', src, dst_ip), ('ingress', dst, src_ip)]]
+
+def evaluate_acl_boundary(resources, subnet, vpc, peer, p, port, d, *,
+                          complete, assume_default, assumptions=()):
+    """Evaluate the ACL at one known subnet boundary with a supplied peer tuple."""
+    def obs(status, direction, reason, resource, evidence):
+        return PolicyObservation(status, f'{direction.upper()}: {reason}', resource, tuple(evidence), assumptions)
+
+    acl,error=association(resources,subnet,vpc)
+    ev=[{'direction':d,'subnet':subnet.id,'acl':acl.id if acl else None,'applicable':True}]
+    if not complete:
+        return obs('UNKNOWN',d,'NACL 규칙 및 연결의 완전성 미확인',subnet.id,ev)
+    if error=='implicit_default' and assume_default and peer.version==4:
+        ev[0].update({'acl':'implicit_default','match':'MATCH','rule_number':100,'action':'allow','assumed':True})
+        return obs('PASS',d,'변경되지 않은 IPv4 기본 NACL 가정에 따른 허용',subnet.id,ev)
+    if error:
+        ev[0]['reason']=error
+        return obs('UNKNOWN',d,'NACL 연결 또는 기본 정책 미확정',subnet.id,ev)
+    rows,invalid=collect_rules(resources,acl,d)
+    if invalid:
+        return obs('UNKNOWN',d,'규칙 번호/방향/관리 방식이 미확정 또는 충돌',subnet.id,ev)
+    for rule_id,num,action,rule in rows:
+        m=matches(rule,peer,p,port)
+        ev.append({'direction':d,'acl':acl.id,'rule':rule_id,'rule_number':num,'action':action,
+                   'match':'MATCH' if m is True else 'NO_MATCH' if m is False else 'UNKNOWN'})
+        if m is False: continue
+        if m is None or action not in ('allow','deny'):
+            return obs('UNKNOWN',d,'선행 일치 가능 규칙의 판정 미확정',subnet.id,ev)
+        return obs('PASS' if action=='allow' else 'BLOCKED',d,f'첫 일치 규칙 {num}: {action}',subnet.id,ev)
+    ev.append({'direction':d,'acl':acl.id,'rule_number':'*','action':'deny','match':'MATCH'})
+    return obs('BLOCKED',d,'일치 규칙 없음: 암묵적 기본 거부',subnet.id,ev)
+
 
 NETWORK_ACL_CHECK=PolicyCheck('network_acl',evaluate_network_acls,evaluation_mode='CONDITIONAL_CHECK')

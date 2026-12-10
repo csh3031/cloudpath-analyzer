@@ -4,7 +4,7 @@ from hashlib import sha256
 
 from backend.analyzer.path_contract import STAGE_KO, STATUS_KO, compose_ecs_rds_path, describe_path
 from backend.aws.cross_vpc_web import OPTIONAL_FILES as CROSS_VPC_OPTIONAL_FILES
-from backend.aws.ecs_rds_targets_evidence import compose_ecs_rds_targets
+from backend.aws.ecs_rds_targets_evidence import compose_ecs_rds_targets, ecs_rds_time_reason
 from backend.aws.peering_evidence import _timestamp
 from backend.aws.peering_web import analyze_peering_upload
 from backend.aws.tgw_evidence import MAX_GATEWAYS
@@ -14,6 +14,7 @@ from backend.aws.s3_web import SIDECARS, SOURCE as S3_SOURCES, analyze_s3_upload
 from backend.aws.tgw_web import PRIVATE_NAT_FILE, analyze_tgw_upload
 from backend.aws.vpc_endpoint_web import MODES as ENDPOINT_MODES, analyze_endpoint_upload
 from backend.aws.workload_web import MODES as WORKLOAD_MODES, analyze_workload_upload
+from backend.iac.internet_egress import EGRESS_FLAGS
 from backend.iac.plan_adapter import _read
 from backend.iac.prediction_domain import evaluate_domain
 from backend.iac.prediction_joint import REQUEST_LAYERS, RESPONSE_LAYERS, evaluate_joint_policy
@@ -21,7 +22,7 @@ from backend.iac.prediction_plan_policy import evaluate_hcl_joint_policy, evalua
 from backend.iac.prediction_policy import evaluate_policy
 from backend.iac.prediction_session import evaluate_hypothetical_session
 from backend.iac.session_projection import FLAGS
-from backend.iac.upload_snapshot import MAX_BYTES, validate_files
+from backend.iac.upload_snapshot import MAX_BYTES, read_zip_upload, validate_files
 
 PRESET_SCHEMA = 'cloudpath-path-scenario-v1'
 _DIRECT = ('source', 'destination', 'protocol', 'source_port', 'destination_port')
@@ -30,7 +31,7 @@ _HYPOTHETICAL = ('source_resource', 'destination_resource', 'protocol', 'source_
                  'source_ipv4', 'destination_ipv4', 'standard_aws_reservations', 'approved', *FLAGS)
 _SEPARATE_LABELS = {'hcl': 'Terraform 선언', 'plan': 'Terraform 계획', 'inventory': '제공 AWS 인벤토리'}
 _REENTER = {'host', 'path', 'sg', 'nacl', 'route'}
-_INPUT_MODES = {'iac_direct', 'aws_direct', 'aws_egress', 'domain', 'policy', 'joint_policy', 'joint_plan_policy', 'joint_hcl_policy',
+_INPUT_MODES = {'iac_direct', 'iac_egress', 'aws_direct', 'aws_egress', 'domain', 'policy', 'joint_policy', 'joint_plan_policy', 'joint_hcl_policy',
                 'hypothetical', 'hypothetical_plan'}
 _NAT_RUNTIME = '실제 전달·애플리케이션 성공에는 별도의 실측이 필요합니다.'
 _ELB_MODES = {'ecs_path_alb', 'ecs_path_nlb'}
@@ -39,6 +40,10 @@ _JOINT_MAX_BYTES = 512 * 1024
 _ATTACHED_POLICY_PARAMS = ('source_resource', 'destination_resource', *_DIRECT[2:], 'standard_aws_reservations',
                            'assume_tracked_response', 'approved', 'source_excluded_ipv4', 'destination_excluded_ipv4')
 _ATTACHED_POLICY_MODES = {'joint_plan_policy','joint_hcl_policy'}
+# Canonical output of the independent Collector's fixed synthetic preflight.
+# Workspace compares bytes by fingerprint without parsing ZIP members.
+_MOCK_AUDIT_SHA256 = '13c47a4cd843ebfef030fb04bae62af0a15b76a0d2fb19e53815c98e240b4494'
+_MOCK_AUDIT_LIMIT = 512 * 1024
 
 
 def _mode(label, params, files=(), optional=()):
@@ -47,6 +52,9 @@ def _mode(label, params, files=(), optional=()):
 
 MODES = {
     'iac_direct': _mode('IaC 직접 TCP/UDP', (*_DIRECT, *FLAGS)),
+    'iac_egress': _mode('Terraform 인터넷 방향 TCP',
+                        ('source', 'destination_ip', 'protocol', 'source_port', 'destination_port',
+                         *sorted(EGRESS_FLAGS))),
     'aws_direct': _mode('AWS 직접 TCP', _DIRECT, optional=('runtime_evidence',)),
     'aws_egress': _mode('AWS 인터넷 송신 경로', ('source', 'destination_ip', 'protocol', 'source_port', 'destination_port'),
                         optional=('nat_return',)),
@@ -61,7 +69,7 @@ MODES = {
     'peering': _mode('VPC Peering TCP', ('source_ip', 'destination_ip', 'source_port', 'destination_port', 'protocol'),
                      ('source_file', 'destination_file', 'peering_file'), CROSS_VPC_OPTIONAL_FILES),
     'tgw': _mode('Transit Gateway TCP · 단일 TGW 또는 피어링', ('source_ip', 'destination_ip', 'source_port', 'destination_port', 'protocol'),
-                 ('source_file', 'destination_file', 'tgw_file'), (*CROSS_VPC_OPTIONAL_FILES,PRIVATE_NAT_FILE)),
+                 ('source_file', 'destination_file', 'tgw_file'), (*CROSS_VPC_OPTIONAL_FILES,PRIVATE_NAT_FILE,'middlebox')),
 }
 _WORKLOAD_LABELS = {'ecs_session': 'ECS 태스크 간 TCP', 'eks_session': 'EKS Pod 간 TCP',
                     'eks_service_session': 'EKS Service DNAT와 백엔드',
@@ -97,6 +105,7 @@ for mode in ('ec2', 'ecs', 'eks'):
         ('authorization', 'inventory', 'endpoints', *roles),
         (*SIDECARS, 'observation', 'binding', 'prefix_lists'))
 MODES['s3_policy'] = _mode('S3 정책 계층', (), ('authorization',), SIDECARS)
+MODES['collector_mock_audit'] = _mode('Collector 모의 감사 ZIP 대조', (), ('audit_archive',))
 
 
 TEXT_KO = {
@@ -112,6 +121,12 @@ TEXT_KO = {
     'SELECTED_ROUTE_TARGET_OUT_OF_SCOPE': '선택 라우트의 대상은 직접 로컬 전달 범위가 아닙니다. 중간장비의 실제 전달 근거가 필요합니다.',
     'ROUTE_PROPAGATION_NOT_IN_SCOPE': '전파 라우트의 실제 선택 근거가 부족합니다.',
     'SELECTED_ROUTE_BLACKHOLE': '선택된 라우트가 blackhole 상태입니다.',
+    'MATCHING_ACL_RULE': '서브넷 ACL에서 일치하는 규칙을 확인했습니다.',
+    'ACL_DEFAULT_DENY': '일치하는 ACL 규칙이 없어 기본 거부가 적용됐습니다.',
+    'ACL_ASSOCIATION_MISSING_OR_AMBIGUOUS': '서브넷에 연결된 ACL을 하나로 확인할 수 없습니다.',
+    'MATCHING_IPV4_SG_RULE': '주소와 포트에 일치하는 보안 그룹 허용 규칙을 확인했습니다.',
+    'OBSERVED_ACTIVE_DIRECT_PEER_ROUTE': '제출된 라우팅 표에서 활성 피어링 경로를 확인했습니다.',
+    'REQUIRES_ESTABLISHED_TRACKED_REQUEST': '요청 전달과 유효한 연결 추적이 전제입니다.',
     'NO_MATCHING_SG_ALLOW': '제출된 보안 그룹 규칙에서 일치하는 허용을 찾지 못했습니다.',
     'SG_RULE_UNRESOLVED': '보안 그룹 규칙의 일치 여부를 확인할 근거가 부족합니다.',
     'RUNTIME_PATH_BINDING_MISMATCH': '첨부 근거의 인벤토리 지문, ENI 또는 TCP 주소·포트가 다릅니다.',
@@ -139,7 +154,7 @@ TEXT_KO = {
     'ECS_TARGET_NOT_REGISTERED': '제출된 ECS 대상의 로드밸런서 등록을 확인할 수 없습니다.',
     'ECS_TARGET_REGISTRATION_UNCONFIRMED': '등록 주소와 ECS 태스크 또는 ENI를 연결할 수 없습니다.',
     'ECS_RDS_TARGETS_INPUT_MISMATCH': '대상 묶음의 인벤토리·ECS·RDS 지문이 일치하지 않습니다.',
-    'RDS_DNS_TIME_SCOPE_UNCONFIRMED': 'RDS DNS 근거의 수집 시각이 서로 맞지 않습니다.',
+    'RDS_DNS_TIME_SCOPE_UNCONFIRMED': 'RDS DNS 응답이 비교 시각에 유효한지 확인할 수 없습니다.',
     'ECS_RDS_TARGET_EVIDENCE_CORRELATED': '같은 ECS 태스크의 로드밸런서 및 RDS 근거를 연결했습니다.',
     'ECS_RDS_TARGETS_NO_RUNTIME_SELECTION': '등록 대상의 조건부 경로를 계산했습니다. 실제 대상 선택은 별도 근거가 필요합니다.',
     'RDS_TARGET_OBSERVATION_INVALID': '이 대상의 RDS 근거 형식을 확인하세요.',
@@ -175,9 +190,36 @@ TEXT_KO = {
     'SOURCE_ROUTE_NOT_SELECTED_TGW': '출발지 라우트의 선택 대상이 제출한 TGW와 다릅니다. 중간장비 경유 및 전달 근거를 확인하세요.',
     'TGW_ROUTE_NOT_DESTINATION_ATTACHMENT': 'TGW 라우트가 목적지 부착을 선택하지 않습니다. 다른 부착의 경유 근거가 필요합니다.',
     'DESTINATION_ATTACHMENT_LOCAL_ROUTE_NOT_CONFIRMED': '목적지 부착 서브넷에서 직접 local 전달이 확인되지 않습니다. 중간장비 경로를 별도로 확인하세요.',
+    'MIDDLEBOX_TARGET_UNCONFIRMED': '선택한 중간장비의 소속 및 주소 근거가 확인되지 않습니다.',
+    'MIDDLEBOX_ENDPOINT_FORWARDING_UNCONFIRMED': 'Endpoint 내부 전달 근거가 확인되지 않습니다.',
+    'MIDDLEBOX_FORWARDING_EVIDENCE_REQUIRED': '중간장비 이후 라우트는 독립 검사입니다. 장비 내부 전달 근거는 별도로 필요합니다.',
+    'MIDDLEBOX_EVIDENCE_BINDING_MISMATCH': '장비 근거와 원본 입력 지문 또는 요청 조건이 다릅니다.',
+    'MIDDLEBOX_EVIDENCE_MISSING': '이 방향과 라우팅 단계의 장비 근거가 없습니다.',
+    'MIDDLEBOX_EVIDENCE_CONFLICT': '장비 식별자 또는 제출한 검사 결과가 서로 충돌합니다.',
+    'MIDDLEBOX_EVIDENCE_INCOMPLETE': '출발지·목적지 검사, OS 전달, 호스트 정책의 근거 일부가 미확정입니다.',
+    'MIDDLEBOX_ASSERTION_BLOCKED': '제출한 장비 설정에 따라 이 흐름의 전달이 차단될 수 있습니다.',
+    'MIDDLEBOX_ASSERTION_CONDITIONAL': '제출한 설정에서 장비 전달 조건을 충족합니다. 경로 도달 여부는 미확정입니다.',
+    'MIDDLEBOX_TRANSLATION_PATH_UNCONFIRMED': '동일 장비의 왕복 경로 또는 변환 범위를 확인할 수 없습니다.',
+    'MIDDLEBOX_TRANSLATION_PATH_SELECTED': '제출한 순서의 첫 장비를 선택하는 라우트 후보입니다.',
+    'MIDDLEBOX_TRANSLATION_CHAIN_ASSUMED': '제출한 변환을 가정한 왕복 라우트와 장비 전달 조건이 일치합니다.',
+    'MIDDLEBOX_TRANSLATION_CHAIN_BLOCKED': '변환 경로의 라우트 또는 장비 전달 설정에 차단 후보가 있습니다.',
+    'MIDDLEBOX_TRANSLATION_PRIVATE_NAT_UNSUPPORTED': '장비 주소 변환과 사설 NAT를 함께 적용하는 경로는 미확정입니다.',
+    'MIDDLEBOX_PRIVATE_NAT_SUBNETS_UNCONFIRMED': '출발 장비, 사설 NAT 및 TGW 부착의 구분된 서브넷을 확인하세요.',
+    'PRIVATE_NAT_SECURITY_GROUP_NOT_APPLICABLE': '사설 NAT Gateway에는 보안 그룹이 연결되지 않습니다. 서브넷 ACL은 별도로 검사합니다.',
+    'MIDDLEBOX_UPSTREAM_PORT_TRANSLATION_ASSUMED': '앞 장비에서 변환된 목적지 포트가 이 장비에서 유지된다는 가정입니다.',
+    'MIDDLEBOX_RETURN_TRACKING_NOT_ASSERTED': '제출 근거에서 응답 연결 추적을 가정하지 않았습니다.',
+    'MIDDLEBOX_RETURN_TRACKING_ASSUMED': '요청 SG 허용 후보 및 제출된 연결 추적 가정이 있습니다.',
+    'MIDDLEBOX_RETURN_REQUEST_SG_UNCONFIRMED': '요청의 수신·송신 SG 허용 후보가 모두 확인되지 않았습니다.',
+    'MIDDLEBOX_SNAT_PATH_UNCONFIRMED': '장비의 변환 주소 또는 응답 경로를 확인하지 못했습니다.',
+    'MIDDLEBOX_SNAT_RETURN_BLOCKED': '제출한 주소 변환을 가정한 응답 라우트에 차단이 있습니다.',
+    'MIDDLEBOX_SNAT_RETURN_ROUTE_ASSUMED': '제출한 주소 변환을 가정한 응답 라우트 후보입니다.',
+    'MIDDLEBOX_PORT_TRANSLATION_ASSUMED': '제출한 TCP 포트 변환을 가정한 장비 정책 검사입니다.',
+    'MIDDLEBOX_HOP_LIMIT': '중간장비 독립 검사는 한 라우팅 단계에서 최대 4개 장비까지 수행합니다.',
+    'MIDDLEBOX_REPEATED_TARGET': '후속 라우트가 같은 중간장비를 다시 선택합니다. 연속 전달은 미확정입니다.',
     'TGW_ACTIVE_ROUTE': '선택된 라우트가 활성 상태입니다.',
     'TGW_SELECTED_BLACKHOLE': '선택된 라우트가 blackhole 상태입니다.',
     'TGW_ASSOCIATION_NOT_CONFIRMED': '수신 부착의 라우트 테이블 연결 근거가 부족합니다.',
+    'VPC_ATTACHMENT_MISSING_OR_AMBIGUOUS': '선택된 VPC 라우트와 일치하는 TGW 부착을 하나로 확인할 수 없습니다.',
     'TGW_PREFIX_LIST_EXPORT_INCOMPLETE': 'TGW 라우트 테이블의 Prefix List 참조 목록이 불완전합니다.',
     'TGW_PREFIX_LIST_EVIDENCE_MISSING': 'TGW 라우트 테이블이 참조하는 IPv4 목록의 제출 근거를 확인하세요.',
     'TGW_PREFIX_LIST_PROFILE_UNSUPPORTED': '해당 TGW 라우트 테이블에는 고객 관리형 IPv4 목록 근거가 필요합니다.',
@@ -254,6 +296,8 @@ _FIELD_LABELS = {
     'source': '출발지', 'destination': '목적지', 'source_resource': '출발지 리소스 주소',
     'destination_resource': '목적지 리소스 주소', 'protocol': '프로토콜',
     'source_port': '출발 포트', 'destination_port': '목적 포트', 'resource': '리소스 주소',
+    'source_ip': '출발지 IPv4', 'destination_ip': '목적지 IPv4',
+    'client_ip': '클라이언트 IPv4', 'endpoint_id': 'VPC Endpoint ID', 'endpoint_type': 'VPC Endpoint 유형',
     'excluded_ipv4': '제외할 IPv4 (쉼표 또는 줄바꿈)', 'cidrs': '대조 CIDR (쉼표 또는 줄바꿈)',
     'source_excluded_ipv4': '출발지에서 제외할 IPv4 (선택)',
     'destination_excluded_ipv4': '목적지에서 제외할 IPv4 (선택)',
@@ -279,13 +323,14 @@ def workspace_context(app):
     allowed = {
         name: spec for name, spec in MODES.items()
         if not (name in ('aws_direct', 'aws_egress') and scope != 'inventory')
+        and not (name == 'iac_egress' and (scope != 'hcl' or app.snapshot.get('iac_egress_available') is not True))
         and not (name in ('iac_direct', 'domain', 'policy', 'joint_policy', 'hypothetical') and scope == 'inventory')
         and not (name in ('hypothetical', 'joint_hcl_policy') and scope != 'hcl')
         and not (name in ('hypothetical_plan', 'joint_plan_policy') and scope != 'plan')
     }
     return {
         'schema': 'cloudpath-path-workspace-v1', 'input_identity': app.identity,
-        'token': app.token, 'scope': scope, 'scope_label': _SEPARATE_LABELS[scope],
+        'token': app.token, 'server_jobs': True, 'scope': scope, 'scope_label': _SEPARATE_LABELS[scope],
         'resources': common.get('resources', ()), 'relationships_incomplete': common.get('incomplete', True),
         'address_constraints': common.get('address_constraints', ()),
         'analysis_restricted': app.snapshot['analysis_restricted'],
@@ -316,6 +361,10 @@ def _inputs(ctx, body):
         raise ValueError('필수 파일과 선택 파일의 역할을 확인하세요.')
     raw, bindings, total = {}, {}, 0
     for role, entry in files.items():
+        if role == 'audit_archive':
+            content = read_zip_upload(entry, max_bytes=_MOCK_AUDIT_LIMIT)
+            bindings[role] = sha256(content).hexdigest()
+            continue
         name, content = validate_files([entry], allow_plan=True)[0]
         total += len(content)
         if not name.endswith('.json') or not content or total > MAX_BYTES:
@@ -399,8 +448,8 @@ def _composed(app, mode, values, files, raw):
     front_files = {k: v for k, v in files.items() if k in lb['required_files'] + lb['optional_files']}
     front = _workload(app, lb_mode, {k: values[k] for k in lb['params']},
                       front_files, allow_partial_targets=multiple)
+    front_times = [_timestamp(_read(raw[k]).get('collected_at')) for k in front_files if k != 'prefix_list']
     if multiple:
-        front_times = [_timestamp(_read(raw[k]).get('collected_at')) for k in front_files if k!='prefix_list']
         result = compose_ecs_rds_targets(front,raw['inventory'],raw['ecs'],raw['rds'],raw['database_targets'],
                                          values['identifier'],values['endpoint_kind'],
                                          prefix_list_raw=raw.get('prefix_list'),frontend_times=front_times)
@@ -410,9 +459,12 @@ def _composed(app, mode, values, files, raw):
          'files': {k: v for k, v in files.items() if k in ('inventory', 'rds', 'ecs', 'observation', 'prefix_list')},
          'params': {'source_port': values['rds_source_port'],
                     **{k: values[k] for k in _BRIDGE_FIELDS if k != 'rds_source_port'}}}, app.identity)['result']
-    stamp_keys = set(files) - {'prefix_list'}
-    times = [_timestamp(_read(raw[k]).get('collected_at')) for k in stamp_keys]
-    combined = compose_ecs_rds_path(front, database, (max(times) - min(times)).total_seconds() <= 300)
+    time_reason = ecs_rds_time_reason(
+        database, _read(raw['observation']).get('collected_at'),
+        [*front_times, _timestamp(_read(raw['rds']).get('collected_at'))],
+        frontend=front, prefix_list_raw=raw.get('prefix_list'),
+    )
+    combined = compose_ecs_rds_path(front, database, time_reason is None, time_reason=time_reason)
     return combined, {'load_balancer': front, 'database': database}
 
 
@@ -420,6 +472,8 @@ def _evaluate(app, mode, values, files, raw):
     request = {'input_identity': app.identity, **values}
     if mode == 'aws_egress':
         return app.analyze_aws_egress(request, nat_return_raw=raw.get('nat_return'))
+    if mode == 'iac_egress':
+        return app.analyze_iac_egress(request)
     if mode == 'iac_direct':
         return app.analyze(request)
     if mode == 'aws_direct':
@@ -453,18 +507,15 @@ def _evaluate(app, mode, values, files, raw):
         return analyze_rds_upload({**upload, 'mode': mode.removeprefix('rds_')}, app.identity)['result']
     if mode.startswith(('interface_session_', 'gateway_session_')):
         return analyze_endpoint_upload({**upload, 'mode': mode.replace('_session_', '_')}, app.identity)['result']
-    if mode.startswith('s3_'):
-        del upload['mode']
-        if mode != 's3_policy':
-            upload['params'] = {**values, 'source_kind': mode.removeprefix('s3_')}
-        return analyze_s3_upload(upload, app.identity)['result']
     raise ValueError('지원 분석을 선택하세요.')
 
 
 def analyze_workspace(app, body):
     context = workspace_context(app)
     mode, values, files, raw, bindings = _inputs(context, body)
-    if mode == 'hypothetical':
+    if mode == 'collector_mock_audit':
+        source = '제출한 Collector 모의 감사 ZIP'
+    elif mode == 'hypothetical':
         source = '가상 변경 · Terraform 선언'
     elif mode == 'hypothetical_plan':
         source = '가상 변경 · Terraform 계획'
@@ -475,12 +526,31 @@ def analyze_workspace(app, body):
     else:
         source = '첨부 AWS 인벤토리 및 증거'
     original = None
-    if mode.startswith('ecs_rds_'):
+    if mode == 'collector_mock_audit':
+        digest = bindings['audit_archive']
+        if digest != _MOCK_AUDIT_SHA256:
+            raise ValueError('고정 모의 감사 ZIP의 지문과 일치하지 않습니다.')
+        result = {
+            'status': 'SYNTHETIC_AUDIT_CONSISTENT_ONLY', 'archive_sha256': digest,
+            'authenticated_sender': False, 'ledger_verified_at_receiver': False,
+            'actual_dispatch': False, 'live_admission': 'DENIED', 'product_gate': 'OPEN',
+            'security_measurements': 'NOT_PERFORMED',
+        }
+        view = None
+    elif mode.startswith('s3_'):
+        params = values if mode == 's3_policy' else {**values, 'source_kind': mode.removeprefix('s3_')}
+        upload = analyze_s3_upload({'input_identity': app.identity, 'files': files, 'params': params}, app.identity)
+        result = upload['result']
+        diagnostics = upload['diagnostics_ko']
+        view = describe_path('s3', result)
+        view['s3_diagnostics'] = {key: diagnostics[key] for key in (
+            'integrated', 'evidence_reason', 'first_stop', 'independent_findings', 'unresolved', 'notice')}
+    elif mode.startswith('ecs_rds_'):
         result, original = _composed(app, mode, values, files, raw)
         view = describe_path('ecs_rds_targets' if mode.startswith('ecs_rds_targets_') else 'ecs_rds',result)
     else:
         result = _evaluate(app, mode, values, files, raw)
-        view = (describe_path('s3' if mode.startswith('s3_') else mode, result)
+        view = (describe_path(mode, result)
                 if mode not in {'domain', 'policy', 'joint_policy', 'hypothetical', 'hypothetical_plan'} | _ATTACHED_POLICY_MODES else None)
     reenter = _REENTER | {
         'hypothetical_plan': {'source_ipv4', 'destination_ipv4'},

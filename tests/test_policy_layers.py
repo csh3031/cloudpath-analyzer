@@ -72,7 +72,7 @@ def test_policy_line_selection_and_target_grouping():
     node=shutil.which('node')
     if not node:pytest.skip('Optional JS test requires Node.js')
     g=analyze_network_graph(resources());g['route_rules'] += [dict(g['route_rules'][0],destination='192.0.2.0/24',target='aws_internet_gateway.i',status='RESOLVED'),dict(g['route_rules'][0],target='aws_internet_gateway.i',status='RESOLVED',observed_state='blackhole'),dict(g['route_rules'][0],target='missing',status='UNKNOWN')]
-    html=TEMPLATE.read_text();src='const GRAPHS={network_graph:'+json.dumps(g)+'};\n'+html[html.index('function relationshipLayer('):html.index('function renderLinks(')]+'\nconsole.log(JSON.stringify(policyLines(GRAPHS.network_graph)));'
+    html=TEMPLATE.read_text();src='const GRAPHS={network_graph:'+json.dumps(g)+'};\n'+html[html.index('const graphNodeTypes='):html.index('function renderLinks(')]+'\nconsole.log(JSON.stringify(policyLines(GRAPHS.network_graph)));'
     lines=json.loads(subprocess.run([node,'-e',src],check=True,capture_output=True,text=True,timeout=10).stdout)
     assert len([x for x in lines if x['layer']=='sg'])==1 and next(x for x in lines if x['layer']=='sg')['target']=='aws_network_interface.a'
     assert len([x for x in lines if x['layer']=='association'])==2

@@ -196,7 +196,7 @@ def test_http_local_token_and_atomic_upload(workspace):
 
         try:
             with urlopen(base+'/workspace', timeout=5) as response:
-                assert '<h1>통합 경로 분석</h1>' in response.read().decode()
+                assert '<h1>복합 경로·정책 분석</h1>' in response.read().decode()
             values = {k: v for k, v in payload(workspace).items() if k != 'input_identity'}
             body = input_body(workspace, 'iac_direct', values)
             for token, origin in [('wrong', base), (workspace.token, 'https://example.org')]:

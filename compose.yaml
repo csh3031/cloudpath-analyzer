@@ -1,0 +1,19 @@
+services:
+  analyzer:
+    image: cloudpath-analyzer:rc72-trixie-qa
+    pull_policy: never
+    platform: linux/amd64
+    command: ["/opt/cloudpath-env/bin/python", "scripts/serve_cloudpath.py", "--port", "18080"]
+    network_mode: none
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 1.0
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=32m
+    stop_grace_period: 75s

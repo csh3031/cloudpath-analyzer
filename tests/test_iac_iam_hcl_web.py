@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from urllib.request import Request, build_opener, ProxyHandler
 from urllib.error import HTTPError
 import pytest
+from rc41_spawned_parser import spawned_synthetic_parser
 from backend.iac.iam_hcl_web import analyze_hcl_iam_upload
 from backend.iac.iam_hcl_policy import compose_hcl_iam_policy_files
 from backend.iac.iam_coverage_summary import summarize_iam_coverage
@@ -90,7 +91,7 @@ def test_real_parser_root():
     b['files']=[file('main.tf',src)];b['selections']=[SEL[0]]
     assert run(b)['selected_grant_status']=='EXPLICIT_DENY_CANDIDATE'
 
-def test_local_http_contract():
+def test_local_http_contract(spawned_synthetic_parser):
     from scripts.serve_cloudpath import AnalysisApp, create_server
     from test_session_analyzer import fixture as network_fixture
     app=AnalysisApp(network_fixture(),'context-id');before=copy.deepcopy(app.context());opener=build_opener(ProxyHandler({}))

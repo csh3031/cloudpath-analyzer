@@ -1288,3 +1288,1143 @@ OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
 | 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
 
 OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC14 적용 후보
+
+담당 H3·H4. 신규 회귀 50건은 `tests/test_h3_h4_rc14_middlebox_continuation.py`와 적용 ZIP 원시 증거에 기록한다. [14차 상세](PHASE_7_H3_H4_RC14_MIDDLEBOX_EVIDENCE.md). 사용자 적용 검수와 후속 담당은 아래 표를 따른다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 후속 라우트와 방향별 장비 설정 근거 연결. 추가 부착·장비 연속 경로 및 실효 정책 통합 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 장비의 후속 라우트 및 조건부 전달 근거 추가. 다중 장비·변환/반환 결합 및 실환경 비교 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | TGW 장비 근거의 Workspace 연계. 추가 조합 및 동일 논리 구성 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | 로컬 운영 격리·세션 수명·보관 검수 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 명시적 대기 취소·오래된 결과 폐기. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 5 MiB 파일·8 MiB 요청 경계 및 대기 취소. 서버 계산 취소·대형 구성 성능 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 장비 설정과 후속 라우트 한국어 표시. 전 화면 및 Native 검수 잔여 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC15 적용 후보
+
+CP-DEBT-008·009·010·016의 Workspace 변경은 [RC15 설계](PHASE_7_H3_H4_RC15_WORKSPACE_JOBS.md)와 `tests/test_h3_h4_rc15_workspace_jobs.py`에서 검증한다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 후속 라우트와 방향별 장비 설정 근거 연결. 추가 부착·장비 연속 경로 및 실효 정책 통합 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 장비의 후속 라우트 및 조건부 전달 근거 추가. 다중 장비·변환/반환 결합 및 실환경 비교 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | TGW 장비 근거의 Workspace 연계. 추가 조합 및 동일 논리 구성 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 작업을 입력 교체·만료·종료 시 폐기. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 단일 서버 작업 취소·만료, 5 MiB 파일·8 MiB 요청 경계 유지. 대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 및 Workspace 계산 취소 한국어 진단. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC16 적용 후보
+
+CP-DEBT-008·010의 변경 및 H3/H4 미종료 근거는 [RC16 심사 자료](PHASE_7_H3_H4_RC16_EXIT_REVIEW.md), `tests/test_h3_h4_rc16_workspace_expiry.py`와 패치 검수 원시 증거에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 후속 라우트와 방향별 장비 설정 근거 연결. 추가 부착·장비 연속 경로 및 실효 정책 통합 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 장비의 후속 라우트 및 조건부 전달 근거 추가. 다중 장비·변환/반환 결합 및 실환경 비교 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | TGW 장비 근거의 Workspace 연계. 추가 조합 및 동일 논리 구성 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 및 Workspace 계산 취소 한국어 진단. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC17 적용 후보
+
+CP-DEBT-002·003·007·016의 변경은 [RC17 재현 문서](PHASE_7_H3_H4_RC17_MIDDLEBOX_POLICY.md)와 `tests/test_h3_h4_rc17_middlebox_policy.py`에서 확인한다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | TGW 장비 SG/NACL 독립 검사. 추가 부착·장비 연속 전달 및 실효 적용 근거 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 장비 후속 라우트 및 방향별 정책 근거. 다중 장비·변환/반환 결합 및 실환경 비교 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | TGW 장비 정책의 공통 결과·Workspace 연계. 추가 조합 및 출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 장비 정책과 Workspace 계산 취소 한국어 진단. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC18 적용 후보
+
+CP-DEBT-002·003·007·016의 변경은 [RC18 재현 문서](PHASE_7_H3_H4_RC18_MIDDLEBOX_CHAIN.md)와 `tests/test_h3_h4_rc18_middlebox_chain.py`에서 확인한다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | TGW 후속 장비 라우트 독립 검사. 추가 부착·연속 전달·실효 적용 근거 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 다중 장비 후속 라우트·순환 근거 확보. 변환·반환 결합 및 실환경 비교 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | TGW 후속 장비 공통 결과·Workspace 연계. 추가 조합 및 출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 후속 장비·순환·상한 한국어 진단. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC19 적용 후보
+
+CP-DEBT-002·003·007·016의 근거는 [RC19 재현 문서](PHASE_7_H3_H4_RC19_CHAIN_POLICY.md)와 `tests/test_h3_h4_rc19_chain_policy.py`에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 후속 ENI SG/NACL 독립 검사. 추가 부착·연속 전달·실효 적용 근거 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 다중 장비 수신·송신 정책 검사. 변환·반환 결합 및 실환경 비교 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 후속 장비별 정책의 공통 결과·Workspace 연계. 추가 조합 및 출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 후속 장비별 정책 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC20 적용 후보
+
+CP-DEBT-002·003·007·016의 근거는 [RC20 재현 문서](PHASE_7_H3_H4_RC20_MIDDLEBOX_PORTS.md)와 `tests/test_h3_h4_rc20_middlebox_ports.py`에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 한 장비의 TCP 포트 변환 전후 정책 검사. 추가 부착·연속 전달·실효 적용 근거 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 같은 ENI 왕복 포트 변환 가정. 주소 변환·연결 추적·장비 간 전파 및 실환경 비교 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 조건부 변환 포트 공통 결과·Workspace 연계. 추가 조합 및 출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 장비의 변환 포트 진단. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC21 적용 후보
+
+CP-DEBT-002·003·007·016의 근거는 [RC21 재현 문서](PHASE_7_H3_H4_RC21_CHAIN_PORTS.md)와 `tests/test_h3_h4_rc21_chain_ports.py`에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 같은 라우팅 단계의 후속 장비에 변환 포트 적용. 추가 부착·연속 전달 및 실효 적용 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 후속 장비 목적지 포트 전파. 주소·복수 변환·연결 추적·구간 간 전파 및 실환경 비교 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 후속 변환 포트와 미확정 근거의 Workspace 연계. 추가 조합 및 출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 후속 장비의 조건부 변환 포트 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC22 적용 후보
+
+CP-DEBT-002·003·007·016의 근거는 [RC22 재현 문서](PHASE_7_H3_H4_RC22_TGW_PORT_BRIDGE.md)와 `tests/test_h3_h4_rc22_tgw_port_bridge.py`에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | TGW 전후 장비의 변환 포트 검사. 추가 부착·연속 전달 및 실효 적용 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | TGW 건너편 장비의 변환 포트 검사. 주소·복수 변환·역변환 앞 구간·연결 추적 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | TGW 도착 단계 장비의 조건부 포트 및 미확정 표시. 추가 조합·출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 도착 장비의 변환 포트·미확정 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC23 적용 후보
+
+CP-DEBT-002·003·007·016의 근거는 [RC23 재현 문서](PHASE_7_H3_H4_RC23_WORKLOAD_PORTS.md)와 `tests/test_h3_h4_rc23_workload_ports.py`에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 장비·부착·워크로드 목적지 포트 검사. 추가 부착·연속 전달 및 실효 적용 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 역변환 전 응답과 워크로드 포트 검사. 주소·복수 변환·연결 추적 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 변환 포트의 워크로드 정책 연계. 추가 조합·출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 정책 검사 목적지 포트 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC24 적용 후보
+
+CP-DEBT-002·003·007·016의 근거는 [RC24 재현 문서](PHASE_7_H3_H4_RC24_ORDERED_PORTS.md)와 `tests/test_h3_h4_rc24_ordered_ports.py`에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 동일 단계 연속 포트 변환 반영. 추가 부착·단계 간 복수 변환·실효 적용 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 응답 장비 역순 검증. 주소 변환·단계 간 복수 변환·연결 추적 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 연속 포트 변환의 공통 결과·Workspace 연계. 추가 조합·출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 장비별 연속 변환 포트 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC25 적용 후보
+
+CP-DEBT-002·003·007·016의 근거는 [RC25 재현 문서](PHASE_7_H3_H4_RC25_CROSS_VPC_PORTS.md)와 `tests/test_h3_h4_rc25_cross_vpc_ports.py`에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | TGW 양쪽 포트 변환 결합. 추가 부착 및 정책 실효 적용 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | VPC 소속과 응답 장비 역순 검증. 주소 변환·연결 추적 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 단계 간 변환 근거의 Workspace 연계. 추가 조합·출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | TGW 양쪽 장비별 변환 포트 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC26 적용 후보
+
+CP-DEBT-002·003·007·016의 근거는 [RC26 재현 문서](PHASE_7_H3_H4_RC26_TRACKED_RETURN.md)와 `tests/test_h3_h4_rc26_tracked_return.py`에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 요청 SG와 응답 연결 추적 가정 결합. 추가 부착 및 실효 정책 적용 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 동일 ENI의 응답 연결 추적 가정 추가. 주소 변환·실제 연결 추적 근거 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 응답 연결 추적 가정 Workspace 연계. 추가 조합·출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 응답 연결 추적 가정과 규칙 검사 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC27 적용 후보
+
+CP-DEBT-002·003·007·016의 근거는 [RC27 재현 문서](PHASE_7_H3_H4_RC27_SOURCE_TRANSLATION.md)와 `tests/test_h3_h4_rc27_source_translation.py`에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 단일 장비 주소 변환 전후 응답 라우트 검사. 추가 부착·정책 결합 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 주소 역변환 전후 라우트 검사. 포트·정책 결합과 실제 연결 추적 근거 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 주소 변환 응답 근거 Workspace 연계. 추가 조합·출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 출발지 주소 역변환 전후 라우트 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC28 적용 후보
+
+CP-DEBT-002·003·007·016의 근거는 [RC28 재현 문서](PHASE_7_H3_H4_RC28_SOURCE_TRANSLATION_POLICY.md)와 `tests/test_h3_h4_rc28_source_translation_policy.py`에 있다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 단일 장비 주소·포트 변환 응답 정책 검사. 추가 부착·실효 정책 적용 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 주소·포트 역변환 전후 정책 검사. 다중 주소 변환·실제 연결 추적 근거 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 주소 변환 전후 정책 Workspace 연계. 추가 조합·출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 같은 Pod의 방향별 CNI 이벤트 과거 근거 표시. 실제 CNI·conntrack 및 훅 증거 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 역변환 전후 정책 검사 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC29 적용 후보
+
+[RC29 검수 인계 및 기술부채 표시](PHASE_7_H3_H4_RC29_HANDOFF_DELTA.md) 참조.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 단일 장비 주소·포트 변환 응답 정책 검사. 추가 부착·실효 정책 적용 잔여 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 주소·포트 역변환 전후 정책 검사. 다중 주소 변환·실제 연결 추적 근거 잔여 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 주소 변환 전후 정책 Workspace 연계. 추가 조합·출처 간 대조 잔여 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | Workspace 대기 취소 및 서버 종료 확인을 구분. 전체 화면 통합 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 역변환 전후 정책 검사 표시. 전 화면 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC30 적용 후보
+
+[RC30 변경 및 대표 오프라인 검수](PHASE_7_H3_H4_RC30_POLICY_NAVIGATION.md) 참조.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 단일 장비의 요청·응답 주소 변환 정책. 추가 부착과 실효 정책 대조 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 요청·응답 역변환 전후 정책. 다중 주소 변환 및 연결 추적 근거 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 모의 승인·원장·수신자 감사 ZIP 재현. 실제 읽기 전용 수집과 실환경 | OPEN | 미청산 |
+| 007 | H3/H4 | 대표 복합 경로 오프라인 회귀 확인. 누락 조합 보완 및 출처 간 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | 구조도→Workspace 입력 지문 확인. 화면 전체 흐름·복원 대조 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | Phase 8 지문 인계 검수 준비. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 요청·응답 변환 정책 및 구조도 입력 지문 진단. 전체 화면 대조 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 Collector의 승인·감사·수신 검증. 실제 격리·SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC31 적용 후보
+
+[RC31 변경 및 고정 합성 ZIP 재현](PHASE_7_H3_H4_RC31_COLLECTOR_WORKSPACE.md) 참조.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | HCL·Plan·인벤토리의 명시 자원 관계 대조. 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 단일 장비의 요청·응답 주소 변환 정책. 추가 부착과 실효 정책 대조 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 요청·응답 역변환 전후 정책. 다중 주소 변환 및 연결 추적 근거 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 합성 감사 ZIP의 수신 검증과 Workspace 지문 대조. 실제 읽기 전용 수집과 실환경 확인 | OPEN | 미청산 |
+| 007 | H3/H4 | 대표 복합 경로 오프라인 회귀 확인. 누락 조합 보완 및 출처 간 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | 구조도 입력 지문 및 모의 ZIP 선택·재현. 화면 전체 흐름·복원 대조 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 확정 차수별 적용·보고서 ZIP과 관리 소스 지문 인계. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 요청·응답 변환 정책과 모의 감사 한계 표시. 전체 화면 대조 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 승인·감사·고정 ZIP 대조. Collector 격리·보관·폐기와 실제 SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC32 적용 후보
+
+[RC32 변경과 종료 점검](PHASE_7_H3_H4_RC32_MIDDLEBOX_TUPLE.md) 참조.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 대표 HCL·Plan·제공 인벤토리 관계 대조 재검수. 출처별 대표 경로 및 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 연속 장비의 주소·포트 적용 전후 SG/NACL 독립 검사. 추가 부착 및 실효 정책 대조 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 출발 VPC 장비 1~4개의 요청·응답 변환과 역순 반환 라우트. 추가 주소 변환 조합과 추적 근거 대조 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 합성 감사 ZIP의 수신 검증과 Workspace 지문 대조. 실제 읽기 전용 수집과 실환경 확인 | OPEN | 미청산 |
+| 007 | H3/H4 | 다중 장비 및 관리형 서비스 대표 오프라인 회귀. 필수 누락 조합과 출처별 판정 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | 구조도 입력 지문 및 모의 ZIP 선택·재현. 화면 전체 흐름·복원 대조 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 확정 차수별 적용·보고서 ZIP과 관리 소스 지문 인계. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 연속 주소·포트 변환의 왕복 및 독립 검사 표시. 전체 화면 대조 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 승인·감사·고정 ZIP 대조. Collector 격리·보관·폐기와 실제 SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC33 적용 후보
+
+[RC33 변경과 대표 화면 검수](PHASE_7_H3_H4_RC33_TOPOLOGY_WORKSPACE.md) 참조.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 대표 HCL·Plan·제공 인벤토리 관계 대조 재검수. 출처별 대표 경로 및 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 연속 장비의 주소·포트 적용 전후 SG/NACL 독립 검사. 추가 부착 및 실효 정책 대조 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 출발 VPC 장비 1~4개의 요청·응답 변환과 역순 반환 라우트. 추가 주소 변환 조합과 추적 근거 대조 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 합성 감사 ZIP의 수신 검증과 Workspace 지문 대조. 실제 읽기 전용 수집과 실환경 확인 | OPEN | 미청산 |
+| 007 | H3/H4 | 구조도 선택→직접 분석→원본 근거의 대표 흐름 확보. 복합 경로 필수 조합 및 출처별 판정 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | Workspace 독립 만료·작업 회수. 운영 격리·세션·보관 실측 잔여 | OPEN | 미청산 |
+| 009 | H4/8-B | 구조도 저장 배치·리소스와 Workspace 왕복의 개발 근거 확보. 화면 전체 적용 범위 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | Workspace 타이머 기반 독립 만료 및 회수. 동기 경로 수명 대조·대형 구성 성능과 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 확정 차수별 적용·보고서 ZIP과 관리 소스 지문 인계. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 직접 분석의 검사 대상 복귀와 원본 근거 열기. 전체 화면 진단 사유 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 승인·감사·고정 ZIP 대조. Collector 격리·보관·폐기와 실제 SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC34 적용 후보
+
+[RC34 변경과 보관·폐기 재현](PHASE_7_H3_H4_RC34_COLLECTOR_RETENTION.md) 참조.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 대표 HCL·Plan·제공 인벤토리 관계 대조 재검수. 출처별 대표 경로 및 실환경 호환 검증 | OPEN | 미청산 |
+| 002 | H3/H4 | 연속 장비의 주소·포트 적용 전후 SG/NACL 독립 검사. 추가 부착 및 실효 정책 대조 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 출발 VPC 장비 1~4개의 요청·응답 변환과 역순 반환 라우트. 추가 주소 변환 조합과 추적 근거 대조 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 모의 원장 완료 근거에서 관리 사본 저장. 실제 읽기 전용 수집과 실환경 검수 | OPEN | 미청산 |
+| 007 | H3/H4 | 구조도 선택→직접 분석→원본 근거의 대표 흐름 확보. 복합 경로 필수 조합 및 출처별 판정 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | 모의 사본의 세션 종료 후 폐기 확인. 운영 격리·세션·보관 실측 | OPEN | 미청산 |
+| 009 | H4/8-B | 구조도 저장 배치·리소스와 Workspace 왕복의 개발 근거 확보. 화면 전체 적용 범위 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 모의 보관 기한과 동시 작업 잠금 추가. 동기 경로 수명 대조·운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 확정 차수별 적용·보고서 ZIP과 관리 소스 지문 인계. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 직접 분석의 검사 대상 복귀와 원본 근거 열기. 전체 화면 진단 사유 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 관리 사본 보관·만료·명시 폐기 검수. 실제 OS 격리와 SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC35 적용 후보
+
+[RC35 변경과 출처별 비교 재현](PHASE_7_H3_H4_RC35_SOURCE_SESSION_COMPARISON.md) 참조.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 002 | H3/H4 | 연속 장비의 주소·포트 적용 전후 SG/NACL 독립 검사. 추가 부착 및 실효 정책 대조 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 출발 VPC 장비 1~4개의 요청·응답 변환과 역순 반환 라우트. 추가 주소 변환 조합과 추적 근거 대조 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 모의 원장 완료 근거에서 관리 사본 저장. 실제 읽기 전용 수집과 실환경 검수 | OPEN | 미청산 |
+| 007 | H3/H4 | 세 출처 대표 TCP의 방향별 판정 및 오프라인 서비스 회귀. 필수 복합 조합 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | 모의 사본의 세션 종료 후 폐기 확인. 운영 격리·세션·보관 실측 | OPEN | 미청산 |
+| 009 | H4/8-B | 구조도 저장 배치·리소스와 Workspace 왕복의 개발 근거 확보. 화면 전체 적용 범위 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 모의 보관 기한과 동시 작업 잠금 추가. 동기 경로 수명 대조·운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 확정 차수별 적용·보고서 ZIP과 관리 소스 지문 인계. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 세 출처의 요청·조건부 응답과 최초 중단 표시. 전체 화면 진단 사유 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 관리 사본 보관·만료·명시 폐기 검수. 실제 OS 격리와 SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC36 적용 후보
+
+[RC36 양쪽 VPC 변환과 대표 서비스 검수](PHASE_7_H3_H4_RC36_DUAL_TRANSLATION.md) 참조.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 002 | H3/H4 | 양쪽 VPC 장비의 구간별 SG/NACL 독립 검사. 추가 부착의 적용 범위와 실효 정책 대조 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 양쪽 VPC 출발지 변환·포트의 역순 복원 검수. 실제 추적과 사설 NAT 복합 경로 범위 대조 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 동일 Pod hairpin/CNI 및 방향별 EKS 경로 근거. 실제 훅 비교 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | ALB/NLB의 등록 대상별 ECS→RDS 왕복 및 독립 상태 점검. 실제 비교 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 모의 원장 완료 근거에서 관리 사본 저장. 실제 읽기 전용 수집과 실환경 검수 | OPEN | 미청산 |
+| 007 | H3/H4 | 양측 변환과 대표 서비스 회귀 확보. 관리형 서비스의 필수 누락 조합 확정 | OPEN | 미청산 |
+| 008 | H4/8-C | 모의 사본의 세션 종료 후 폐기 확인. 운영 격리·세션·보관 실측 | OPEN | 미청산 |
+| 009 | H4/8-B | 구조도 저장 배치·리소스와 Workspace 왕복의 개발 근거 확보. 화면 전체 적용 범위 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 모의 보관 기한과 동시 작업 잠금 추가. 동기 경로 수명 대조·운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | DNS·TLS·호스트 방화벽·리스너·HTTP 제출 근거 연결. 실환경 검증 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 확정 차수별 적용·보고서 ZIP과 관리 소스 지문 인계. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | 양측 VPC 변환의 요청·조건부 응답 단계 표시. 전체 화면 진단 사유 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 관리 사본 보관·만료·명시 폐기 검수. 실제 OS 격리와 SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC37 적용 후보
+
+[RC37 관리형 서비스 지원표와 종료 심사](PHASE_7_H3_H4_RC37_MANAGED_SERVICE_PATHS.md) 참조.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 002 | H3/H4 | 양쪽 VPC 장비의 구간별 SG/NACL 독립 검사. 추가 부착의 적용 범위와 실효 정책 대조 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 양쪽 VPC 출발지 변환·포트의 역순 복원 검수. 실제 추적과 사설 NAT 복합 경로 범위 대조 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 모의 원장 완료 근거에서 관리 사본 저장. 실제 읽기 전용 수집과 실환경 검수 | OPEN | 미청산 |
+| 007 | H3/H4 | RC37 출처별 대표 서비스 지원표와 시간 경계 검수. 사용자 적용 및 종료 심사에서 필수 범위 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 009 | H4/8-B | 구조도 저장 배치·리소스와 Workspace 왕복의 개발 근거 확보. 화면 전체 적용 범위 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 모의 보관 기한과 동시 작업 잠금 추가. 동기 경로 수명 대조·운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 013 | H3/H4 | S3 Interface Endpoint의 버킷 DNS 결합과 정책 진단. 승인 구성의 실제 비교 및 지원 조합 대조 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 확정 차수별 적용·보고서 ZIP과 관리 소스 지문 인계. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | ECS→RDS의 DNS 만료와 최초 중단 표시 보완. 전체 화면 진단 사유 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 관리 사본 보관·만료·명시 폐기 검수. 실제 OS 격리와 SEC/S8 검수 | OPEN | 미청산 |
+
+OPEN 10 / PARTIAL 7 / VERIFIED 0. CP-ENH-OBS-001은 V1 이후 별도 과제다.
+
+## Phase 7 H3/H4 RC38 적용 후보
+
+[RC38 H단계 구현 및 범위 대조](PHASE_7_H3_H4_RC38_H_REMAINING.md) 참조. RC37 사용자 적용이 확정 기준선이다. RC38 사용자 WSL 검수 전까지 후보로 관리한다. 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17. H단계 종료와 Phase 8 착수는 각각 별도 승인 사항이다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 002 | H3/H4 | RC38 추가 TGW 부착·AZ와 양쪽 변환 구간 SG/NACL 대표 회귀. 지원 부착과 실효 정책 대조 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 사설 NAT 단독과 양쪽 EC2 변환의 역순 회귀 확인. 같은 흐름의 NAT·장비 변환 결합과 실제 추적 대조 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 모의 원장 완료 근거에서 관리 사본 저장. 실제 읽기 전용 수집과 실환경 검수 | OPEN | 미청산 |
+| 007 | H3/H4 | 대표 HCL·Plan·제공 Inventory와 관리형 서비스 경로 대조. 필수 복합 경로·전체 화면 범위 확인 | OPEN | 미청산 |
+| 008 | H4/8-C | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 009 | H4/8-B | 구조도 입력 교체에서 구 세션 재제출 방지. 기존 간헐 증상 전체·배치 복원 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 동기 Workspace에 단일 슬롯·60초 제한 적용. 기타 동기 분석·구조도 처리 계약 대조와 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 013 | H3/H4 | EC2/ECS/EKS의 Endpoint·S3 DNS와 정책 분리 회귀. 추가 지원 조합 및 승인 구성 비교 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 확정 차수별 적용·보고서 ZIP과 관리 소스 지문 인계. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | Workspace 최초 중단의 한국어 근거와 독립 검사 분리. V1 전체 화면 적용 범위 및 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 관리 사본 보관·만료·명시 폐기 검수. 실제 OS 격리와 SEC/S8 검수 | OPEN | 미청산 |
+
+## Phase 7 H3/H4 RC39 적용 후보
+
+[RC39 사설 NAT·EC2 장비 변환](PHASE_7_H3_H4_RC39_NAT_MIDDLEBOX.md) 참조. RC38 사용자 WSL 검수가 확정 기준선이다. RC39는 사용자 WSL 검수 대기다. 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17. H단계 종료와 Phase 8 착수는 각각 별도 승인 사항이다.
+
+| CP-DEBT | 담당 | 진행/잔여 | 공식 상태 | 최종 청산 |
+|---|---|---|---|---|
+| 001 | H2/8 | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 002 | H3/H4 | 사설 NAT 결합 구간의 SG/NACL과 TGW 부착 정책 회귀. 추가 부착 프로파일과 실효 정책 대조 | PARTIAL | 미청산 |
+| 003 | H3/H4/8-A | 출발 EC2 장비→사설 NAT→TGW→선택적 도착 장비 구현. 대체 순서·추가 부착의 필수 범위 및 실제 추적 대조 | PARTIAL | 미청산 |
+| 004 | H3/H4 | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 005 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 006 | H4/8-A | 독립 모의 원장 완료 근거에서 관리 사본 저장. 실제 읽기 전용 수집과 실환경 검수 | OPEN | 미청산 |
+| 007 | H3/H4 | 제공 Inventory의 사설 NAT 결합을 Workspace·원본 결과에 연동. 출처별 필수 조합과 전체 화면 계속 대조 | OPEN | 미청산 |
+| 008 | H4/8-C | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 009 | H4/8-B | 구조도 입력 교체에서 구 세션 재제출 방지. 기존 간헐 증상 전체·배치 복원 및 Native 검수 | OPEN | 미청산 |
+| 010 | H4/8-C | 동기 Workspace에 단일 슬롯·60초 제한 적용. 기타 동기 분석·구조도 처리 계약 대조와 운영 자원 실측 | OPEN | 미청산 |
+| 011 | H3/H4/8-A | 페이즈8 검수 대기 | PARTIAL | 미청산 |
+| 012 | H3/H4/8-A | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 013 | H3/H4 | EC2/ECS/EKS의 Endpoint·S3 DNS와 정책 분리 회귀. 추가 지원 조합 및 승인 구성 비교 | PARTIAL | 미청산 |
+| 014 | 8-A~E | 페이즈8 검수 대기 | OPEN | 미청산 |
+| 015 | 8-D~E | 확정 차수별 적용·보고서 ZIP과 관리 소스 지문 인계. 비권한 Docker·공급망·독립 호스트 | OPEN | 미청산 |
+| 016 | H4/8-B | Workspace가 사설 NAT 연속 변환과 방향별 정책 후보를 표시. V1 전체 화면과 Native 검수 | PARTIAL | 미청산 |
+| 017 | H4/8 | 모의 관리 사본 보관·만료·명시 폐기 검수. 실제 OS 격리와 SEC/S8 검수 | OPEN | 미청산 |
+
+## Phase 7 H3/H4 RC40 적용 후보
+
+RC39 사용자 WSL 보고서 검수 통과. RC40은 WSL 적용 검수 대기다. 종료 심사와 Phase 8 착수에는 각각 별도 승인이 필요하다. 전체 공식 대장은 바로 위 RC39 표에서 이어받는다. 운영 보고는 개발·적용 확인이 남은 번호를 추적한다.
+
+| CP-DEBT | 이번 차수 근거와 H 잔여 |
+|---|---|
+| 002·003 | RC39로 출발 장비→사설 NAT→TGW→선택적 도착 장비가 사용자 적용됐다. V1 계약의 대체 NAT 배치, 추가 TGW 부착과 변환·정책 조합을 대조한다. |
+| 007·013 | HCL·Plan·제공 Inventory의 필수 연속 경로와 Endpoint→S3의 DNS·정책 조합에서 남은 적용 공백을 확인한다. |
+| 009 | RC38으로 구 세션 재제출 방지가 적용됐다. 기존 간헐적 구조도 입력 교체·갱신 증상과 관련한 재현·수정 근거를 확인한다. |
+| 010 | RC38로 동기 Workspace 계산에 60초 상한이 적용됐다. 다른 동기 분석과 입력 파싱·구조도 렌더링의 작업 수명·취소 계약이 남아 있다. |
+| 016 | RC40에서 ALB/NLB 화면의 선택 구간과 방향에 따라 첫 차단 후보 또는 미확정의 한국어 사유를 보여준다. 요청이 허용 후보가 아니면 응답 연결선을 표시하지 않고 응답의 규칙 근거를 유지한다. 검사 원본 JSON과 분석 결과 보존을 6개 신규 회귀로 검증했다. V1 전체 화면의 미확인 적용 범위와 Native 검수가 남아 있다. |
+
+Phase 8의 구현·적용과 검수가 남은 번호는 006·015·017이다. 현재 공식 상태는 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17이다.
+
+## Phase 7 H3/H4 RC41 적용 후보
+
+RC40 사용자 WSL 검수 통과. RC41은 WSL 적용 검수 대기다. H단계 종료와 Phase 8 착수에는 각각 별도 승인이 필요하다.
+
+010번과 관련하여 기존 동기 분석 API 18개가 Workspace의 계산 작업 슬롯과 60초 상한, 결과 보관 한도를 사용한다. 제한 안에 끝난 호출은 기존 JSON 결과를 반환한다. 슬롯이 사용 중이면 409, 계산 시간 상한에 도달하면 504를 반환한다. 호스트·요청 출처·토큰 및 각 API의 입력 검증과 정상 결과 계약을 유지한다. 별도 사용자 취소 요청을 처리하는 경로는 기존 비동기 Workspace다. 새 상한은 본문 파싱 이후 계산에 적용된다. 구성 업로드의 파싱 및 구조도 렌더링, 연결 전체 수명과 운영 자원 실측은 확인이 남아 있다.
+
+| CP-DEBT | H단계 잔여 |
+|---|---|
+| 002·003·007·013 | 대체 NAT 배치와 추가 TGW 부착, 입력 출처별 연속 경로와 Endpoint·S3 필수 조합 확인 및 필요한 구현 |
+| 009·016 | 구조도 입력 교체의 기존 간헐 증상 재현과 수정, V1 화면별 진단 누락 확인 및 보완 |
+| 010 | 구성 업로드의 파싱·구조도 렌더링 수명, 브라우저 대기 및 취소 조건 대조 |
+
+Phase 8에 구현·적용과 검수가 남은 번호는 006·015·017이다.
+
+## Phase 7 H3/H4 RC42 적용 후보
+
+RC41 사용자 WSL 검수 통과. RC42는 WSL 적용 검수 대기다. H단계 종료와 Phase 8 착수에는 각각 별도 승인이 필요하다.
+
+010번의 구성 파일·폴더 교체에서 파일 해석, 모델 구성 및 구조도 생성을 기존 작업 관리자의 분리 프로세스에서 수행한다. POST 본문을 수신하고 해석한 뒤 계산에 60초 상한을 적용한다. 준비된 모델과 구조도는 최대 32 MiB의 내부 JSON 결과로 반환하며 구조도는 임시 파일 없이 생성한다. 새 입력 지문과 구조도가 준비되면 기존 Workspace 계산을 폐기하고 새 토큰으로 교체한다. 시간 초과(504), 결과 한도 초과(422), 파싱 실패(400) 시 기존 입력·토큰·구조도와 Workspace 작업을 보존한다. 파일·요청 크기와 각 입력 검증 조건을 유지한다. 동일 바이트를 다시 등록하면 입력 지문은 같고 교체 토큰은 갱신된다.
+
+| CP-DEBT | H단계 잔여 |
+|---|---|
+| 002·003·007·013 | 대체 NAT 배치와 추가 TGW 부착, 입력 출처별 연속 경로와 Endpoint·S3 필수 조합 확인 및 필요한 구현 |
+| 009·016 | 구조도 입력 교체의 기존 간헐 증상 재현과 수정, V1 화면별 진단 누락 확인 및 보완 |
+| 010 | 브라우저 대기·사용자 취소와 연결 전체 수명의 요구 범위 대조. 자동 만료는 구성 계산을 종료하며, 제출 이후 브라우저에서 사용자가 중단할 수 있는 별도 제어와 운영 자원 실측은 미검수 |
+
+Phase 8에 구현·적용과 검수가 남은 번호는 006·015·017이다.
+
+## Phase 7 H3/H4 RC43 적용 후보
+
+RC42 사용자 WSL 검수 통과. RC43은 WSL 적용 검수 대기다. H단계 종료와 Phase 8 착수에는 각각 별도 승인이 필요하다.
+
+009·010번에서 구조도 화면의 구성 업로드를 준비·상태 확인·적용으로 나눴다. 준비 중 또는 준비 응답이 돌아오기 전 사용자가 취소를 누르면 준비 작업을 취소하고 기존 입력·토큰·구조도를 유지한다. 준비 완료 상태 조회만으로는 적용되지 않는다. 브라우저는 서버에 적용을 요청할 때 취소 버튼을 잠근다. 기존 동기 API에도 같은 준비 모델과 기존 일괄 적용 결과를 제공한다. 제출한 AWS 인벤토리 원본은 준비 결과에 결합해 메모리에서 전달한다. 60초 작업·준비 결과 보관 상한, 32 MiB 내부 결과 한도, 로컬 출처와 토큰 검증을 유지한다.
+
+| CP-DEBT | H단계 잔여 |
+|---|---|
+| 002·003·007·013 | 대체 NAT 배치와 추가 TGW 부착, 입력 출처별 연속 경로와 Endpoint·S3 필수 조합을 대조하고 필요한 공백을 구현 |
+| 009·016 | 입력 교체와 화면 갱신, 이전 결과 폐기의 종합 회귀와 재현된 결함 수정. V1 분석 화면별 최초 중단·독립 검사 사유의 누락 확인 |
+| 010 | 요청 수신부터 브라우저 갱신까지의 대기 범위와 처리 한도 확인. 준비 이후 응답이 지연되거나 연결이 끊기는 경우와 대형 구조도 표시 검수 |
+
+RC43 사용자 검수 이후 두 작업 묶음으로 각 1~2개 적용 후보를 예상한다. 002·003·007·013의 네트워크 및 서비스 범위에 1~2개, 009·010·016의 입력 교체·대기·진단 통합에 1~2개다. 추가 경로의 필수 구현 범위와 화면 재현 결과에 따라 변경된다. 8-A~E 실측과 006·015·017의 후속 작업은 별도다.
+
+## Phase 7 H3/H4 RC44 적용 후보
+
+RC43 사용자 WSL 적용 검수 통과. RC44는 WSL 적용 검수 대기다. H단계 종료와 Phase 8 착수에는 각각 별도 승인이 필요하다.
+
+009·010번의 구성 교체 요청과 상태 조회 및 적용 응답에 브라우저 전체 대기 75초를 적용한다. 서버의 기존 구성 준비·결과 보관 상한은 60초다. 적용 응답이 끊기면 해당 작업의 폐기를 요청하고 서버의 현재 지문과 토큰을 별도로 확인한다. 폐기 및 서버 세션 일치가 확인되면 기존 구성을 유지한다. 지문이나 토큰이 변경됐으면 현재 서버의 구조도를 다시 열며, 상태를 확인할 수 없으면 재제출과 분석을 잠그고 새로 불러오기를 안내한다. 적용 요청을 자동으로 반복하지 않는다. 폐기와 서버 상태 확인에는 각각 5초를 적용한다.
+
+| CP-DEBT | H단계 잔여 |
+|---|---|
+| 002·003·007·013 | 대체 NAT 배치, 추가 TGW 부착, 출처별 연속 경로, Endpoint·S3 필수 조합의 공백을 확인·보완 |
+| 009·010·016 | 대형 구조도 표시에서 입력 교체와 분석 조작 확인, V1 화면별 진단 누락 보완. 보고된 간헐 증상의 전체 발생 조건은 추가 확인 |
+
+RC44 사용자 적용 검수 이후 네트워크·서비스 1~2개와 화면 통합 1개로 총 2~3개를 예상한다. 미확인 필수 조합이나 재현 결함의 범위에 따라 달라진다. 8-A~E 실측과 006·015·017의 후속 작업은 별도다.
+
+## Phase 7 H3/H4 RC45 적용 후보
+
+RC44 사용자 WSL 적용 검수 통과. RC45는 WSL 적용 검수 대기다. H단계 종료와 Phase 8 착수에는 각각 별도 승인이 필요하다.
+
+002·003·007과 관련해 기존 EC2 장비→사설 NAT 순서에 더해 사설 NAT→출발 VPC EC2 장비→TGW→선택적 도착 VPC 장비 경로를 검토한다. 닫힌 합성 인벤토리에 있는 클라이언트 라우트, NAT·출발 장비 라우트와 동일 AZ 부착 근거에서 순서를 결정한다. 기존 v1 NAT 가정, v6/v7 장비 증거 및 원본 지문 결합을 사용한다. 마지막 출발 장비의 변환 주소로 TGW 반환을 검토하고, 출발 장비와 NAT의 역변환을 각각의 포트·정책에 반영한다. 라우트 및 정책은 독립 검사로 유지하며 실제 연결 추적은 별도 검수 대상이다.
+
+| CP-DEBT | H단계 잔여 |
+|---|---|
+| 002·003·007·013 | 추가 TGW 부착의 필수 범위, 입력 출처별 연속 경로와 Endpoint·S3 필수 조합을 대조하고 확인된 공백을 구현 |
+| 009·010·016 | 대형 구조도의 입력 교체·분석 조작, 기존 간헐 증상의 재현 범위, V1 화면별 진단 누락 확인 및 보완 |
+
+현재 프로파일은 명시된 동일 리전 단일 TGW 또는 TGW 피어링, 출발 단일 사설 NAT, 1~4개 출발 EC2 장비와 최대 1개 도착 장비다. NAT 선행 시 NAT와 마지막 출발 장비에서 같은 출발 부착 서브넷이 확인되어야 한다. 관련 집중 검수는 NAT 선행·후행, 응답 구간별 blackhole, 부착 AZ 불일치, NAT와 마지막 장비의 주소별 TGW 반환 차이를 포함한다. 복수 VPC 부착 가운데 하나를 추측해 선택하는 경우는 미확정 상태를 유지하며 범위 대조가 남아 있다. 8-A~E 실측과 006·015·017은 기존 절차를 따른다.
+
+## Phase 7 H3/H4 RC46 적용 후보
+
+RC45 사용자 WSL 적용 검수 통과. RC46은 WSL 적용 검수 대기다. H단계 종료와 Phase 8 착수에는 각각 별도 승인이 필요하다.
+
+002·003·007에서 한 VPC에 여러 TGW 부착이 있는 경우 각 방향의 VPC 서브넷 라우트가 유일하게 선택한 게이트웨이의 부착으로 범위를 좁힌다. 반환 TGW 표가 다른 부착을 가리키거나 같은 게이트웨이에 부착이 중복되면 미확정이다. 기존 단일 부착 판단, 주소·포트 변환, 동일 AZ 경계, 최초 중단과 독립 정책 검사를 유지한다. 기존 합성 Endpoint·S3 및 출처 비교를 관련 회귀에 포함했다.
+
+| CP-DEBT | H단계 잔여 |
+|---|---|
+| 002·003·007·013 | 장비 우회 또는 대체 반환을 요구하는 부착 조합과 출처별 연속 경로의 필수 범위를 점검. 013은 기존 Endpoint·S3 회귀 확인, 추가 필수 조합은 범위 대조 중 |
+| 009·010·016 | 대형 구조도 입력 교체·분석 조작 및 화면별 진단 누락의 확인과 보완. 기존 간헐 증상의 전체 발생 조건은 추가 확인 |
+
+RC46 사용자 검수 후 화면 통합 1개를 우선 예상한다. 추가 필수 경로의 구현 공백이 확인되면 네트워크 1개가 더 필요할 수 있다. Phase 8에 배정된 006·015·017 및 실측 검수는 별도다.
+
+## Phase 7 H3/H4 RC47 적용 후보
+
+RC46 사용자 WSL 적용 검수 통과. RC47은 WSL 적용 검수 대기다. H단계 종료와 Phase 8 착수에는 각각 별도 승인이 필요하다.
+
+구조도는 같은 그래프에서 정책 관계별 리소스 유형을 반복 조회하던 작업을 줄이고, 렌더링에 필요한 리소스·서비스·대표 정책·ENI 연결을 인덱스로 찾는다. Packet Trace에서 최초 중단의 SG 및 NACL 사유를 한국어로 표시하며 미등록 사유는 원문을 보여준다. 기존 판정과 원본 JSON을 유지한다. 300개 합성 노드의 인덱싱과 정책 연결 표시, 구조도 연결선 및 입력 교체·취소·복구 관련 오프라인 테스트를 확인했다. Windows Native의 렌더링 시간과 자원 한도는 Phase 8 실측에서 확인한다.
+
+| CP-DEBT | H단계 잔여 |
+|---|---|
+| 002·003·007·013 | 장비 우회·대체 반환을 요구하는 부착 조합과 입력 출처별 필수 경로 및 Endpoint·S3 지원표의 공백 대조 |
+| 009·010·016 | RC47 사용자 적용 확인 및 009 간헐 증상의 재현 범위와 016 화면별 진단 적용 범위 최종 대조 |
+
+다음 적용 검수 뒤 필수 구현 공백이 확인되면 후속 패치에 반영한다. Phase 8 실측과 006·015·017의 후속 작업은 별도다.
+
+## Phase 7 H3/H4 RC48 적용 후보
+
+RC47 사용자 WSL 적용 검수 통과. RC48은 WSL 적용 검수 대기다. H단계 종료와 Phase 8 착수에는 각각 별도 승인이 필요하다.
+
+V1 출시 범위의 통신 진단 설명 게이트에 따라 TGW 전용 화면에 최초 차단·미확정 위치와 구체적 사유를 추가한다. 예측 경로의 직접 원인과 이후 독립 검사, 응답 미평가를 구분한다. 서버 분석 결과와 원본 JSON은 유지한다.
+
+| CP-DEBT | 이번 대조와 남은 확인 |
+|---|---|
+| 002·003 | 복수 TGW 부착의 라우트 선택, NAT 선행·후행, TGW 역방향과 포트 복원 회귀 통과. 다른 부착을 통한 우회·대체 반환이 필수인 경우의 적용 범위 및 실효 정책 대조는 남아 있다. |
+| 007·013 | HCL·Plan·제공 Inventory의 동일 논리 TCP 비교와 Endpoint·S3의 DNS·정책 분리 회귀 통과. 이에 포함되지 않은 필수 서비스 조합의 근거 추적과 실제 구성 대조가 남아 있다. |
+| 009·010 | 300개 합성 노드, 업로드 취소와 적용 응답 손실 복구의 현행 회귀 통과. 구형 구조도의 간헐적 갱신 증상은 현재 확인된 재현 범위까지만 기록하며 Windows Native와 운영 자원 실측은 Phase 8에 남아 있다. |
+| 016 | Packet Trace, ALB/NLB와 Workspace에 이어 TGW 전용 화면에 한국어 최초 중단 사유를 추가한다. 사용자 적용 및 나머지 V1 화면별 진단 범위 확인이 남아 있다. |
+
+Phase 8의 006·015·017과 8-A~E 실측은 별도다. 보고된 결함과 미확인 필수 조합의 확인 결과로 다음 패치 필요 여부를 판단한다.
+
+### RC49 개발 후보와 H단계 잔여 번호
+
+RC48 사용자 적용 보고서의 내부·외부 지문, 관리 파일 1,087개, Python 10,305건과 실행 단계 30,915건을 대조했다. RC49는 이 기준선에서 검증하는 후속 개발 후보다. 공식 상태는 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산은 0/17이다.
+
+| CP-DEBT | RC49 변경과 H단계 잔여 |
+|---|---|
+| 002·003 | 출발 라우트가 NAT 다음 장비를 선택해도, 입력 지문에 결합된 장비 선언과 순서·주소가 일치하고 마지막 장비 라우트가 TGW 부착 하나를 선택하면 조건부 경로를 계속 검사한다. 단일 TGW 및 TGW 피어링, 양쪽 VPC의 추가 부착, 장비별 역순 변환과 동일 TGW 부착 중복·지문 불일치를 대조했다. 독립 검사와 원래 요청 결과는 유지한다. 실제 구성과 비교하기 위한 비대칭 반환·다른 부착의 V1 필수 범위 판정이 남아 있다. |
+| 007 | 세 출처의 경로 비교에서 HCL·Plan의 후속 조건 검사에 나타난 차단을 최초 중단 위치로 집계하던 문제를 수정했다. 출처별 상태와 경계를 구분하며 추가 필수 서비스 조합의 교차 대조가 남아 있다. |
+| 009·010 | 구조도의 동기 분석 응답을 표시하기 전에 현재 서버의 입력 지문과 세션 토큰을 제한된 시간 안에 재확인한다. 같은 내용 재적용, 다른 입력, 교체 동시 진행, 확인 실패를 검수한다. 이전에 보고된 간헐적 현상의 추가 제보와 Windows Native·운영 실측을 추적한다. |
+| 013 | S3 통합 검수에서 Gateway·Interface와 ECS·EKS, Bucket DNS 이름, Endpoint 문서 불일치, 네트워크 차단과 독립 정책 거부를 대조한다. 승인된 실제 구성과의 비교 및 남은 조합 확인이 남아 있다. |
+| 016 | 피어링, HCL·Plan·Inventory 비교 및 관리형 서비스 화면에 단계와 평가 방식을 표시한다. 전체 화면에서 진단 근거·원본 JSON과의 일치를 확인하고 Windows Native에서 재현해야 한다. |
+
+RC49 통합 회귀는 `tests/test_h3_h4_rc49_integration.py`에서 재현한다. 출처·S3·TGW·업로드·진단의 관련 기존 회귀와 원시 결과는 패키지의 `development-evidence/`에 포함한다. H단계 종료와 Phase 8 진입은 각각 별도 승인 대상이다.
+
+### RC49 사용자 검수 및 RC50 적용 후보
+
+RC49 사용자 적용 보고서 SHA-256은 `e58485a34bde78420f7025ea40ca528dabcfe476c29ac21e0a86320fca1fd521`이다. 적용 후 관리 파일 1,088개의 지문, Python 10,323건과 전 실행 단계 30,969개를 대조했다. 공식 상태는 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산은 0/17이다.
+
+| CP-DEBT | 진행/잔여 |
+|---|---|
+| 002 | 페이즈8 검수 대기 |
+| 003 | 페이즈8 검수 대기 |
+| 007 | RC50 WSL 적용 검수 대기 |
+| 009 | RC50 WSL 적용 검수 대기 |
+| 010 | RC50 WSL 적용 검수 대기 |
+| 013 | 페이즈8 검수 대기 |
+| 016 | RC50 WSL 적용 검수 대기 |
+
+002·003은 합의된 대표 IPv4 경로에서 각각의 요청·응답 TGW 라우트 선택, 부착 일치 여부, NAT 선행·후행 및 장비 변환과 역순 복원, 정책의 독립 근거까지 재현했다. RC50 합성 회귀는 요청과 다른 **피어링 경유 경로**로 돌아오는 경우 및 마지막 부착이 근거와 어긋나는 경우를 대조한다. 다른 최종 VPC 부착으로 전환하거나 상태를 가진 장비를 우회할 때 필요한 변환 증거가 불충분하면 미확정이다. 실제 구성에서 사용한 반환 경로·연결 추적과의 대조는 8-A에 있다. 해당 프로파일의 합성 검수 결과로 임의의 비대칭 경로를 확장하거나 출시 범위를 변경하지 않는다.
+
+013은 지원 대상인 Interface/Gateway Endpoint의 네트워크·S3 인가 독립 결과와 증거 누락·불일치를 집중 회귀로 확인했다. 8-A에서 승인된 실제 DNS·Endpoint·인가 구성과 대조한다.
+
+007·016은 입력 출처 비교와 가정 서비스 구간의 최초 정적 중단 위치에 SG·서브넷 ACL의 원인과 일치 규칙 번호를 연결한다. 요청 전달 후보가 성립하지 않은 응답은 미평가 상태와 별도 조건·독립 검사를 표시한다. 009·010은 구성 적용 응답이 끊겨 원본 유지가 확인됐을 때 버튼 상태를 현재 분석과 저장 가능 여부에서 다시 계산한다. RC50 WSL 적용이 통과하면 이 보완의 남은 실환경 대조는 8-A 실제 구성, 8-B Windows Native, 8-C 운영 자원 실측이다. 이전 간헐 증상의 재발 관측은 8-B에서 원본 지문 및 transport-v3와 함께 남긴다. 확인된 필수 결함은 해당 단계에서 수정·재검수한다.
+
+RC50 신규 회귀는 `tests/test_h3_h4_rc50_integration.py`에서 재현하며 적용 전후 근거는 패키지 `development-evidence/`에서 확인한다. H단계 종료와 Phase 8 진입은 각각 별도 승인 대상이다.
+
+### Phase 8 RC51 입력 지문과 구조도 재검수
+
+RC50은 확정 기준선이다. 8-B 브라우저 검수에서 프로젝트 ZIP을 분석한 뒤 요청·응답 구조도 강조와 배치 저장이 꺼지는 현상을 재현했다. 화면의 HCL 지문 분류에 프로젝트 ZIP과 변수 지원 루트 HCL을 추가한다. 기존 지문의 형식 및 동일성, 리소스 일치, 지원 범위, 배치 분리와 좌표 제약을 적용한다.
+
+| CP-DEBT | 진행/잔여 |
+|---|---|
+| 009 | 브라우저 입력 지문 인식 수정. Windows Native에서 ZIP/복수 HCL/Plan, 배치 저장·복원·격리 및 교체·복구 재검수 |
+| 016 | 프로젝트 ZIP과 변수 지원 HCL의 결과-구조도 연동. 전체 V1 화면 진단과 원본 근거 대조 |
+| 010 | 구성 교체·취소 및 운영 자원 실측 |
+| 006·015·017 | Phase 8의 독립 수집·배포·보안 실측 |
+
+공식 상태는 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산은 0/17이다. RC51 후보는 사용자 적용 및 검수 보고서 대조 후 승격한다.
+
+### Phase 8 RC52 분석 메뉴 통합
+
+RC51 적용과 Windows Native 자동 검수 보고서를 확인했다. RC52는 세 개의 독립 화면과 통합 경로 분석으로 주 메뉴를 제한한다. 기존 서비스별 화면은 통합 경로 분석에서 찾을 수 있다. Workspace의 구조도 복귀, 입력 지문과 리소스 선택, 서비스별 기존 URL 및 분석 계약을 유지한다.
+
+| CP-DEBT | 진행/잔여 |
+|---|---|
+| 009 | RC51 구조도 편집·복원 및 구성 교체 Windows 자동 검수 통과. RC52에서 화면 전환, 구조도 복귀, 나머지 경합 및 통합 후 직접 검수 |
+| 016 | 서비스별 진입을 통합 경로 분석에 배치. 서비스별 분석 결과·원본 근거와 전체 통합 동선의 자동 대조 및 최종 직접 검수 |
+| 010 | 적용 응답 손실·포커스 복귀·늦은 분석 및 운영 자원 실측 |
+| 006·015·017 | Phase 8 독립 수집·배포·보안 실측 |
+
+통합 작업 중에는 사용자 환경에서도 자동 검수를 실행한다. 사용자 직접 검수는 기능·메뉴 통합에 포함된 동선이 갖춰진 뒤 진행한다. 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0. 최종 청산 0/17.
+
+### Phase 8 RC53 통합 경로 분석의 시나리오 선택·재현
+
+RC52 적용 및 Windows Native 자동 검수에서 주 메뉴 네 개와 서비스 분석 진입·복귀를 확인했다. RC53은 통합 경로 분석의 선택지를 목적별로 묶는다. 현재 입력에 맞는 서버 제공 선택지, 기본 선택, 시나리오 ID, 분석과 증거 계약을 유지한다. 사용자 자동 검수에 구조도에서 직접 통신을 열고 분석·저장·재실행하는 흐름, 이전 입력에 묶인 시나리오 거부, VPC Peering 차단과 근거 재첨부를 추가한다.
+
+| CP-DEBT | 진행/잔여 |
+|---|---|
+| 009 | RC52 Windows에서 기존 배치 및 탐색 확인. RC53에서 구조도 리소스로 통합 경로 분석 시작과 복귀 확인 |
+| 016 | 시나리오 목적별 선택과 원본 근거·재현 자동 대조. 나머지 서비스별 화면 및 사용자 직접 검수 |
+| 010 | 적용 응답 손실·포커스 복귀·늦은 분석 및 운영 자원 실측 |
+| 006·015·017 | Phase 8 독립 수집·배포·보안 실측 |
+
+공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17.
+
+### Phase 8 RC54 통합 경로의 정책 판정 근거
+
+RC53 WSL 적용과 Windows Native 자동화에서 구조도 시작, 시나리오 저장·재실행 및 구성 변경 뒤 이전 시나리오 거부를 확인했다. RC54에서는 통합 경로 분석의 대표 피어링 진단에서 실제 차단을 결정한 ACL 규칙 번호와 정책 리소스를 표시한다. 이름이 확인되는 단계와 근거는 공통 표에서 한국어로 표시한다. 최초 중단과 후속 독립 검사, 요청과 응답, 원본 결과를 구분한다.
+
+| CP-DEBT | 진행/잔여 |
+|---|---|
+| 016 | 피어링 첫 차단 규칙·정책과 다른 정책 검사 표시 보강. RC54 Windows 자동 대조, 기타 서비스별 화면 및 통합 후 직접 검수 |
+| 009·010 | 입력 경합, 최종 탐색 흐름과 관련 안정성 검수 |
+| 006·015·017 | 독립 수집·패키징·보안 실측 |
+
+공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0. 최종 청산 0/17.
+
+### Phase 8 RC55 S3 통합 진단
+
+RC54 WSL 적용 및 Windows Native 자동 검수에서 피어링 ACL 32767번과 후속 독립 검사 표시를 확인했다. RC55는 기존 S3 전용 분석기의 한국어 진단을 통합 경로 화면에 제공한다. 제출 증거로 계산한 네트워크·접근 예측, 증거 부족, 독립 정책 판단, 실제 API 결과 미확정을 구분한다.
+
+| CP-DEBT | 진행/잔여 |
+|---|---|
+| 013·016 | S3 Gateway 합성 근거, Manifest 누락, Bucket 정책의 독립 명시적 거부 및 원본 일치 자동 대조. RC55 Windows 자동화와 다른 서비스·IAM 진단 및 최종 직접 검수 |
+| 009·010 | 최종 탐색과 입력 경합·운영 안정성 |
+| 006·015·017 | 독립 수집·배포·보안 실측 |
+
+공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0. 최종 청산 0/17.
+
+### Phase 8 RC56 Terraform IAM 흐름
+
+RC55 WSL 적용과 Windows Native 자동 검수에서 관리 파일 1,094개, Python 10,349건·31,047단계, S3 합성 경로·정책 세 가지 및 원본 지문을 확인했다. RC56은 통합 경로 분석과 IAM 전용 화면 사이의 왕복, 선택 정책 후보와 실제 권한 미확정의 구분을 검수한다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 016 | Terraform IAM Allow·Deny 후보와 실제 AWS 권한 UNKNOWN 표시 및 통합 경로 복귀 자동 검수. RC56 Windows 자동 검수, 다른 서비스 화면과 최종 사용자 확인 |
+| 009·010 | 입력 교체와 복구 화면, 작업 취소·운영 시간 및 자원 실측 |
+| 006·015·017 | 독립 수집, 설치·공급망, 보안 실측 |
+
+B-06 transport-v3와 전체 8-B는 독립 검수 근거가 필요하다. 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17.
+
+### Phase 8 RC57 브라우저 전송 및 Endpoint
+
+RC56 WSL 적용과 Windows 자동화 11개 구간, IAM Allow·Deny 후보, 실제 AWS 권한 UNKNOWN 및 분석 화면 복귀를 확인했다. RC57은 VPC Endpoint 화면 복귀와 기존 transport-v3 검증기를 이용한 합성 브라우저 요청·로컬 서버 기록 대조를 추가한다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 009·016 | VPC Endpoint 구성 진단·잘못된 자료 거부·통합 경로 복귀 자동화. transport-v3 Windows 회수, 다른 V1 화면 진단·교체 복구 및 통합 후 직접 검수 |
+| 010 | 운영 시간·취소 및 자원 실측 |
+| 006·015·017 | 독립 수집, 설치·공급망, 보안 실측 |
+
+B-06은 Windows 원시 증거까지 대조한다. 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17.
+
+### Phase 8 RC58 서비스 화면 통합 검수
+
+RC57 Windows에서 Endpoint 구성·복구 및 transport-v3 요청 141건, 이벤트 1,403개를 원본으로 대조했다. RC58은 V1 서비스별 분석 화면의 통합 경로 복귀와 합성 사례의 진단·입력 지문·결과 비교를 한 Windows 실행에 묶는다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 007·009·013·016 | 피어링·TGW·ALB/NLB·ECS/EKS·RDS·Endpoint·S3 및 IaC/IAM 대표 사례와 화면 복귀. RC58 Windows 결과·직접 사용성·V1 필수 세부 조합 확인 |
+| 008·010 | 운영 환경 작업 취소·복구·시간 및 자원 실측 |
+| 006·015·017 | 독립 수집, 독립 설치·공급망, 보안 실측 |
+
+공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17.
+
+
+### Phase 8 RC59 업무 복귀 및 부문별 증거
+
+RC58 Windows 29구간, 엔진 대조 JSON 31개, transport-v3 요청 235건 및 이벤트 2,343개를 확인했다. RC59의 Workspace는 창 포커스 복귀에서 현재 입력을 확인하고, 처리 중 돌아온 경우 작업 종료 직후 재확인한다. 기존 결과와 저장 가능 상태는 새 입력 확인 결과에 맞춰 갱신한다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 007·009·016 | 탭·창 복귀와 이전 결과 폐기, 입력별 재검수. Windows 회수와 직접 사용성 확인 |
+| 008·010 | 로컬 작업 취소·한도·만료·복구 자동 검수 증거. 운영 재시작 및 자원 실측 |
+| 006·017 | 합성 승인·중단·보관·폐기 및 웹 경계 증거. 독립 OS 관측과 실환경 대조 |
+| 015 | 배포본 공급망과 독립 호스트 검수 |
+
+공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17. C-03의 합격 수치, SEC/S8 독립 검수와 실제 AWS 승인 조건은 검수 계획을 따른다.
+
+
+### Phase 8 RC60 로컬 종료 및 재시작 검수
+
+RC59 Windows 30구간, 엔진 대조 JSON 32개, transport-v3 요청 248건 및 이벤트 2,472개를 확인했다. RC60은 로컬 Analyzer CLI에서 Ctrl+C 및 SIGTERM을 받아 순차적으로 종료하고, 시작한 분석 작업을 회수하는 흐름을 검수한다. 같은 포트 재시작 후 세션 갱신과 기존 입력의 재분석을 자동 대조한다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 008·010 | C-01 로컬 프로세스 종료·포트 재사용·작업 회수 및 전후 판정 대조. C-02 성능 목표 합의, C-03 성능 및 장시간 운용 측정 |
+| 009·016 | 자동 검수 증거 확보. 세부 적용·복구 흐름과 직접 사용성 검수 |
+| 006·015·017 | 독립 수집, 지원 Docker·클린 호스트, 독립 OS 보안 실측 |
+
+공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17.
+
+
+### Phase 8 RC61 오프라인 Docker 설치 후보
+
+RC60에서 사용자 WSL 정상 종료·재시작, 이전 작업 폐기, Windows 자동 검수 30개 구간을 확인했다. RC61은 8-D 오프라인 후보를 위한 고정 베이스·의존성, 관리 파일로만 만든 빌드 컨텍스트 및 비관리자 Compose 프로파일을 추가한다. Windows 기존 자동 검수와 WSL 재시작 검수도 회귀한다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 008·010 | RC60 WSL 로컬 종료·재시작 및 이전 작업 폐기 확인. C-02·C-03 성능 기준 및 운영 실측 |
+| 015·017 | 오프라인 Docker 빌드·격리·종료 검수. 지원 호스트의 브라우저 연결, 독립 관측, 이미지 스캔·설치 검수 |
+| 006 | 독립 Collector 및 실환경 읽기 전용 검수 |
+
+기술부채 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17. 호스트 브라우저 연결과 실제 AWS 검수는 기존 승인 절차를 따른다.
+
+
+### Phase 8 RC62 Docker 호스트 화면 검수
+
+RC61 사용자 WSL 적용, 로컬 재시작 및 Windows 브라우저 자동 검수 30개 구간을 확인했다. RC62는 네트워크 격리 컨테이너를 호스트의 loopback 브라우저에서 사용하는 경로를 추가한다. 호스트와 컨테이너 포트는 모두 127.0.0.1:18080을 사용하고 Docker Compose의 비관리자·읽기 전용·외부망 분리를 확인한 뒤 바이트를 전달한다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 009·016 | Docker 호스트 브라우저 흐름 및 직접 사용성 인수 |
+| 015·017 | Docker 호스트 화면, 내부 분석·재시작 및 소스·SBOM. 취약점 스캔, 독립 환경 계측 및 깨끗한 호스트 설치 |
+| 006·008·010 | 독립 수집, 승인된 실환경 대조, 장시간 안정성·성능 측정 |
+
+기술부채 공식 OPEN 10 / PARTIAL 7 / VERIFIED 0. 최종 청산 0/17.
+
+
+### Phase 8 RC63 Terraform 프로젝트 ZIP의 인터넷 방향
+
+RC62는 사용자 WSL 적용·같은 포트 재시작 및 Windows 자동 검수 30개 구간을 통과했다. RC63 후보는 같은 프로젝트 ZIP 지문에서 구조도, VPC 내부 및 인터넷 방향 Packet Trace를 이어서 실행한다. 기존 Terraform 라우팅·SG·NACL 판정기를 재사용한다. 실제 인터넷 도달, NAT 변환 포트, 런타임 응답, 외부 시작 신규 연결은 선언만으로 확정하지 않는다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 002·003 | 직접 IGW와 단일 Public NAT의 요청 후보·차단·미확정을 추가. 런타임 매핑, 실효 정책 및 승인 환경 비교 |
+| 007 | 로컬 모듈 Terraform ZIP의 내부·외부 흐름에서 입력 지문 보존. 지원 출처별 최종 실측 |
+| 009·016 | 같은 ZIP에서 구조도·Packet Trace 및 관련 리소스에 다시 이동. Windows 적용과 사용자 직접 최종 검수 |
+| 006·008·010·015·017 | 독립 수집·승인된 구성 비교·성능·공급망 및 운영 보안 실측 |
+
+원장 001~017 전체와 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17을 유지한다. 증적: `tests/test_phase8_rc63_terraform_egress.py`, Windows 자동 검수 EGRESS 구간 및 세 분야 보고서. 추적 체크리스트 A-04·B-01·B-04·B-06·C-01.
+
+
+### Phase 8 RC64 Terraform ZIP 통합 경로와 시나리오 재현
+
+RC63은 사용자 WSL 적용·재시작, Windows 자동 검수 32개 구간, 엔진 대조 JSON 37개와 차단 증거 1개, 화면 38장을 확인했다. transport-v3 요청 274건과 이벤트 2,730개에 실패·누락은 없다. 보고서 `cloudpath-p8-rc63-auto-report-VmmfBupJmN.zip` SHA-256 `3e12cec349eebe2ebe6e471a270abc85022769cafcbcc7c1299be7eeaac2b18c`.
+
+RC64 후보는 Packet Trace에서 같은 Terraform 입력의 인터넷 방향 통합 경로로 이동한다. 두 화면은 같은 엔진을 사용한다. 통합 경로에서 원시 판정의 요청·조건부 응답·독립 검사와 리소스 근거를 제공하고, 시나리오 JSON을 저장·재현한다. 다른 지문의 입력에는 이전 시나리오가 적용되지 않는다. 링크에는 입력 지문과 모드만 넣는다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 007·009·016 | 같은 입력 지문의 엔진 결과, 통합 경로 및 리소스 이동, 시나리오 저장·재현, 구성 교체 시 이전 시나리오 거부. Windows 자동 검수와 최종 직접 검수 |
+| 002·003 | 실제 주소·변환 포트 및 운영 정책과의 독립 대조 |
+| 006·008·010·015·017 | 독립 수집·실환경 대조, 운영 자원·성능, 공급망 및 독립 OS 보안 실측 |
+
+대장 001~017과 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17을 유지한다. 증적: `tests/test_phase8_rc64_iac_egress_workspace.py`, 개발·보안·사용자 부문 보고서와 Windows EGRESS-WORKSPACE 검수. 체크리스트 B-01·B-03·B-04·B-06.
+
+
+### Phase 8 RC65 로컬 성능 계측과 입력 한도
+
+RC64 사용자 WSL 적용·재시작, Windows 자동 검수 34개 구간, JSON 40개와 별도 차단 사례 1개, 화면 39장을 확인했다. transport-v3는 요청 291건, 이벤트 2,900개이며 실패·누락은 0이다.
+
+RC65 후보는 합성 Terraform 프로젝트 ZIP의 등록, 구조도 문서 수신 및 Packet Trace를 소형 15개·복합 81개·제품 한도 300개 리소스로 계측한다. 첫 회차와 반복 5회의 원시값, 중앙값·p95, 프로세스 트리 RSS와 CPU 시간, 301개 거부 및 취소 이후 기존 입력 보존을 보고한다. 구조도 문서 수신은 브라우저 그리기 시간과 별개로 기록한다. 출시 합격 수치와 독립 지원 호스트는 검수 계획에 따라 확정한다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 008·010 | C-02 측정 방법과 합성 작업 부하 고정. C-03 지원 호스트에서 반복 실측 및 성능 목표 판정 |
+| 007·009·016 | RC64 Windows 검수 원본 확보. 통합 화면 직접 최종 검수 |
+| 006·015·017 | 독립 수집, 공급망 및 클린 호스트 검수, 독립 OS 보안 실측 |
+
+공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17. 증적은 `scripts/phase8_local_performance.py`, 회귀 관찰 자료와 개발·보안·사용자 인쇄 보고서에 수록한다.
+
+
+### Phase 8 RC66 격리 Docker 성능 계측
+
+RC65 사용자 보고서 `cloudpath-p8-rc65-auto-report-oHp8B5lQzU.zip`을 대조했다. WSL에서 리소스 15·81·300개 합성 입력의 성능 원시값 및 한도·취소 검사를 확인했다. Windows 자동 검수 34개 구간, 엔진 대조 JSON 40개와 별도 차단 사례 1개, 화면 39장, 전송 요청 293건 및 이벤트 2,920개를 확인했다.
+
+RC66 후보는 동일 계측기를 관리 소스에서 Docker 이미지로 포함한다. 실행 시 읽기 전용 루트, UID/GID 10001, loopback만 있는 네트워크, 유효 capability 0, 새 권한 획득 금지와 실행 파일 지문을 기록한다. 컨테이너 수치와 사용자 WSL 수치는 환경 차이를 밝히고 나란히 기록한다. 승인된 출시 목표와 지원 호스트의 독립 실측은 C-02·C-03에서 관리한다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 008·010 | 동일 성능 입력과 실행 환경 지문으로 WSL·Docker 측정 재현. 출시 목표 합의 및 장시간·복합 부하 실측 |
+| 015·017 | 오프라인 빌드 소스 확인과 격리 계측. 클린 호스트, 스캔, 독립 OS 관측 |
+| 007·009·016 | 통합 화면 직접 최종 검수 |
+| 006 | 실제 읽기 전용 수집 및 운영 자료 비교의 승인과 독립 검수 |
+
+기술부채 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17. 증적은 RC66 보고서 및 `tests/test_phase8_rc66_docker_performance.py`에 수록한다.
+
+
+### Phase 8 RC67 브라우저 구조도 표시 계측
+
+RC66 사용자 보고서 `cloudpath-p8-rc66-auto-report-uiRFEEAqEd.zip`에서 WSL 적용, 성능 원시값 및 Windows 브라우저 자동 검수를 확인했다. RC67 후보는 같은 Terraform ZIP 15·81·300개 리소스의 새 문서 열기부터 Network Topology의 배치·DOM 구성 완료 및 두 번의 애니메이션 프레임 콜백까지 시간을 기록한다. 첫 회차와 반복 5회 값을 보존하고, 입력 지문·서브넷 표시 수·중앙값과 p95를 자체 대조한다. 이 프레임 값은 브라우저가 표시할 기회를 거친 시점이다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 009·010 | 브라우저 구조도 렌더링 및 표시 계측. Windows 사용자 회수, 목표 수치 확정, 장시간·혼합 부하 |
+| 007·016 | 통합 화면 직접 최종 검수 및 승인 환경 대조 |
+| 006·015·017 | 독립 수집·지원 호스트·공급망과 독립 OS 관측 |
+
+기술부채 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17. 체크리스트 B-01·C-02·C-03과 브라우저 원시 증거를 참조한다.
+
+
+### Phase 8 RC68 반복 구성 교체와 Packet Trace 내보내기
+
+RC67 사용자 보고서 `cloudpath-p8-rc67-auto-report-8k3BafeqCh.zip`의 WSL 적용·성능 원시값, Windows 자동 검수 37개 구간, JSON 40개와 별도 차단 1개, 화면 40장을 확인했다. Windows 측정에서 리소스 300개 구조도의 배치·DOM 중앙값은 51.0ms, 새 문서에서 표시 프레임까지는 152.3ms였다.
+
+RC68에서 Packet Trace JSON을 저장할 때 로컬 서버의 현재 입력 지문과 세션을 다시 확인한다. 같은 ZIP을 다시 적용해 지문이 같아도 세션이 바뀌면 오래된 화면과 결과의 저장을 차단한다. 15·300개 리소스와 같은 ZIP 재적용을 섞은 교체 4회에서 현재 구조도와 분석 결과를 확인한다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 009·010·016 | 이전 결과 저장 차단, 같은 지문 재적용, 반복 교체 후 구조도·Packet Trace 일치. RC68 Windows와 사용자 직접 검수 |
+| 007 | 지원 출처의 사용자 최종 적용 확인 |
+| 006·015·017 | 운영 자료 비교 및 독립 수집 승인, 공급망 검수 및 독립 OS 관측 |
+
+기술부채 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17. 체크리스트 B-03·B-06·C-01·C-03.
+
+
+### Phase 8 RC69 구성 교체와 통합 경로 혼합 부하
+
+RC68의 사용자 WSL 적용과 재시작, Windows 자동 검수 38개 구간, 정상 원본 JSON 40개와 반복 교체 결과 5개, 화면 41장을 확인했다. 전송 요청 467건과 이벤트 4,642개에서 누락과 실패는 없었다.
+
+RC69는 15·300개 리소스 Terraform ZIP을 번갈아 여섯 차례 교체한다. 분석 중복, 구성 후보 취소 뒤 기존 입력과 세션 보존, 확정 교체 뒤 이전 작업 정리와 현재 Packet Trace·통합 경로 결과 일치를 로컬 API에서 검수한다. 반복별 원시 지문, 상태 코드, 소요 시간을 보존한다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 008·010 | C-01·C-03 혼합 부하 자동 검수 추가. 지원 호스트 장시간 실측, 운영 수치와 합격 목표 판정 |
+| 007·009·016 | Windows 자동 보고서 회수 및 통합 화면 직접 최종 검수 |
+| 006·015·017 | 운영 자료 대조·읽기 전용 승인, 공급망 검수와 클린 호스트·독립 OS 관측 |
+
+기술부채 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17. 원시 증적은 인쇄 보고서 및 `mixed-load.json`을 참조한다.
+
+
+### Phase 8 RC70 엔진 필수 범위와 복합 경로의 수집 시각
+
+RC69 사용자 보고서 `cloudpath-p8-rc69-auto-report-RI7IKT14hd.zip`에서 WSL 적용·혼합 부하 6회·재시작과 Windows 자동 검수 38개 구간을 확인했다. 전송 요청 469건과 이벤트 4,662개에서 실패와 누락은 0건이다.
+
+RC70은 ALB/NLB→ECS→RDS의 단일·등록 대상 흐름에서 바인딩과 항목 검증을 통과한 Prefix List의 수집 시각을 통합 대조에 반영한다. 최초 만료 시각부터 DNS 근거를 미확정으로 표시하고 개별 경로 검사와 다른 등록 대상의 근거를 보존한다. 불완전하거나 대상 지문이 다른 자료는 비교 시각을 바꾸지 않는다. `tests/test_phase8_rc70_engine_scope.py`는 TTL 경계 및 부적격 자료의 회귀 검수다.
+
+| 번호 | 진행/잔여 |
+|---|---|
+| 002·003·007·013 | A-01~A-07 대표 합성 증적 재대조. 지원 조합 전량과 승인 환경의 독립 비교 |
+| 004·005·012·016 | Prefix List와 RDS DNS 시각 결합 보완. RC70 회수와 승인 환경 비교 |
+| 008·010 | RC69 사용자 혼합 부하 원시값 확인. 장시간 독립 실측과 목표 판정 |
+| 006·015·017 | 독립 수집 승인과 실제 관측 대조, 클린 호스트·공급망·OS 관측 |
+| 009 | 최종 통합 화면 직접 검수 |
+
+기술부채 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17. A-01~A-07의 검수 사례와 남은 독립 증거는 인쇄 보고서와 `evidence/engine-scope.json`에 기록한다.
+
+
+### Phase 8 RC72 Docker 보안 후보
+
+RC70 확정 소스와 RC71 사용자 호스트·동일 이미지 스캔 원시 증거를 기준으로 한다. D-01~D-03 및 S8-08에 맞춰 Linux amd64 Debian 13 공식 베이스를 고정했다. Debian 보안 서명으로 확인한 OpenSSL 계열 세 패키지, libzstd1, login.defs, passwd를 다이제스트로 잠그고 빌드 중 오프라인 설치한다. Python 애플리케이션 wheel 네 종은 기존 지문을 재사용하고 최종 이미지의 두 pip 설치 및 ensurepip 번들을 제거한다.
+
+CP-DEBT-015·017은 새 이미지 설치·재시작·격리·SBOM·재스캔과 독립 호스트·OS 검수로 추적한다. CP-DEBT-008·010의 운영 성능 기준과 CP-DEBT-009·016 최종 직접 화면 검수, CP-DEBT-006의 독립 수집·실측 승인은 별도 관문이다. 공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0, 최종 청산 0/17.
+
+### Phase 8 RC73 B-05 집중 후보
+
+RC72 직접 검수 복구본의 인스턴스 상세에서 밝은 링크가 흰 배경에 묻혔고, 시나리오 선택 시 안내가 보이지 않는다는 사용자 관찰을 접수했다. 적용 기준선은 RC72다. V1 출시 범위 7·9절 및 프로젝트 비전 3.7절, 입력 지문과 보안 계약을 따른다.
+
+| 부채 | 변경과 잔여 | 근거 |
+|---|---|---|
+| 009 | 구조도의 분석 시작 링크 대비·키보드 포커스 보완. 동일 입력에서 출발지 연결의 Windows 직접 확인 | 구조도 인스턴스 상세, 기존 RC33 입력 지문 대조와 B-05 브라우저 검수 |
+| 010 | 창 복귀의 입력 조회 중 시나리오 파일 선택 경합 해소. 실행 중이나 입력 교체 시 파일 적용을 막고 안내 | `tests/test_h3_h4_workspace_input_lifecycle.py`의 지연 응답 및 교체 회귀 |
+| 016 | 시나리오 선택란 옆 성공·실패 안내. 동일 ZIP 결과 재현 및 Plan 전환 후 이전 ZIP 시나리오 거부를 Windows에서 확인 | B-05 집중 증거, 시나리오 JSON과 캡처 |
+
+공식 상태 OPEN 10 / PARTIAL 7 / VERIFIED 0 및 최종 청산 0/17을 유지한다. 다른 영역은 이전 증적을 인계한다. RC73 집중 검수는 독립 임시 인스턴스에서 진행하며 기존 설치와 출시 승격 판단은 Windows 직접 증거와 별도로 관리한다.
+
+#### RC73 B-05 표기 보완
+
+CP-DEBT-016. Windows Chrome 사용자 보고서 `cloudpath-p8-rc73-b05-report-X3NcoL.zip`의 캡처 세 장에서 출발지 연결, 동일 입력 분석 결과 및 Plan 전환 후 시나리오 거부 표시를 확인했다. 이번 제출의 `workspace-scenario.json`은 회수 대기다. 거부 문구에 `※` 두 개와 굵은 붉은색을 적용한다. 입력 지문·시나리오 형식 검증 계약 및 공식 상태는 유지한다.
+
+#### RC74 서브넷 배치 편집 후보
+
+CP-DEBT-009, Phase 8 B-02, 프로젝트 비전 3.10절. 서브넷의 SG 부착 리소스가 편집 중 이동하기 어려운 문제를 접수했다. SG 옆의 작업 영역을 넓히고 같은 행 안에서 가로 이동을 허용한다. 기존 소속 경계, 라벨·노드 겹침 검증, 정책 참조의 별도 배치를 유지한다. 자동 검수는 실제 로컬 Module ZIP을 사용해 드래그·키보드·복원·Packet Trace 전후 결과를 대조한다. Windows 실제 복원 화면은 재검수 대기다.
+
+#### RC75 Packet Trace 복합 경로 진입
+
+CP-DEBT-007·013·016, V1 범위 2·9절 및 PROJECT_VISION 3.7·4.4·7.3절. 기존 통합 경로 분석 폼과 결과를 Packet Trace에 연결한다. 등록된 입력 지문, 서버 세션, 기존 분석 프로파일과 증거 요구사항을 그대로 적용한다. S3처럼 접근 정책이 적용되는 시나리오의 네트워크·인가·최초 중단·독립 정책 근거를 한 결과에 표시한다. 자료가 필요한 시나리오는 추가 파일을 같은 화면에서 받는다. 기존 전문 화면과 API 계약은 유지한다. 최종 Docker 후보 전에는 Windows 재검수와 Terraform 선언만으로 지원되는 구간과 별도 증거가 필요한 시나리오에 대한 범위 대조를 수행한다.
+
+#### RC76 Packet Trace 화면 통합
+
+CP-DEBT-007·009·013·016. 주 메뉴는 구조도, IaC 참조 관계, Packet Trace 세 개다. 동일 요청의 통신 및 권한 판정을 Packet Trace에서 제공하고 필요할 때 동일 화면에서 상세 근거를 검사한다. 구조도의 분석 대상과 인터넷 송신 결과 링크는 입력 지문을 확인해 Packet Trace에 연결한다. Phase 7 G5b·G5c에 따라 로컬 IAM 조회·가상 편집은 IAM 근거의 새 탭 링크에서 수행한다. 별도 브라우저 탭으로 열 때 원래 분석 결과를 보존한다.
+
+RC75 Windows 회수 증거에서 복합 판정 4건과 transport 검수를 확인했다. RC76의 새 화면은 독립 임시 인스턴스에서 검수한다. CP-DEBT-009·016의 Windows 재검수 및 최종 직접 검수, 006·015·017의 독립 수집·보안·패키징 실측과 008·010의 운영 계측을 추적한다. 공식 대장은 OPEN 10 / PARTIAL 7 / VERIFIED 0이고 최종 청산 0/17이다.

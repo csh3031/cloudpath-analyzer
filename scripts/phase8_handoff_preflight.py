@@ -52,17 +52,17 @@ def read_json(raw):
     return json.loads(raw, object_pairs_hook=unique)
 
 
-def read_checked_archive(path, expected, metadata_names):
+def read_checked_archive(path, expected, metadata_names, *, include_payload=False):
     require(SHA256.fullmatch(expected), '독립적으로 확인한 SHA-256을 사용하세요.')
     check_file(path, MAX_ARCHIVE)
     with path.open('rb') as stream:
         require(file_digest(stream, 'sha256').hexdigest() == expected, 'ZIP의 외부 SHA-256이 일치하지 않습니다.')
         stream.seek(0)
         with ZipFile(stream) as archive:
-            return read_verified_members(archive, metadata_names)
+            return read_verified_members(archive, metadata_names, include_payload=include_payload)
 
 
-def read_verified_members(archive, metadata_names):
+def read_verified_members(archive, metadata_names, *, include_payload=False):
     entries = archive.infolist()
     require(len(entries) <= MAX_ENTRIES and sum(e.file_size for e in entries) <= MAX_EXPANDED,
             'ZIP 항목 수 또는 압축 해제 크기 제한을 초과했습니다.')
@@ -89,7 +89,13 @@ def read_verified_members(archive, metadata_names):
         with archive.open(entries_by_name[name]) as stream:
             require(file_digest(stream, 'sha256').hexdigest() == digest,
                     'ZIP 내부 SHA-256이 일치하지 않습니다.')
-    return {name: archive.read(name) for name in metadata_names}
+    metadata = {name: archive.read(name) for name in metadata_names}
+    if include_payload:
+        metadata['payload_digests'] = {
+            name.removeprefix('payload/'): digest for name, digest in declared.items()
+            if name.startswith('payload/')
+        }
+    return metadata
 
 
 def source_manifest(raw):
@@ -117,7 +123,7 @@ def verify_source(root, target):
 
 
 def prepare_handoff(root, package, package_hash, report, report_hash):
-    kit = read_checked_archive(package, package_hash, ('baseline.json', 'target.json'))
+    kit = read_checked_archive(package, package_hash, ('baseline.json', 'target.json'), include_payload=True)
     evidence = read_checked_archive(report, report_hash, ('summary.json',))
     baseline, target = (source_manifest(kit[name]) for name in ('baseline.json', 'target.json'))
     summary = read_json(evidence['summary.json'])
@@ -133,6 +139,12 @@ def prepare_handoff(root, package, package_hash, report, report_hash):
             and summary.get('before_managed_files') == len(baseline)
             and summary.get('after_managed_files') == len(target),
             'WSL 보고서와 패키지 매니페스트가 일치하지 않습니다.')
+    if re.fullmatch(r'APPLY_AND_H3_H4_INTEGRATION_RC[0-9]+_PASS', status) or kit['payload_digests']:
+        require(baseline.keys() <= target.keys(), '관리 소스 삭제는 통합 인계에서 허용되지 않습니다.')
+        changes = {name: digest for name, digest in target.items() if baseline.get(name) != digest}
+        require(kit['payload_digests'] == changes, '패치 payload가 목표 변경 목록과 일치하지 않습니다.')
+        require(summary.get('changed_files') == sorted(changes),
+                'WSL 보고서의 변경 파일 목록이 일치하지 않습니다.')
     verify_source(root, target)
     return {
         'schema': 'cloudpath-phase8-handoff-v1',

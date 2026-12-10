@@ -11,7 +11,7 @@ import json
 from backend.analyzer.forwarding_analyzer import _endpoint, _ip, _subnet
 from backend.analyzer.network_acl_analyzer import association
 from backend.analyzer.routing_analyzer import find_route_table
-from backend.analyzer.session_analyzer import analyze_session
+from backend.analyzer.session_analyzer import analyze_session, compact_stop_evidence
 from backend.iac.iam_policy_evaluation import _bounded_json, MAX_REQUEST
 from backend.iac.managed_service_request import read_request
 from backend.iac.managed_service_paths import _linked, _value, _TARGETS
@@ -251,13 +251,19 @@ def _evaluate_one(req, idx, rows, network, bindings, shared_failure):
     scenario=CommunicationScenario(source_subnet=owners[0][1],source_resource=owners[0][0],source_ip=owners[0][2],destination_resource=owners[1][0],destination_ip=owners[1][2],protocol='tcp',source_port=req['source_port'],destination_port=port,complete_config=flags['complete_config'],complete_nacl_config=flags['complete_nacl_config'],assume_direct_private=flags['assume_direct_private'])
     result=analyze_session(model,scenario,complete_routing_config=flags['complete_routing_config'],assume_tracked_response=flags['assume_tracked_response'])
     trace=result['session_trace']
-    # Export only statuses/stages and local step IDs, not raw IPs, internal model
-    # IDs, evidence details, policies or unrelated resource attributes.
+    # Export local aliases, statuses and compact diagnostics for predicted stops.
     aliases={owners[0][0]:a,owners[1][0]:b}
+    findings={f['id']:f for f in result['findings']}
     def steps(direction):
-        return [{**{k:s[k] for k in ('id','stage','status','evaluation_mode')},
-                 'resource':aliases.get(s['resource'],s['resource']) if s['resource'] in aliases or s['resource'] in idx else None}
-                for s in trace[direction]['steps']]
+        rows=[]
+        for step in trace[direction]['steps']:
+            row={k:step[k] for k in ('id','stage','status','evaluation_mode')}
+            resource=step['resource']
+            row['resource']=aliases.get(resource,resource) if resource in aliases or resource in idx else None
+            if step['evaluation_mode']=='PREDICTED_PATH' and step['status'] in ('BLOCKED','UNKNOWN'):
+                row['stop_evidence']=compact_stop_evidence(step,findings)
+            rows.append(row)
+        return rows
     req_steps,ret_steps=steps('request'),steps('response')
     all_steps=trace['request']['steps']+trace['response']['steps']
     return dict(out,status='SEGMENT_EVALUATED',reason='EXPLICIT_HYPOTHETICAL_DIRECT_SEGMENT_ONLY',segment_prediction=result['predicted_connectivity'],request_steps=req_steps,response_steps=ret_steps,first_blocker_step=result['first_blocker_step'],conditional_blocker_steps=[s['id'] for s in all_steps if s['finding_id'] in result['conditional_blockers']])

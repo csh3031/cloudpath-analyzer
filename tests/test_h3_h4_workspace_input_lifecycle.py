@@ -190,3 +190,57 @@ console.log(JSON.stringify({{first,retried:observed()}}));
         assert first['identity'] == 'source-a' and first['reload'] and not first['blocked']
         assert first['raw'] == 'old raw' and first['exported'] and first['replay']
         assert retried['identity'] == 'source-a' and '구성 파일 오류' in first['upload']
+
+
+@pytest.mark.parametrize('scenario_input', ['source-a', 'source-b', None])
+def test_import_reports_at_file_picker_while_focus_read_is_pending(scenario_input):
+    result = run(f'''
+const read=fetch;
+let deliver, focusSignal;
+fetch=(path,options)=>{{
+ if(!deliver){{
+   focusSignal=options.signal;
+   return new Promise(resolve=>{{deliver=resolve;}});
+ }}
+ return read(path,options);
+}};
+callbacks.focus();
+const input=get('import-file');
+const pickerEnabled=!input.disabled;
+const data={{schema:'cloudpath-path-scenario-v1',input_identity:{json.dumps(scenario_input)},
+            mode:'direct',params:{{}},evidence_sha256:{{}}}};
+input.files=[{{size:300,text:async()=>data.input_identity?JSON.stringify(data):'{{'}}];
+await input.change(event('import-file'));
+deliver(response(200,changed));
+await pause();
+const status=get('scenario-import-status');
+console.log(JSON.stringify({{...observed(),pickerEnabled,cancelled:focusSignal?.aborted,
+  message:status.children[0]?.textContent||status.textContent,emphasized:status.children.length===1,
+  reset:input.value===''&&!input.disabled}}));
+''')
+    assert result['pickerEnabled'] and result['cancelled'] and result['reset']
+    assert result['identity'] == 'source-a' and result['posts'] == 0
+    if scenario_input == 'source-a':
+        assert result['replay'] and '시나리오를 불러왔습니다' in result['message']
+        assert not result['emphasized']
+    elif scenario_input == 'source-b':
+        assert not result['replay'] and result['emphasized']
+        assert result['message'] == '※ 저장된 시나리오의 입력 지문 또는 분석 종류가 다릅니다. ※'
+    else:
+        assert not result['replay'] and '시나리오 JSON을 읽을 수 없습니다' in result['message']
+        assert not result['emphasized']
+
+
+def test_input_changed_during_file_read_reports_rejection_at_file_picker():
+    result = run('''
+let deliver;
+get('import-file').files=[{size:300,text:()=>new Promise(resolve=>{deliver=resolve;})}];
+const pending=get('import-file').change(event('import-file'));
+server=changed;
+deliver(JSON.stringify({schema:'cloudpath-path-scenario-v1',input_identity:original.input_identity,
+                        mode:'direct',params:{},evidence_sha256:{}}));
+await pending;
+console.log(JSON.stringify({...observed(),message:get('scenario-import-status').textContent}));
+''')
+    assert result['identity'] == 'source-b' and not result['replay'] and result['posts'] == 0
+    assert '시나리오를 적용하지 않았습니다' in result['message']

@@ -11,17 +11,17 @@ Phase 7 H3/H4 구현 후보의 사용자 검수와 종료 승인을 확인한 �
 
 ## 오프라인 지문 대조
 
-아래 명령은 사용자 WSL에서 9차 적용 합격 이후 실행한다. 검수 회수 후 확인한 WSL 보고서 SHA-256과 Codex가 전달한 9차 적용 ZIP SHA-256을 각각 입력한다. 기존 `.venv`를 사용한다.
+아래 명령은 사용자 WSL의 확정 적용 차수를 기준으로 실행한다. 그 차수의 적용 ZIP과 같은 실행에서 회수한 보고서 ZIP의 절대 경로, 검수 시 각각 확인한 SHA-256을 입력한다. 기존 `.venv`를 사용한다.
 
 ```bash
 bash <<'WSL'
 set -euo pipefail
 repo="$HOME/cloudpath-analyzer"
 qa="$HOME/cloudpath-qa-evidence"
-package="/mnt/c/Users/soldesk/Downloads/cloudpath-phase7-h3h4-integrated-rc9.zip"
-report="$(cat -- "$qa/h3h4-rc9-latest-report.txt")"
-read -r -p '확인한 적용 ZIP SHA-256 입력 ' package_sha </dev/tty
-read -r -p '확인한 WSL 보고서 SHA-256 입력 ' report_sha </dev/tty
+IFS= read -r -p '확정 적용 ZIP 절대 경로 입력 ' package </dev/tty
+IFS= read -r -p '같은 차수의 WSL 보고서 ZIP 절대 경로 입력 ' report </dev/tty
+IFS= read -r -p '확인한 적용 ZIP SHA-256 입력 ' package_sha </dev/tty
+IFS= read -r -p '확인한 WSL 보고서 SHA-256 입력 ' report_sha </dev/tty
 out="$(mktemp "$qa/cloudpath-phase8-handoff.XXXXXX.json")"
 "$repo/.venv/bin/python" "$repo/scripts/phase8_handoff_preflight.py" \
   --root "$repo" --package "$package" --package-sha256 "$package_sha" \
@@ -66,6 +66,10 @@ node --test --test-reporter=tap tests/*.test.cjs
 ```
 
 위 명령에서는 기존 검수의 종료 코드, 합격 수 및 각 테스트 ID를 확인할 수 있다. 전체 적용 전후 ID와 setup/call/teardown 대조 및 실제 HCL 9개·Terraform 고정 표현식 14개는 기존 H3/H4 통합 적용 ZIP과 WSL 보고서를 사용한다. Windows 원시 브라우저와 운영 환경의 독립 증거가 확보된 항목에 한하여 해당 Phase 8 승인 절차를 진행한다.
+
+## Collector 모의 감사 근거
+
+[RC31 재현 절차](PHASE_7_H3_H4_RC31_COLLECTOR_WORKSPACE.md)를 사용해 독립 Collector의 고정 합성 감사 ZIP을 생성하고 수신자 검증과 Workspace 대조 결과를 함께 기록한다. 두 결과의 ZIP SHA-256이 일치해야 한다. 발신자 인증·원장 검증·실제 AWS 수집·보안 실측은 각 항목의 승인과 독립 증거가 필요하다.
 
 ## 공유 자료
 

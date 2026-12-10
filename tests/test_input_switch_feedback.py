@@ -60,6 +60,8 @@ def test_aws_plan_rejected_results_aws_sequence():
 
 def test_preflight_and_recovery_wired():
     h=Path('frontend/static/topology_viewer.html').read_text()
-    assert h.index('const why=configJsonError(doc)') < h.index("fetch('/api/upload'")
+    assert h.index('const why=configJsonError(doc)') < h.index("uploadRequest('start',context")
     assert 'const why=traceJsonError(d)' in h and "$('upload-reload').addEventListener('click',()=>{if(confirm(" in h
-    assert "finally{$('upload-run').disabled=false;}" in h
+    upload = h.split("$('upload-form').addEventListener('submit'", 1)[1].split('let inputRevision', 1)[0]
+    assert "if(r.status===403){markStaleConfiguration();return;}" in upload
+    assert "uploadAttempt=null;cancel.hidden=true;\n        uploadPending=false;\n        if(liveContext)$('upload-run').disabled=false;" in upload

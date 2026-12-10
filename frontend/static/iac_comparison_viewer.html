@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CloudPath Analyzer — IaC 선언 비교</title>
 <style>body{font:16px system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#172336;background:#f8fafc}label{display:block;margin:14px 0}input{display:block;margin-top:6px;max-width:100%}button{padding:8px 16px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;border:1px solid #cbd5e1;padding:12px}#status{min-height:1.5em}a{color:#174d96}</style></head>
-<body><a href="/">구조도 돌아가기</a><h1>IaC 선언 비교</h1>
+<body><nav aria-label="분석 화면 이동"><a href="/workspace">통합 경로 분석</a> · <a href="/">구조도 돌아가기</a></nav><h1>IaC 선언 비교</h1>
 <p>제공한 HCL, Plan, Provider Schema의 선언 및 인스턴스 증거를 오프라인으로 비교합니다. 실제 통신, Provider 유효성, 권한 및 계정·리전 일치를 보증하지 않습니다. 현재 분석 입력을 변경하지 않습니다. 민감한 원본은 공유하지 마세요.</p>
 <label>HCL (.tf 및 선택 .tfvars 또는 ZIP 1개)<input type="file" id="hcl" accept=".tf,.tfvars,.zip" multiple></label>
 <label>Plan JSON<input type="file" id="plan" accept=".json"></label>
@@ -14,17 +14,82 @@
 <label>리소스 대응표 JSON<input type="file" id="relationship-map" accept=".json"></label>
 <button id="mapping-template" type="button">현재 파일의 대응표 초안 저장</button>
 <p>대응표의 addresses에 공통 HCL·Plan 주소와 제공한 Inventory 리소스 주소를 한 쌍씩 입력하세요. 예를 들어 <code>"aws_vpc.main": "aws_vpc.vpc-12345678"</code>처럼 작성합니다. 빠진 관계 대상은 미확정으로 표시됩니다.</p>
+<fieldset>
+<legend>같은 TCP 요청의 출처별 판정 비교</legend>
+<label>출발 인스턴스의 HCL 주소<input id="session-source" maxlength="1000" placeholder="aws_instance.client"></label>
+<label>목적 인스턴스의 HCL 주소<input id="session-destination" maxlength="1000" placeholder="aws_instance.server"></label>
+<label>출발 포트<input id="session-sport" type="number" min="1" max="65535"></label>
+<label>목적 포트<input id="session-dport" type="number" min="1" max="65535"></label>
+<label><input id="session-approved" type="checkbox"> 선택한 주소는 직접 사설 경로이며 SG·NACL·라우트 자료가 완전하고 응답 연결 추적이 성립한다고 가정합니다.</label>
+</fieldset>
 </details>
 <button id="run" type="button">선언 비교</button> <button id="clear" type="button">입력 및 결과 초기화</button>
-<p id="status" role="status" aria-live="polite"></p><p id="inventory-summary" hidden></p><pre id="result" hidden></pre>
+<p id="status" role="status" aria-live="polite"></p><p id="inventory-summary" hidden></p><section id="session-summary" hidden></section><pre id="result" hidden></pre>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), limit=5*1024*1024;
 let generation=0, active=null;
-const inputIds=['hcl','plan','schema','root','tfvars','inventory','relationship-map'];
-function invalidate(){generation++;if(active)active.abort();active=null;$('run').disabled=false;$('status').textContent='';$('result').textContent='';$('result').hidden=true;$('inventory-summary').hidden=true;}
+const sessionFields=['session-source','session-destination','session-sport','session-dport'];
+const inputIds=['hcl','plan','schema','root','tfvars','inventory','relationship-map',...sessionFields,'session-approved'];
+function invalidate(){generation++;if(active)active.abort();active=null;$('run').disabled=false;$('status').textContent='';$('result').textContent='';$('result').hidden=true;$('inventory-summary').hidden=true;$('session-summary').replaceChildren();$('session-summary').hidden=true;}
 for(const id of inputIds)$(id).addEventListener('input',invalidate);
-$('clear').onclick=()=>{invalidate();for(const id of inputIds)$(id).value='';};
+$('clear').onclick=()=>{invalidate();for(const id of inputIds)if(id!=='session-approved')$(id).value='';$('session-approved').checked=false;};
+function sessionRequest(inventory){
+ const [source,destination,sport,dport]=sessionFields.map(id=>$(id).value.trim());
+ const approved=$('session-approved').checked;
+ if(!(source||destination||sport||dport||approved))return null;
+ if(!inventory||!source||!destination||source===destination||!approved||
+    ![sport,dport].every(port=>/^\d{1,5}$/.test(port)&&+port>=1&&+port<=65535))throw Error('session');
+ return {source_resource:source,destination_resource:destination,protocol:'tcp',source_port:+sport,destination_port:+dport,
+   complete_config:true,complete_nacl_config:true,complete_routing_config:true,assume_direct_private:true,
+   assume_tracked_response:true,assume_unmodified_default_nacl:false};
+}
+const comparisonCandidates={ALLOW_CANDIDATE:'허용 후보',REACHABLE:'허용 후보',BLOCKED:'차단',UNKNOWN:'미확정',NOT_EVALUATED:'미평가',CONDITIONAL_CANDIDATE:'조건부 후보'};
+const comparisonStages={
+  SOURCE_SG_EGRESS:'송신 보안 그룹',SOURCE_NACL_EGRESS:'송신 서브넷 ACL',
+  DESTINATION_NACL_INGRESS:'수신 서브넷 ACL',DESTINATION_SG_INGRESS:'수신 보안 그룹',
+  ROUTE_LOOKUP:'Route Table',FORWARDING:'전달 경로',ENDPOINT_SCOPE:'엔드포인트 범위',
+  SG_EGRESS:'송신 보안 그룹',SG_INGRESS:'수신 보안 그룹',
+  NACL_EGRESS:'송신 서브넷 ACL',NACL_INGRESS:'수신 서브넷 ACL',
+};
+function describeComparisonPhase(phase,requestCandidate){
+  const rows=Array.isArray(phase.steps)?phase.steps:[];
+  const stop=rows.find(([stage,status,mode])=>stage===phase.first_stop
+    &&['BLOCKED','UNKNOWN'].includes(status)&&['PREDICTED_PATH','CONDITIONAL_CHECK'].includes(mode));
+  const independent=rows.filter(([, ,mode])=>mode==='INDEPENDENT_CHECK').length;
+  const conditional=rows.filter(([, ,mode])=>mode==='CONDITIONAL').length;
+  const pending=requestCandidate!==undefined&&requestCandidate!=='ALLOW_CANDIDATE';
+  const candidate=pending?'미평가 · 요청 전달 후보 미확립':
+    (Object.hasOwn(comparisonCandidates,phase.candidate)?comparisonCandidates[phase.candidate]:phase.candidate);
+  const stage=stop&&(Object.hasOwn(comparisonStages,stop[0])?comparisonStages[stop[0]]:stop[0]);
+  const evidence=stop&&phase.first_stop_evidence;
+  return [candidate,stop&&('최초 '+(stop[1]==='BLOCKED'?'차단 ':'미확정 ')+stage+' ['+stop[0]+']'),
+    evidence&&evidence.message_ko,Number.isInteger(evidence?.rule_number)&&('규칙 '+evidence.rule_number+'번'),
+    conditional&&('별도 조건 검사 '+conditional+'개'),independent&&('독립 검사 '+independent+'개')].filter(Boolean).join(' · ');
+}
+function renderSession(report){
+ if(report?.schema!=='cloudpath-inventory-session-comparison-v1'||report.live_observation!==false||
+    report.deployment_identity!=='NOT_VERIFIED'||report.effective_policy_equivalence!=='NOT_EVALUATED')throw Error('evidence');
+ const statuses={SAME_DIRECTIONAL_CANDIDATES:'비교한 요청·조건부 응답 후보 판정 일치',
+    DIFFERENT_DIRECTIONAL_CANDIDATES:'출처별 후보 판정 차이 있음',INCONCLUSIVE:'일부 방향 판정 비교 미확정',NOT_COMPARABLE:'선택한 요청 비교 불가'};
+ if(!Object.hasOwn(statuses,report.status))throw Error('evidence');
+ const reasons={INPUT_RESTRICTED:'HCL 또는 Plan이 직접 분석 지원 범위를 벗어납니다.',
+   ENDPOINT_IDENTITY_NOT_ESTABLISHED:'HCL과 Plan의 엔드포인트 주소나 소속이 확인되지 않았습니다.',
+   INVENTORY_ENDPOINT_IPV4_NOT_ALIGNED:'세 출처의 대응표 또는 고정 IPv4가 일치하지 않습니다.',
+   INVENTORY_ENDPOINT_SCOPE_NOT_ALIGNED:'대응표에서 VPC와 서브넷 소속을 함께 확인하세요.',
+   SESSION_PROJECTION_REJECTED:'지원하는 직접 경로 증거를 확인하세요.'};
+ const section=$('session-summary');
+ const append=(tag,text)=>{const element=document.createElement(tag);element.textContent=text;section.append(element);};
+ append('h2','같은 TCP 요청의 출처별 판정');
+ append('p',statuses[report.status]);
+ if(report.reason)append('p',reasons[report.reason]||report.reason);
+ for(const [source,title] of [['hcl','HCL 선언'],['plan','Terraform Plan'],['inventory','제공 Inventory']]){
+  const row=report.sources?.[source];
+  if(!row)continue;
+  append('p',`${title} · 요청 ${describeComparisonPhase(row.request)} / 조건부 응답 ${describeComparisonPhase(row.response,row.request.candidate)}`);
+ }
+ section.hidden=false;
+}
 async function entry(f){const bytes=new Uint8Array(await f.arrayBuffer());let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return {name:f.name,content_base64:btoa(str)};}
 async function context(signal){const r=await fetch('/api/context',{cache:'no-store',signal});if(!r.ok)throw Error('context');return r.json();}
 function selection(){
@@ -52,14 +117,17 @@ $('run').onclick=async()=>{
   const h=Array.from($('hcl').files),p=$('plan').files[0],s=$('schema').files[0],i=$('inventory').files[0],m=$('relationship-map').files[0],project=selection();
   const zip=h.length===1&&h[0].name.endsWith('.zip');
   if(!h.length||h.length>50||!p||!s||Boolean(i)!==Boolean(m)||[p,s,i,m].some(f=>f&&!f.name.endsWith('.json'))||(!zip&&(!h.some(f=>f.name.endsWith('.tf'))||h.some(f=>! /\.(tf|tfvars)$/.test(f.name))||Object.keys(project).length))||[...h,p,s,i,m].filter(Boolean).reduce((n,f)=>n+f.size,0)>limit)throw Error('files');
+  const session=sessionRequest(i);
   const ctx=await context(signal), files=[];for(const f of h){files.push(await entry(f));if(ticket!==generation)return;}
   const body={input_identity:ctx.input_identity,hcl_files:files,plan_file:await entry(p),schema_file:await entry(s),...project};
   if(i){body.inventory_file=await entry(i);body.relationship_map_file=await entry(m);}
+  if(session)body.session=session;
   if(ticket!==generation)return;
   const r=await fetch('/api/iac-compare',{method:'POST',headers:{'Content-Type':'application/json','X-CloudPath-Token':ctx.token},body:JSON.stringify(body),cache:'no-store',signal});if(!r.ok)throw Error('request');
   const out=await r.json(),now=await context(signal);if(ticket!==generation)return;
   if(now.input_identity!==ctx.input_identity||now.token!==ctx.token||out.schema!=='cloudpath-declaration-comparison-web-v1'||out.input_identity!==ctx.input_identity||out.inventory_registration!=='NOT_PERFORMED'||out.session_admission_changed!==false||out.comparison?.connectivity!=='NOT_EVALUATED'||out.comparison?.effective_policy_equivalence!=='NOT_EVALUATED'||out.comparison?.declaration_projection?.session_admission_changed!==false)throw Error('evidence');
   const status=out.comparison.declaration_projection.status;if(!['VISIBLE_DECLARATION_PROJECTION_MATCH','DECLARATION_PROJECTION_GAPS'].includes(status))throw Error('status');
+  if(session)renderSession(out.comparison.inventory_session);
   if(i){
    const comparison=out.comparison.inventory_relationships,counts=comparison?.counts;
    if(comparison?.schema!=='cloudpath-inventory-relationship-comparison-v1'||comparison.mapping_source!=='USER_ASSERTED'||comparison.live_observation!==false||!['SAME_RELATIONSHIP','DIFFERENT_RELATIONSHIP','NOT_COMPARABLE'].every(key=>Number.isSafeInteger(counts?.[key])&&counts[key]>=0))throw Error('inventory');
@@ -67,7 +135,10 @@ $('run').onclick=async()=>{
    $('inventory-summary').hidden=false;
   }
   $('status').textContent=status==='VISIBLE_DECLARATION_PROJECTION_MATCH'?'관측된 선언·인스턴스 증거 일치 (검증 범위 제한)':'선언·인스턴스 증거 불일치 또는 부족';$('result').textContent=JSON.stringify(out.comparison,null,2);$('result').hidden=false;
- }catch(e){if(ticket===generation)$('status').textContent='비교 실패: 입력 파일, 형식, 크기, 지원 범위 또는 현재 분석 입력을 확인하세요.';}
+ }catch(e){if(ticket===generation){
+  $('session-summary').replaceChildren();$('session-summary').hidden=true;
+  $('status').textContent=e.message==='session'?'경로 비교에 사용할 두 리소스 주소와 포트, 공통 가정, Inventory 대응표를 확인하세요.':'비교 실패: 입력 파일, 형식, 크기, 지원 범위 또는 현재 분석 입력을 확인하세요.';
+ }}
  finally{if(ticket===generation){active=null;$('run').disabled=false;}}
 };
 </script></body></html>

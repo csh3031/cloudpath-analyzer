@@ -61,23 +61,30 @@ def _registered(front):
     return grouped, unknown
 
 
-def _time_scope(database, observation, shared_times):
-    # The RDS engine already verifies the child DNS evidence and its own window.
-    # Include the selected listener's collection times before composing the legs.
+def ecs_rds_time_reason(database, observation_time, shared_times, *, frontend, prefix_list_raw=None):
+    """Check the listener and database evidence at one common comparison time."""
+    stamps = [*shared_times, _timestamp(observation_time)]
+    if (max(stamps) - min(stamps)).total_seconds() > 300:
+        return 'EVIDENCE_TIME_WINDOW'
     if not database.get('destination_endpoint'):
-        return True, None
+        return None
     dns = database['dns_evidence']
     pairs = [(dns['resolved_at'], dns['ttl_seconds'])]
     if 'member_resolved_at' in dns:
         pairs.append((dns['member_resolved_at'], dns['member_ttl_seconds']))
     answers = [(_timestamp(at), ttl) for at, ttl in pairs]
-    stamps = [*shared_times, _timestamp(observation['collected_at']), *(at for at, _ in answers)]
+    stamps.extend(at for at, _ in answers)
+    if prefix_list_raw is not None and any(
+            row['status'] == 'ENTRIES_CANDIDATE'
+            for segment in (frontend, database)
+            for row in segment.get('prefix_list_evidence', {}).get('lists', ())):
+        stamps.append(_timestamp(_read(prefix_list_raw)['collected_at']))
     latest = max(stamps)
     if (latest - min(stamps)).total_seconds() > 300:
-        return False, 'EVIDENCE_TIME_WINDOW'
+        return 'EVIDENCE_TIME_WINDOW'
     if any((latest - at).total_seconds() >= ttl for at, ttl in answers):
-        return False, 'RDS_DNS_TIME_SCOPE_UNCONFIRMED'
-    return True, None
+        return 'RDS_DNS_TIME_SCOPE_UNCONFIRMED'
+    return None
 
 
 def compose_ecs_rds_targets(front, inventory_raw, ecs_raw, rds_raw, targets_raw,
@@ -129,8 +136,11 @@ def compose_ecs_rds_targets(front, inventory_raw, ecs_raw, rds_raw, targets_raw,
         if database is None:
             analysis = describe_ecs_rds_without_database(front, target, registered=registered_target)
         else:
-            time_ok, time_reason = _time_scope(database, row['observation'], shared_times)
-            analysis = compose_ecs_rds_path(front, database, time_ok)
+            time_reason = (ecs_rds_time_reason(
+                database, row['observation']['collected_at'], shared_times,
+                frontend=front, prefix_list_raw=prefix_list_raw,
+            ) if database.get('destination_endpoint') else None)
+            analysis = compose_ecs_rds_path(front, database, time_reason is None, time_reason=time_reason)
             reason = (time_reason or ('ECS_TARGET_REGISTRATION_UNCONFIRMED' if analysis['binding_status'] == 'UNKNOWN'
                                      else database['reason'] if database['status'] == 'UNKNOWN'
                                      else 'ECS_RDS_TARGET_EVIDENCE_CORRELATED'))

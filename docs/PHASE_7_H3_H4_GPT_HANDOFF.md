@@ -52,3 +52,7 @@ RC11 사용자 WSL 9,926 Python / 237 JS / O 9 / 고정식 14 / 관리 파일 1,
 ## RC12 검수 확정 및 RC13 후보
 
 RC12 사용자 WSL 검수 PASS, 보고서 SHA-256 `057fb9c115e2672e7ff886653bf0f62f31324e3b7c5dfbb10cd4e0f71930c8c8`, 기준 매니페스트 `f8da77608a0ec4a2929ba39f9bd3810de3369c102e9d73f4997e421b35018a68`, 관리 소스 1,019개, Python 9,965/29,895 단계, JS 237, O 9, 고정식 14. [13차 상세](PHASE_7_H3_H4_RC13_TGW_INDEPENDENT_LAYERS.md) 참조. RC13 후보는 사용자 적용 검수 대기. 기존 Git 1ax ref와 Phase 8 승인 계약 유지.
+
+## RC13 확정 및 RC14 적용 후보
+
+RC13 사용자 WSL 검수 PASS. 관리 파일 1,021개, Python 10,004건과 단계 30,012개. [RC14 장비 제출 근거와 잔여 구현](PHASE_7_H3_H4_RC14_MIDDLEBOX_EVIDENCE.md). RC14 사용자 적용 검수 이후 RC15에 착수한다.

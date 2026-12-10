@@ -62,6 +62,10 @@
     .side-content p { color:#697b91; font-size:13px; line-height:1.6; }
     .detail-label { font-size:11px; font-weight:800; color:#71839a; text-transform:uppercase; margin-top:15px; }
     .detail-value { margin-top:5px; font-size:13px; overflow-wrap:anywhere; }
+    #workspace-node-actions:not(:empty) { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+    .workspace-node-link { color:#194987; background:#fff; border:1px solid currentColor; border-radius:6px; padding:6px 9px; font-weight:700; text-decoration:underline; }
+    .workspace-node-link:hover { background:#edf4ff; }
+    .workspace-node-link:focus-visible { outline:2px solid #194987; outline-offset:2px; }
     .chip { background:#edf4fd; padding:4px 8px; border-radius:7px; display:inline-block; font-size:11px; color:#315d91; margin:4px 4px 0 0; }
     .chip.warn { background:#fff4dd; color:#9b6614; }
     .route-list { margin:5px 0 0; padding:0; list-style:none; }
@@ -215,26 +219,16 @@
     #upload-form .file-drop-zone { max-width:720px; }
     .trace-tools .file-drop-zone { flex:1 1 260px; }
   </style>
+  <!-- CLOUDPATH_PATH_ANALYSIS_STYLE -->
 </head>
 <body>
   <script type="application/json" id="graph-data">__CLOUDPATH_GRAPH_DATA__</script>
   <header class="header">
-    <div><div class="brand">CloudPath <span>Analyzer</span></div><div class="subtitle">Phase 6-2 · HCL / Plan / AWS Inventory / Packet Trace</div></div>
-    <nav id="graph-mode" class="tabs" aria-label="그래프 종류">
+    <div><div class="brand">CloudPath <span>Analyzer</span></div><div class="subtitle">HCL / Plan / AWS Inventory</div></div>
+    <nav id="graph-mode" class="tabs" aria-label="주 메뉴">
       <button class="tab" data-mode="network_graph" aria-pressed="true">Network Topology</button>
       <button class="tab" data-mode="reference_graph" aria-pressed="false">IaC 참조 관계</button>
       <button class="tab" id="packet-trace-tab" aria-pressed="false">Packet Trace</button>
-      <a class="peering-link" href="/peering">VPC Peering</a>
-      <a class="peering-link" href="/tgw">Transit Gateway</a>
-      <a class="peering-link" href="/elb">ALB / NLB</a>
-      <a class="peering-link" href="/iac-services">IaC 서비스 후보 분석</a>
-      <a class="peering-link" href="/workspace">통합 경로 분석</a>
-      <a class="peering-link" href="/iac-compare">IaC 선언 비교</a>
-      <a class="peering-link" href="/workloads">ECS / EKS</a>
-      <a class="peering-link" href="/rds">RDS</a>
-      <a class="peering-link" href="/endpoints">VPC Endpoint</a>
-      <a class="peering-link" href="/s3">S3 진단</a>
-      <a class="peering-link" href="/iam" target="_blank" rel="noopener">IAM 관리</a>
     </nav>
   </header>
   <section class="shell" id="upload-panel" hidden style="padding-bottom:0">
@@ -244,7 +238,7 @@
       <p><strong>V1.0 원격 Module 미지원:</strong> Terraform Registry, Git, HTTP 등 외부 Module을 다운로드하거나 요청하지 않습니다. 프로젝트 내 로컬 Module만 최종 지원 대상입니다. 현재 H2d.2는 고정 로컬 Module 구조도와 적격 직접 IPv4 Packet Trace를 지원하며 여러 .tf 디렉터리가 있으면 루트 경로를 지정하세요.</p>
       <div id="snapshot-info" role="status"></div>
       <details><summary>현재 입력 파일 및 지원 제한</summary><ul id="snapshot-files"></ul><ul id="snapshot-warnings"></ul><p>V1.0은 원격 Module(Registry/Git/HTTP 등)을 지원하지 않으며 자동 다운로드하지 않습니다. ZIP 내부 고정 로컬 Module의 중첩 구조도 후보를 지원하며 명시적 엔드포인트와 정책 참조가 확인된 고정 로컬 Module은 직접 IPv4 TCP/UDP Packet Trace를 지원합니다. 그 외 구성 및 Module 호출 반복은 제한됩니다. 직접 변수·locals 참조, 제한된 list/map·인덱스·정수 연산 및 cidrsubnet/lookup/merge/length/toset, 명시적 tfvars 1개를 지원합니다. 제한된 count 및 Map/문자열 Set for_each와 단일 단계 List/Map for 표현식을 전개합니다. 지원되는 직접 IPv4 구성과 명시적 엔드포인트에 한해 반복 리소스 Packet Trace를 지원하며, 미확정 및 기타 구성은 통신 판정이 제한됩니다. SG·NACL의 ingress/egress 및 Route Table의 route에 한해 확정된 list/map/문자열 Set dynamic 블록을 전개합니다. 미확정·빈 단독 반복, 중첩 dynamic 및 for, 빈 입력 for 표현식, 혼합 타입 Set, 다른 표현식, state, override, .tf.json은 미지원입니다. State·자격증명·비밀 파일은 제외하세요. Plan JSON은 확정 ID 관계를 표시하며 제한된 직접 IPv4 구성만 통신 판정을 지원합니다. 표현식 참조 후보는 실제 연결을 의미하지 않습니다. Plan에는 비밀값이 평문으로 포함될 수 있으므로 로컬에서만 취급하세요.</p></details>
-      <form id="upload-form" novalidate style="margin-top:12px"><label for="upload-files">구성 입력 파일 (프로젝트 ZIP / .tf / .tfvars / Plan / Inventory)</label> <input id="upload-files" type="file" accept=".zip,.tf,.tfvars,.json" multiple required> <label for="project-root">ZIP 루트 경로 (여러 .tf 디렉터리이면 지정, 최상위는 .)</label> <input id="project-root" type="text" placeholder="environments/dev"> <label for="project-tfvars">ZIP 내 선택적 tfvars 경로</label> <input id="project-tfvars" type="text" placeholder="environments/dev/terraform.tfvars"> <button id="upload-run" type="submit">구성 분석 및 교체</button></form>
+      <form id="upload-form" novalidate style="margin-top:12px"><label for="upload-files">구성 입력 파일 (프로젝트 ZIP / .tf / .tfvars / Plan / Inventory)</label> <input id="upload-files" type="file" accept=".zip,.tf,.tfvars,.json" multiple required> <label for="project-root">ZIP 루트 경로 (여러 .tf 디렉터리이면 지정, 최상위는 .)</label> <input id="project-root" type="text" placeholder="environments/dev"> <label for="project-tfvars">ZIP 내 선택적 tfvars 경로</label> <input id="project-tfvars" type="text" placeholder="environments/dev/terraform.tfvars"> <button id="upload-run" type="submit">구성 분석 및 교체</button> <button id="upload-cancel" type="button" hidden>구성 준비 취소</button></form>
       <p id="upload-status" role="status" aria-live="polite"></p><button id="upload-reload" type="button" hidden>현재 서버 구성 다시 불러오기</button>
     </div>
   </section>
@@ -304,6 +298,7 @@
   </main>
   <main class="shell" id="packet-trace-view" hidden>
     <div class="notice"><strong>Packet Trace · 정적 구성 예측</strong> — 실제 패킷 캡처가 아닙니다. 구조도 강조는 입력 파일 지문이 일치하는 경우에만 허용합니다. 결과 자체의 진위는 검증하지 않습니다. PASS는 실제 서비스 응답을 보장하지 않습니다.</div>
+    <!-- CLOUDPATH_PATH_ANALYSIS_PANEL -->
     <section class="panel" aria-label="패킷 흐름 분석">
       <div class="panel-head"><div><div class="panel-title">요청 및 응답 흐름</div><div class="panel-sub">새 통신 분석 또는 저장된 분석 결과를 선택하세요. 구성 파일 교체는 위 인프라 구성 입력에서 수행합니다.</div></div></div>
       <div class="trace-tools"><label for="trace-select">분석 결과</label><select id="trace-select" aria-label="분석 결과"></select><label for="trace-file">저장된 분석 결과 JSON 추가 (재분석 없음)</label><input id="trace-file" type="file" accept=".json,application/json" multiple><button id="trace-play" type="button" disabled>재생</button><button id="trace-next" type="button" disabled>다음 단계</button><button id="trace-reset" type="button" disabled>초기화</button></div>
@@ -440,6 +435,7 @@ const POS_W = 218, POS_H = 112, STEP_X = 263;
 const MIN_ZOOM = 0.20, MAX_ZOOM = 2.25;
 let mode = 'network_graph';
 let selectedId = null;
+let workspaceEndpoints = new Set();
 let focusActive = false;
 let currentLayout = null;
 const collapsedRegions = new Set(); // presentation only; reset on new input/page load
@@ -507,6 +503,10 @@ function selectNode(id, byUser = true) {
   renderDetailRow('리소스 ID', node.id);
   renderDetailRow('리소스 종류', node.resource_type || node.type || 'unknown');
   renderDetailRow('Provider', node.provider || '—');
+  const actions = make('div', 'detail-value');
+  actions.id = 'workspace-node-actions';
+  details.append(actions);
+  updateWorkspaceNodeActions();
   const display = displayOf(id);
   if (display.cidr_block) {
     renderDetailRow(unresolved(display.cidr_block) ? 'CIDR (미해결 표현식)' : 'CIDR',display.cidr_block);
@@ -677,7 +677,7 @@ function positionNetwork(graph, collapsed = new Set(), display={}) {
     labels.set(n.id,scope+(scopes.has(null)&&known.length?' · 추가 적용 미확인':''));
   }
   const childrenOf=subnet=>sorted(nodes.filter(n=>parent.get(n.id)===subnet.id&&!assigned.has(n.id)&&!aliases.has(n.id)));
-  const baseX=36,pad=44,gap=100,step=270,rowStep=164;
+  const baseX=36,pad=44,gap=100,step=270,rowStep=164,workloadEditSpace=96;
   let cursorY=110,worldW=690;
   const gates=[],gateKeys=new Set(),addressRefs=[],edgeServices=[],defaultEgressRefs=[];
   const put=(n,x,y,w=POS_W,h=POS_H)=>{positions.set(n.id,{x,y,w,h});assigned.add(n.id);};
@@ -704,9 +704,10 @@ function positionNetwork(graph, collapsed = new Set(), display={}) {
     gates.push({...g,x,y,w:POS_W,h:POS_H,primary});gateKeys.add(JSON.stringify([g.id,g.target,g.kind]));
   }
   function dimensions(subnets){
-    const cols=Math.max(2,...subnets.map(n=>1+Math.max(0,...childrenOf(n).map(c=>refs(c.id,'sg').length))));
-    const w=gridWidth(cols),count=Math.min(subnets.length||1,2,Math.max(1,Math.floor(1900/(w+gap))));
-    return {cols,w,count,width:Math.max(620,count*w+(count-1)*gap+2*pad)};
+    const sgCols=Math.max(0,...subnets.flatMap(n=>childrenOf(n).map(c=>refs(c.id,'sg').length)));
+    const editSpace=sgCols?workloadEditSpace:0;
+    const w=gridWidth(Math.max(2,1+sgCols))+editSpace,count=Math.min(subnets.length||1,2,Math.max(1,Math.floor(1900/(w+gap))));
+    return {w,count,editSpace,width:Math.max(620,count*w+(count-1)*gap+2*pad)};
   }
   function eips(n){
     const rows=n.resource_type==='nat_gateway'?(display[n.id]?.nat_addresses||[]).filter(a=>a.associated===true):[n.id,...[...aliases].filter(([,owner])=>owner===n.id).map(([eni])=>eni)].flatMap(id=>(display[id]?.public_addresses||[]).filter(a=>a.kind==='EIP_ASSOCIATION'));
@@ -715,7 +716,7 @@ function positionNetwork(graph, collapsed = new Set(), display={}) {
   }
   // Future service types must have their own proven membership semantics before inclusion.
   const edgeServiceTypes=new Set(['nat_gateway']);
-  function placeSubnet(subnet,x,y,w,cols){
+  function placeSubnet(subnet,x,y,w,editSpace){
     const children=childrenOf(subnet),folded=collapsed.has(subnet.id),visible=folded?[]:children;
     const acl=refs(subnet.id,'acl'),route=refs(subnet.id,'route'),boundaryRows=Math.max(acl.length,route.length);
     let top=y;
@@ -729,7 +730,7 @@ function positionNetwork(graph, collapsed = new Set(), display={}) {
     }
     // Service slots stay within the actual subnet, above workload cards. They are not new resources.
     const services=visible.filter(n=>edgeServiceTypes.has(n.resource_type)),workloads=visible.filter(n=>!edgeServiceTypes.has(n.resource_type));
-    const hasSg=workloads.some(n=>refs(n.id,'sg').length),workW=gridWidth(1),extra=n=>Math.min(eips(n).length,4)*70;
+    const hasSg=workloads.some(n=>refs(n.id,'sg').length),workW=gridWidth(1)+editSpace,extra=n=>Math.min(eips(n).length,4)*70;
     const slotH=services.length?52+services.reduce((sum,n)=>sum+108+extra(n),0):0;
     const h=folded?218:58+(workloads.length+1)*rowStep+workloads.reduce((sum,n)=>sum+extra(n),0)+slotH;
     regions.push({x,y:top,w:hasSg?workW:w,h,name:'Subnet 경계 · '+(subnet.name||subnet.id),kind:'subnet-region',subnetId:subnet.id,folded});
@@ -748,7 +749,7 @@ function positionNetwork(graph, collapsed = new Set(), display={}) {
     }
     workloads.forEach(n=>{
       put(n,x+pad,yy);
-      refs(n.id,'sg').forEach((g,i)=>putGate(g,x+pad+step*(i+1),yy));
+      refs(n.id,'sg').forEach((g,i)=>putGate(g,x+pad+editSpace+step*(i+1),yy));
       const addresses=eips(n);addresses.slice(0,4).forEach((a,i)=>addressRefs.push({...a,owner:n.id,x:x+pad,y:yy+POS_H+10+i*70,w:POS_W,h:60,additional:i===3?Math.max(0,addresses.length-4):0}));
       yy+=rowStep+extra(n);
     });
@@ -760,7 +761,7 @@ function positionNetwork(graph, collapsed = new Set(), display={}) {
     let next=y;
     for(let i=0;i<subnets.length;i+=d.count){
       const row=subnets.slice(i,i+d.count);let tallest=0;
-      row.forEach((n,j)=>{tallest=Math.max(tallest,placeSubnet(n,x+j*(d.w+gap),next,d.w,d.cols));});
+      row.forEach((n,j)=>{tallest=Math.max(tallest,placeSubnet(n,x+j*(d.w+gap),next,d.w,d.editSpace));});
       next+=tallest+100;
     }
     return next;
@@ -931,16 +932,20 @@ function lineBetween(from,to,color,dash,relation,source,target,directed,geometry
 }
 // Configuration overlay categories are independent from Packet Trace.
 const policyControls=[...document.querySelectorAll('[data-policy-layer]')];
+const graphNodeTypes=new WeakMap();
+function resourceTypes(graph){
+  if(!graphNodeTypes.has(graph))graphNodeTypes.set(graph,new Map(graph.nodes.map(n=>[n.id,n.resource_type])));
+  return graphNodeTypes.get(graph);
+}
 function relationshipLayer(graph,edge){
-  const types=new Map(graph.nodes.map(n=>[n.id,n.resource_type]));
+  const types=resourceTypes(graph);
   if(edge.relation==='applies_to'&&types.get(edge.source)==='security_group')return 'sg';
   if(edge.relation==='applies_to'&&types.get(edge.source)==='network_acl'&&types.get(edge.target)==='subnet')return 'acl';
   if(edge.relation==='uses_route_table')return 'association';
   return 'other';
 }
-function relationshipLabel(graph,edge){
+function relationshipLabel(graph,edge,layer=relationshipLayer(graph,edge)){
   if(graph!==GRAPHS.network_graph)return edge.relation;
-  const layer=relationshipLayer(graph,edge);
   if(layer==='sg')return 'SG 적용 (ENI/Instance)';
   if(layer==='acl')return 'NACL 적용 (Subnet 경계)';
   if(layer==='association')return 'Route Table 연결'+(edge.selection?' · '+edge.selection:'');
@@ -951,7 +956,7 @@ function routeRuleLabel(rule){
   return `${rule.destination??'목적지 미확인'} → ${target} [${rule.observed_state==='blackhole'?'blackhole · 비활성':rule.status}]`;
 }
 function policyLines(graph){
-  const types=new Map(graph.nodes.map(n=>[n.id,n.resource_type]));
+  const types=resourceTypes(graph);
   const eniToInstance=new Map(graph.edges.filter(e=>e.relation==='attached_to'&&types.get(e.source)==='network_interface'&&types.get(e.target)==='instance').map(e=>[e.source,e.target]));
   const eniGroups=new Set(graph.edges.filter(e=>e.relation==='applies_to'&&types.get(e.source)==='security_group'&&eniToInstance.has(e.target)).map(e=>JSON.stringify([e.source,eniToInstance.get(e.target)])));
   const style={sg:['#7951a8','8 4'],acl:['#b45369','3 4'],association:['#c47b16','10 4'],other:['#7897c5','6 5']};
@@ -961,7 +966,7 @@ function policyLines(graph){
     const layer=relationshipLayer(graph,edge);
     // Prefer the actual ENI when an equivalent instance summary is present.
     if(layer==='sg'&&types.get(edge.target)==='instance'&&eniGroups.has(JSON.stringify([edge.source,edge.target])))continue;
-    const [color,dash]=style[layer];out.push({...edge,layer,color,dash,label:relationshipLabel(graph,edge),directed:false});
+    const [color,dash]=style[layer];out.push({...edge,layer,color,dash,label:relationshipLabel(graph,edge,layer),directed:false});
   }
   // A route target arrow is a declaration, not a proof of delivery. Local and
   // missing targets are represented in the detail/tooltip only.
@@ -1131,7 +1136,7 @@ function traceDiagnosticSummary(data){
       followups:data.findings.filter(f=>f.evaluation_mode==='INDEPENDENT_CHECK'),
     };
   }
-  if(data.analysis_type==='STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS'){
+  if(['STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS','STATIC_IAC_INTERNET_EGRESS_TCP_CONSTRAINTS'].includes(data.analysis_type)){
     return {
       lanes:keys.map((key,index)=>{
         const stop=index?data.conditional_first_response_stop:data.first_request_stop;
@@ -1155,6 +1160,17 @@ function traceDiagnosticSummary(data){
     followups:keys.flatMap(key=>trace[key].steps.filter(s=>s.evaluation_mode!=='PREDICTED_PATH')),
   };
 }
+function traceStopReason(lane){
+  const row=lane.row;
+  const issue=row.reason??lane.evidence?.finding?.reason;
+  switch(issue){
+    case 'MATCHING_ACL_RULE':
+      return row.rule_number==null?'일치하는 서브넷 ACL 규칙이 이 결과를 결정했습니다.':`서브넷 ACL의 첫 일치 규칙 ${row.rule_number}번이 이 결과를 결정했습니다.`;
+    case 'NO_MATCHING_SG_ALLOW':return '이 요청의 주소와 포트를 허용하는 보안 그룹 규칙을 찾지 못했습니다.';
+    case 'SG_RULE_UNRESOLVED':return '보안 그룹 규칙의 참조 또는 조건을 확인하지 못했습니다.';
+    default:return typeof issue==='string'&&issue?`검사 사유 · ${issue}`:'';
+  }
+}
 function renderTraceDiagnosticSummary(data){
   const summary=traceDiagnosticSummary(data), section=make('section','trace-natural trace-diagnostic');
   section.setAttribute('aria-label','한국어 통신 진단 요약');
@@ -1168,6 +1184,8 @@ function renderTraceDiagnosticSummary(data){
       const check=traceStatusLabels.get(lane.row.status);
       line.textContent+=` · 최초 중단 ${stage}${check&&check!==status?' · 이 검사 '+check:''}`;
       section.append(line,make('p','trace-small',guide));
+      const reason=traceStopReason(lane);
+      if(reason)section.append(make('div','trace-small',reason));
       if(lane.requiresRequest) section.append(make('p','trace-small','이 응답 검사는 요청이 성립한다는 가정 아래 수행했습니다.'));
       const detail=make('details');
       detail.append(make('summary','',`${heading} 중단의 원본 JSON`),make('pre','trace-evidence',JSON.stringify(lane.evidence,null,2)));
@@ -1207,11 +1225,15 @@ function traceEvidenceLabel(data,step){
 let traceOverlay=null;
 let awsFocus=null;
 // AWS_RESULT_CONTRACT_BEGIN
+const DECLARED_EGRESS_RESULT='STATIC_IAC_INTERNET_EGRESS_TCP_CONSTRAINTS';
+function isEgressResult(d){
+  return ['STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS',DECLARED_EGRESS_RESULT].includes(d?.analysis_type);
+}
 function classifyInputJson(d){
   if(!d||typeof d!=='object'||Array.isArray(d))return 'UNKNOWN';
   if(typeof d.analysis_type==='string'&&d.analysis_type.startsWith('STATIC_')){
     if(d.analysis_type==='STATIC_AWS_INVENTORY_PREDICTION')return 'AWS_RESULT';
-    if(d.analysis_type==='STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS')return 'AWS_EGRESS_RESULT';
+    if(isEgressResult(d))return 'AWS_EGRESS_RESULT';
     if(d.analysis_type==='STATIC_IAC_PREDICTION')return d.session_trace?.schema_version==='1.0'?'IAC_SESSION_RESULT':'LEGACY_RESULT';
     return 'OTHER_RESULT';
   }
@@ -1312,13 +1334,16 @@ function validateEgressResult(d){
   const ip=x=>typeof x==='string'&&x.split('.').length===4&&x.split('.').every(v=>/^(0|[1-9][0-9]{0,2})$/.test(v)&&Number(v)<=255);
   const reqStages=['SOURCE_ENDPOINT','EGRESS_SCOPE','SOURCE_SG_EGRESS','SOURCE_NACL_EGRESS','SOURCE_ROUTE','NAT_SUBNET_INGRESS','NAT_ROUTE','NAT_SUBNET_EGRESS','EGRESS_ROUTE_SCOPE','ADDRESS_MAPPING'];
   const retStages=['IGW_RETURN_SCOPE','NAT_SUBNET_INGRESS_PORT_RANGE','NAT_REVERSE_MAPPING','NAT_RETURN_ROUTE','NAT_SUBNET_EGRESS','SOURCE_NACL_INGRESS','SOURCE_SG_INGRESS'];
-  if(!d||d.analysis_type!=='STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS'||d.live_observation!==false||d.internet_reachability!=='UNKNOWN'||!/^sha256-aws-v[12]:[0-9a-f]{64}$/.test(d.input_identity)||!d.scenario||d.scenario.protocol!=='tcp'||!ip(d.scenario.source_ip)||!ip(d.scenario.destination_ip)||!port(d.scenario.source_port)||!port(d.scenario.destination_port)||!d.route||d.route.input_identity!==d.input_identity||!Array.isArray(d.limitations)||!d.limitations.every(x=>typeof x==='string'))fail();
+  const declared=d?.analysis_type===DECLARED_EGRESS_RESULT;
+  const fingerprint=declared?/^sha256-(?:files-v1|hcl-project-v1|hcl-root-v2):[0-9a-f]{64}$/:/^sha256-aws-v[12]:[0-9a-f]{64}$/;
+  if(!isEgressResult(d)||(declared&&d.source_kind!=='TERRAFORM_DECLARED')||d.live_observation!==false||d.internet_reachability!=='UNKNOWN'||!fingerprint.test(d.input_identity)||!d.scenario||d.scenario.protocol!=='tcp'||!ip(d.scenario.source_ip)||!ip(d.scenario.destination_ip)||!port(d.scenario.source_port)||!port(d.scenario.destination_port)||!d.route||d.route.input_identity!==d.input_identity||!Array.isArray(d.limitations)||!d.limitations.every(x=>typeof x==='string'))fail();
   for(const direction of ['request','response']){
     const rows=d[direction], stages=direction==='request'?reqStages:retStages;
     if(!Array.isArray(rows)||rows.length>stages.length||(!rows.length&&direction==='request'))fail();
     let stopped=null,last=-1;
     for(const row of rows){
       const ix=stages.indexOf(row?.stage);if(ix<=last||ix<0||typeof row.reason!=='string'||!['ALLOW_CANDIDATE','CONDITIONAL','BLOCKED','UNKNOWN','NOT_EVALUATED','NO_MATCH','LOCAL_CANDIDATE'].includes(row.status))fail();
+      if(declared&&(!Array.isArray(row.web_resource_ids)||row.web_resource_ids.length>1000||!row.web_resource_ids.every(id=>typeof id==='string'&&id.length<=1024)))fail();
       if(row.evaluation_mode!==(stopped?'INDEPENDENT_CHECK':direction==='request'?'PREDICTED_PATH':'CONDITIONAL_CHECK'))fail();
       if(!stopped&&!['ALLOW_CANDIDATE','CONDITIONAL'].includes(row.status))stopped=row;last=ix;
     }
@@ -1331,7 +1356,9 @@ function sameEgressScenario(d,body,c){
   const s=d.scenario||{};return d.input_identity===body.input_identity&&s.source_ip===c.endpoints[body.source]?.ip&&s.destination_ip===body.destination_ip&&s.protocol===body.protocol&&s.source_port===body.source_port&&s.destination_port===body.destination_port;
 }
 function egressEvidenceIds(d,row,identity,known){
-  if(d.input_identity!==identity||!/^sha256-aws-v[12]:/.test(String(identity)))return [];
+  if(d.input_identity!==identity)return [];
+  if(d.analysis_type===DECLARED_EGRESS_RESULT)return row.web_resource_ids.filter(id=>known.has(id));
+  if(!/^sha256-aws-v[12]:/.test(String(identity)))return [];
   const ids=[],ep=d.route.endpoint||{}, add=(type,id)=>{if(typeof id==='string')ids.push('aws_'+type+'.'+id);};
   add('security_group',row.group_id);add('network_acl',row.acl_id);add('route_table',row.route_table_id||row.route?.route_table_id);add('subnet',row.source_subnet_id||row.route?.source_subnet_id);
   if(row.stage.startsWith('SOURCE_')){add('instance',ep.instance_id);add('network_interface',ep.eni_id);add('subnet',ep.subnet_id);}
@@ -1348,7 +1375,7 @@ function explainEgressRow(row){
   if(stage.includes('_SG_'))return `보안그룹 ${stage.endsWith('EGRESS')?'송신':'수신'} ${verdict} · ${row.group_id||''} ${row.reason}`;
   if(stage.includes('NACL')||stage.startsWith('NAT_SUBNET'))return `네트워크 ACL ${verdict} · ${row.rule_number!=null?'규칙 '+row.rule_number:row.port_range?'변환 포트 범위 '+row.port_range.join('–'):'규칙 미확정'} · ${row.reason}`;
   if(stage.includes('ROUTE'))return `라우팅 ${verdict} · ${row.route_table_id||row.route?.route_table_id||''} · ${row.reason}`;
-  if(stage==='ADDRESS_MAPPING')return `주소 매핑 ${verdict} · 실제 변환 상태 미관측`;
+  if(stage==='ADDRESS_MAPPING')return `주소 매핑 ${verdict} · ${row.reason}`;
   if(stage==='NAT_REVERSE_MAPPING')return 'NAT 역변환은 기존 런타임 세션이 있어야 합니다.';
   if(stage==='IGW_RETURN_SCOPE')return 'IGW 수신 경로 및 실제 응답 상태는 미확정입니다.';
   return `${stage} · ${verdict} · ${row.reason}`;
@@ -1563,7 +1590,9 @@ function applyAwsFocus(){
   }
 }
 function openAwsFocus(d,f){
-  const ids=awsEvidenceIds(d,f,GRAPHS.input_identity,new Set(GRAPHS.network_graph.nodes.map(n=>n.id)));if(!ids.length)return;
+  const known=new Set(GRAPHS.network_graph.nodes.map(n=>n.id));
+  const ids=(isEgressResult(d)?egressEvidenceIds:awsEvidenceIds)(d,f,GRAPHS.input_identity,known);
+  if(!ids.length)return;
   traceOverlay=null;awsFocus={ids,finding:f,data:d};overlayDirection.value=f.direction;
   document.getElementById('packet-trace-view').hidden=true;document.getElementById('graph-view').hidden=false;
   mode='network_graph';selectedId=ids.find(id=>!/(?:^|\.)aws_subnet\./.test(id))||ids[0];focusActive=false;render();
@@ -1658,7 +1687,7 @@ function renderOverlay(){
   overlayBar.hidden=mode!=='network_graph';
   document.getElementById('egress-path-summary').textContent='';
   if(mode==='network_graph'&&awsFocus){
-    overlayDirection.disabled=!['STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS','STATIC_AWS_INVENTORY_PREDICTION'].includes(awsFocus.data?.analysis_type);document.getElementById('overlay-clear').disabled=false;
+    overlayDirection.disabled=!(isEgressResult(awsFocus.data)||awsFocus.data?.analysis_type==='STATIC_AWS_INVENTORY_PREDICTION');document.getElementById('overlay-clear').disabled=false;
     applyAwsFocus();const f=awsFocus.finding;
     const pathNote=awsFocus.data?.analysis_type==='STATIC_AWS_INVENTORY_PREDICTION'?renderAwsLocalPath(awsFocus.data):renderEgressConfigPath(awsFocus.data);
     overlayStatus.textContent=`AWS 선택 검사 근거 (${f.direction==='request'?'요청':'응답'}) · ${f.stage} · ${f.status} · ${f.evaluation_mode} · ${awsFocus.data?.analysis_type==='STATIC_AWS_INVENTORY_PREDICTION'?'논리적 검사 경로 (정책 카드 = 검사 위치, 물리 홉 아님)':'기존 구성 관계 및 출구 후보 (패킷 홉 아님)'} · 지문 일치 ≠ 결과 진위 검증${pathNote}`;
@@ -1718,7 +1747,14 @@ function manualGeometry(element,base){
   for(const el of regionLayer.querySelectorAll('.region-label,.fold-summary')){
     const r=el.parentElement;obstacles.push({x:r.offsetLeft+r.clientLeft+el.offsetLeft,y:r.offsetTop+r.clientTop+el.offsetTop,w:el.offsetWidth,h:el.offsetHeight});
   }
-  if(element.dataset.gateTarget||currentLayout.gates?.some(g=>(currentLayout.aliases?.get(g.target)||g.target)===element.dataset.id)||currentLayout.addressRefs?.some(a=>a.owner===element.dataset.id))regions.push({x:base.x-14,y:base.y-14,w:base.w+28,h:base.h+28});
+  const attachedAddress=currentLayout.addressRefs?.some(a=>a.owner===element.dataset.id);
+  const sgWorkload=currentLayout.gates?.some(g=>g.kind==='sg'&&(currentLayout.aliases?.get(g.target)||g.target)===element.dataset.id);
+  if(element.dataset.gateTarget||attachedAddress){
+    regions.push({x:base.x-14,y:base.y-14,w:base.w+28,h:base.h+28});
+  }else if(sgWorkload){
+    // The SG stays in the policy lane. Keep its workload beside the same row.
+    regions.push({x:0,y:base.y-48,w:currentLayout.width,h:base.h+96});
+  }
   return {regions,obstacles,bounds:{x:0,y:0,w:currentLayout.width,h:currentLayout.height},base};
 }
 function autoBox(element){const p=currentLayout.positions.get(element.dataset.id);return {...domBox(element),x:p.x,y:p.y};}
@@ -1755,7 +1791,7 @@ const LAYOUT_VERSION=1, NETWORK_LAYOUT_REVISION=5, LAYOUT_LIMIT=256*1024, LAYOUT
 const LAYOUT_MODES=['network_graph','reference_graph'];
 function iacInputKind(identity){
   if(typeof identity!=='string')return null;
-  if(/^sha256-files-v1:[0-9a-f]{64}$/.test(identity))return 'HCL';
+  if(/^sha256-(?:files-v1|hcl-root-v2|hcl-project-v1):[0-9a-f]{64}$/.test(identity))return 'HCL';
   if(/^sha256-plan-v[12]:[0-9a-f]{64}$/.test(identity))return 'PLAN';
   return null;
 }
@@ -1789,6 +1825,25 @@ function encodeSavedLayout(graphs,offsets,collapsed){
   const raw=JSON.stringify(d);decodeSavedLayout(raw,graphs);return raw;
 }
 const layoutKey=layoutStorageKey(GRAPHS.input_identity);
+function updateWorkspaceNodeActions(){
+  const actions=document.getElementById('workspace-node-actions');
+  if(!actions)return;
+  actions.replaceChildren();
+  if(!layoutKey||!workspaceEndpoints.has(selectedId)||selectedId.length>1000)return;
+  for(const [role,label] of [['source','출발지로 분석'],['destination','목적지로 분석']]){
+    const link=make('a','workspace-node-link',label);
+    const binding=new URLSearchParams({view:'packet-trace',input:GRAPHS.input_identity,resource:selectedId,role});
+    link.href='/#'+binding;
+    actions.append(link);
+  }
+}
+function requestedTopologyResource(){
+  const params=new URLSearchParams(location.hash.slice(1));
+  const id=params.get('resource');
+  return !params.has('view')&&layoutKey&&params.getAll('input').length===1&&params.get('input')===GRAPHS.input_identity&&
+    params.getAll('resource').length===1&&id&&id.length<=1000&&GRAPHS.network_graph.nodes.some(node=>node.id===id)
+    ?id:null;
+}
 const layoutStatus=document.getElementById('layout-storage-status');
 let layoutRejected=0;
 function reportLayout(message,error=false){layoutStatus.textContent=message;layoutStatus.style.color=error?'#991b1b':'';}
@@ -1866,10 +1921,22 @@ function attachNodeDrag(element){
   };
   element.addEventListener('pointerup',e=>finish(e));element.addEventListener('pointercancel',e=>finish(e,true));element.addEventListener('lostpointercapture',e=>finish(e,true));
 }
+function indexTopologyCards(graph,layout){
+  const nodes=new Map(graph.nodes.map(node=>[node.id,node]));
+  const services=new Map(),primaryGates=new Map(),attachments=new Map();
+  for(const service of layout.edgeServices||[])if(!services.has(service.id))services.set(service.id,service);
+  for(const gate of layout.gates||[])if(gate.primary&&!primaryGates.has(gate.id))primaryGates.set(gate.id,gate);
+  for(const [eni,owner] of layout.aliases||[]){
+    if(!attachments.has(owner))attachments.set(owner,[]);
+    attachments.get(owner).push(eni);
+  }
+  return {nodes,services,primaryGates,attachments};
+}
 function render() {
   hideTraceTooltip();
   const graph=GRAPHS[mode];
   if (!graph) return;
+  const started=performance.now();
   if(nodeDrag){
     const {element,pointer}=nodeDrag;
     nodeDrag=null;
@@ -1935,23 +2002,24 @@ function render() {
     }
     element.append(header);regionLayer.append(element);
   });
+  const cards=indexTopologyCards(graph,layout);
   graph.nodes.forEach(node => {
     const p=layout.positions.get(node.id);if(!p)return;
     const type=node.resource_type || node.type || 'resource';
     const element=make('button','node '+type+(node.synthetic?' synthetic':''));
     element.type='button';element.dataset.id=node.id;element.setAttribute('aria-label',node.id);
-    const service=layout.edgeServices?.find(n=>n.id===node.id);
+    const service=cards.services.get(node.id);
     if(service){element.classList.add('edge-service');element.dataset.edgeService=service.kind;element.title='경계 서비스 · 소속 '+service.subnetId;}
     Object.assign(element.style,{left:`${p.x}px`,top:`${p.y}px`,width:`${p.w}px`});
     element.append(make('div','type',service?'NAT GW · 경계 중계':type.replaceAll('_',' ')));
     element.append(make('div','name',node.name||node.id));
-    const gate=layout.gates?.find(g=>g.primary&&g.id===node.id);
-    if(gate){element.dataset.gateTarget=gate.target;element.title='VPC 정책 원본 카드 · '+gate.id+' · 적용 참조 '+gate.target;element.append(make('div','gate-target',`${gate.kind==='sg'?'SG 부착':gate.kind==='acl'?'NACL 경계':'Route 선택'} · ${graph.nodes.find(n=>n.id===gate.target)?.name||gate.target}`));}
+    const gate=cards.primaryGates.get(node.id);
+    if(gate){element.dataset.gateTarget=gate.target;element.title='VPC 정책 원본 카드 · '+gate.id+' · 적용 참조 '+gate.target;element.append(make('div','gate-target',`${gate.kind==='sg'?'SG 부착':gate.kind==='acl'?'NACL 경계':'Route 선택'} · ${cards.nodes.get(gate.target)?.name||gate.target}`));}
     const nodeNote=layout.labels && layout.labels.get(node.id);
     if (nodeNote) {const note=make('div','node-note',nodeNote);note.title=nodeNote;element.append(note);}
     const cidr=displayOf(node.id).cidr_block;
     if (cidr) element.append(make('div','cidr',unresolved(cidr)?'CIDR: 미해결':cidr));
-    const integrated=mode==='network_graph'?[...(layout.aliases||[])].filter(([,owner])=>owner===node.id).map(([eni])=>eni):[];
+    const integrated=mode==='network_graph'?(cards.attachments.get(node.id)||[]):[];
     if(integrated.length){
       const d=displayOf(integrated[0]),nat=type==='nat_gateway';
       element.append(make('div','attachment-summary',`${nat?'AWS 관리형 ENI':'기본 ENI (index 0)'} · ${d.private_ip||'IP 미확인'}${integrated.length>1?' 외 '+(integrated.length-1)+'개':''}`));
@@ -1971,7 +2039,7 @@ function render() {
   });
   for(const g of layout.gates||[]){
     if(g.primary)continue;
-    const n=graph.nodes.find(n=>n.id===g.id),t=graph.nodes.find(n=>n.id===g.target);
+    const n=cards.nodes.get(g.id),t=cards.nodes.get(g.target);
     const e=make('button','policy-ref');e.type='button';e.dataset.policyId=g.id;e.dataset.gateTarget=g.target;
     Object.assign(e.style,{left:`${g.x}px`,top:`${g.y}px`,width:`${g.w}px`,height:`${g.h}px`});
     e.append(make('div','',`${g.kind==='sg'?'SG 부착':g.kind==='acl'?'NACL 경계':'Route 선택'} · 공유 참조`),make('div','name',n?.name||g.id),make('div','gate-target',`적용: ${t?.name||g.target}`),make('div','','동일 VPC 정책 · 별도 리소스 아님'));
@@ -1987,7 +2055,7 @@ function render() {
   renderLinks(graph,layout);
   if(layoutRejected)document.getElementById('node-drag-status').textContent=`현재 화면에서 이동 ${layoutRejected}개는 영역/겹침 검증 실패로 자동 위치 사용`;
   if(layout.hiddenBy?.has(selectedId)){selectedId=layout.hiddenBy.get(selectedId);focusActive=false;}
-  if (!selectedId || !graph.nodes.some(node=>node.id===selectedId)) {
+  if (!selectedId || !cards.nodes.has(selectedId)) {
     selectedId=graph.nodes.length ? graph.nodes[0].id : null;
     focusActive=false;
   }
@@ -2001,6 +2069,17 @@ function render() {
   }
   renderOverlay();
   fitView();
+  performance.clearMeasures('cloudpath-topology-render');
+  performance.clearMeasures('cloudpath-topology-frame');
+  const renderEnd=performance.measure('cloudpath-topology-render',{start:started,end:performance.now(),detail:{mode}});
+  if(mode==='network_graph'){
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(document.visibilityState==='visible'&&
+         performance.getEntriesByName(renderEnd.name,'measure').at(-1)===renderEnd){
+        performance.measure('cloudpath-topology-frame',{start:0,end:performance.now()});
+      }
+    }));
+  }
 }
 // Interactive controls
  document.getElementById('node-drag-mode').addEventListener('change',event=>{topology.classList.toggle('node-drag-mode',event.target.checked);hideTraceTooltip();});
@@ -2008,7 +2087,18 @@ function render() {
  document.getElementById('fold-all').addEventListener('click',()=>{for(const n of GRAPHS.network_graph.nodes)if(['vpc','subnet'].includes(n.resource_type))collapsedRegions.add(n.id);render();reportLayout('접기 상태 변경됨 · 유지하려면 배치 저장을 누르세요.');});
  document.getElementById('unfold-all').addEventListener('click',()=>{collapsedRegions.clear();render();reportLayout('접기 상태 변경됨 · 유지하려면 배치 저장을 누르세요.');});
 for (const button of document.querySelectorAll('.tab[data-mode]')) {
-  button.addEventListener('click',()=>{document.getElementById('packet-trace-view').hidden=true;document.getElementById('graph-view').hidden=false;mode=button.dataset.mode;render();});
+  button.addEventListener('click',()=>{
+    const packetView=document.getElementById('packet-trace-view');
+    const resume=!packetView.hidden&&mode===button.dataset.mode&&currentLayout;
+    packetView.hidden=true;
+    document.getElementById('graph-view').hidden=false;
+    if(resume){
+      document.querySelectorAll('.tab').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));
+    }else{
+      mode=button.dataset.mode;
+      render();
+    }
+  });
 }
 document.getElementById('zoom-in').addEventListener('click',()=>setZoom(zoom*1.2));
 document.getElementById('zoom-out').addEventListener('click',()=>setZoom(zoom/1.2));
@@ -2057,10 +2147,16 @@ for(const id of ['layout-save','layout-restore','layout-clear'])document.getElem
 document.getElementById('layout-save').addEventListener('click',saveLayout);
 document.getElementById('layout-restore').addEventListener('click',()=>restoreLayout());
 document.getElementById('layout-clear').addEventListener('click',resetAllLayout);
-if(layoutKey){const restored=restoreLayout(true);render();if(restored&&layoutRejected)reportLayout('저장 배치 복원 · 현재 화면에서 적용 불가한 이동 '+layoutRejected+'개는 자동 위치 사용');}
+if(layoutKey){
+  const requested=requestedTopologyResource();
+  if(requested)selectedId=requested;
+  const restored=restoreLayout(true);render();
+  if(requested&&selectedId!==requested)selectNode(requested,false);
+  if(restored&&layoutRejected)reportLayout('저장 배치 복원 · 현재 화면에서 적용 불가한 이동 '+layoutRejected+'개는 자동 위치 사용');
+}
 else {render();reportLayout('입력 지문 없음 · 배치 저장 및 복원 미지원');}
 // S3_VIEW_HISTORY_BEGIN
-// Only explicit S3 navigation stores bounded presentation preferences in this history entry.
+// Opening Workspace stores bounded presentation preferences in this history entry.
 // No graph, resource ID, result, input bytes, credential or token is stored.
 function s3ViewHistory(identity,viewMode,scale,hover,left,top){
   if(!layoutStorageKey(identity)||!LAYOUT_MODES.includes(viewMode)||
@@ -2091,7 +2187,7 @@ function restoreS3View(){
   viewport.scrollLeft=saved.left;viewport.scrollTop=saved.top;
 }
 // S3_VIEW_HISTORY_END
-document.querySelector('a[href="/s3"]')?.addEventListener('click',captureS3View);
+document.getElementById('packet-trace-tab').addEventListener('click',captureS3View);
 restoreS3View();
   </script>
 
@@ -2156,7 +2252,7 @@ restoreS3View();
       if(!Array.isArray(d.conditional_blockers)||d.conditional_blockers.some(x=>!findingIds.has(x)))throw Error('조건부 차단 근거 참조 오류');
       return d;
     }
-    function add(name,d){const why=traceJsonError(d);if(why)throw Error(why);if(d?.analysis_type==='STATIC_AWS_INVENTORY_PREDICTION')validateAwsResult(d);else if(d?.analysis_type==='STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS')validateEgressResult(d);else validate(d);const index=entries.length;entries.push({name,d});const opt=el('option',name);opt.value=String(index);select.append(opt);}
+    function add(name,d){const why=traceJsonError(d);if(why)throw Error(why);if(d?.analysis_type==='STATIC_AWS_INVENTORY_PREDICTION')validateAwsResult(d);else if(isEgressResult(d))validateEgressResult(d);else validate(d);const index=entries.length;entries.push({name,d});const opt=el('option',name);opt.value=String(index);select.append(opt);}
     function stop(){if(timer!==null){clearInterval(timer);timer=null;}$('trace-play').textContent='재생';if(active)active.removeAttribute('data-playing');}
     function reset(){stop();cursor=-1;active=null;for(const e of view.querySelectorAll('[aria-current]'))e.removeAttribute('aria-current');$('trace-play-status').textContent='재생 전 · 논리적 예상 검사 단계 (실제 패킷 이동 아님)';$('trace-detail').textContent='단계를 선택하세요.';if(awsData&&$('aws-replay-status'))$('aws-replay-status').textContent='요청 예상 검사 재생 전 · 실제 관측 아님';}
     function inspect(step,button){if(active){active.removeAttribute('aria-current');active.removeAttribute('data-playing');}active=button;active.setAttribute('aria-current','step');const f=data.findings.find(x=>x.id===step.finding_id), box=$('trace-detail');box.replaceChildren(el('strong',`${step.id} · ${step.stage} · ${step.status}`),el('p',`${show(step.resource)} | ${show(step.evaluation_mode)} | ${show(step.finding_id)}`),el('p',show(step.reason)));const explanation=explainTraceStep(data,step);const summary=el('div',undefined,'trace-natural');summary.append(el('strong',explanation.message),el('p',`${explanation.flow} · ${explanation.direction}`));if(step.evaluation_mode==='INDEPENDENT_CHECK')summary.append(el('p','독립 검사 · 관련 구성의 규칙을 별도로 확인했습니다.'));else if(explanation.conditional)summary.append(el('p','조건부 검사: 선행 경로가 성립한다고 가정한 판정입니다.'));for(const fact of explanation.facts)summary.append(el('div',fact,'trace-small'));const raw=el('details');raw.append(el('summary','원본 JSON 판정 근거 펼치기'),el('pre',JSON.stringify(f||{},null,2),'trace-evidence'));box.append(summary,raw);const jump=el('button','이 단계의 리소스를 구조도에서 보기');jump.type='button';jump.disabled=Boolean(overlayCompatibility(data));jump.addEventListener('click',()=>{stop();openTraceOverlay(data,entries[Number(select.value)].name,step.id.startsWith('RET')?'response':'request',step);});box.append(jump);}
@@ -2165,7 +2261,7 @@ restoreS3View();
       container.append(el('div',l.status==='PASS'?'↓':'┊ 미도달/미확정','trace-arrow'),el('div',`${show(dst)} · ${show(tuple.destination_ip)}:${show(tuple.destination_port)} · ${l.status==='PASS'?'모델상 허용':'도달/응답 미확정 또는 차단'}`,'trace-endpoint'));
       const f=forward?data.forwarding:l.forwarding;const details=el('details');details.append(el('summary','전달 후보 (정책 제외)'),el('pre',JSON.stringify({status:f?.status,hops:f?.hops||[],path_kind:f?.path_kind},null,2),'trace-evidence'));container.append(details);return container;
     }
-    function render(){$('aws-static-result').hidden=true;clearOverlay();reset();timeline=[];awsData=null;const e=entries[Number(select.value)];if(e?.d.analysis_type==='STATIC_AWS_INVENTORY_PREDICTION'){renderAws(e.d,e.name);return;}if(e?.d.analysis_type==='STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS'){renderEgress(e.d,e.name);return;}data=e?.d||null;result.hidden=!data;controls.forEach(id=>$(id).disabled=!data);if(!data)return;const t=data.session_trace;const box=$('trace-overall');box.replaceChildren(el('h2',`종합 판정: ${data.predicted_connectivity}`),renderTraceDiagnosticSummary(data),el('p',`지원 범위: ${show(t.scope)} · 지원 여부: ${show(t.scope_supported)}`));$('trace-lanes').replaceChildren(lane('request'),lane('response'));$('trace-coverage').textContent=JSON.stringify({scenario:data.scenario,assumptions:t.assumptions,limitations:t.limitations,coverage:data.coverage},null,2);$('trace-message').textContent=`${e.name} · JSON 기반 표시 (재계산 없음)`;const why=overlayCompatibility(data);box.append(el('p',why||'입력 파일 지문 일치 · 구조도 연동 가능 (결과 진위 검증 아님)'));for(const key of ['request','response']){const b=el('button',`${key==='request'?'요청':'응답'} 전달 후보를 구조도에서 보기`);b.type='button';b.disabled=Boolean(why);b.addEventListener('click',()=>{stop();openTraceOverlay(data,e.name,key,null);});box.append(b);}}
+    function render(){$('aws-static-result').hidden=true;clearOverlay();reset();timeline=[];awsData=null;const e=entries[Number(select.value)];if(e?.d.analysis_type==='STATIC_AWS_INVENTORY_PREDICTION'){renderAws(e.d,e.name);return;}if(isEgressResult(e?.d)){renderEgress(e.d,e.name);return;}data=e?.d||null;result.hidden=!data;controls.forEach(id=>$(id).disabled=!data);if(!data)return;const t=data.session_trace;const box=$('trace-overall');box.replaceChildren(el('h2',`종합 판정: ${data.predicted_connectivity}`),renderTraceDiagnosticSummary(data),el('p',`지원 범위: ${show(t.scope)} · 지원 여부: ${show(t.scope_supported)}`));$('trace-lanes').replaceChildren(lane('request'),lane('response'));$('trace-coverage').textContent=JSON.stringify({scenario:data.scenario,assumptions:t.assumptions,limitations:t.limitations,coverage:data.coverage},null,2);$('trace-message').textContent=`${e.name} · JSON 기반 표시 (재계산 없음)`;const why=overlayCompatibility(data);box.append(el('p',why||'입력 파일 지문 일치 · 구조도 연동 가능 (결과 진위 검증 아님)'));for(const key of ['request','response']){const b=el('button',`${key==='request'?'요청':'응답'} 전달 후보를 구조도에서 보기`);b.type='button';b.disabled=Boolean(why);b.addEventListener('click',()=>{stop();openTraceOverlay(data,e.name,key,null);});box.append(b);}}
     function advance(){if(awsData){
       const next=timeline[cursor+1],status=$('aws-replay-status');
       if(!next){stop();status.textContent='요청 예상 검사 종료 · 응답 및 독립 검사는 별도 확인';return false;}
@@ -2274,12 +2370,18 @@ restoreS3View();
     function renderEgress(d,name){
       validateEgressResult(d);data=null;awsData=d;timeline=[];result.hidden=true;controls.forEach(id=>$(id).disabled=false);
       const panel=$('aws-static-result');panel.hidden=false;
-      panel.replaceChildren(el('h2','AWS Inventory · 인터넷 방향 정적 TCP 검사'),el('p',`세션 ${d.session_status} · 요청 ${d.request_status} · 응답 ${d.response_status} · 실제 인터넷 통신 미검증`),renderTraceDiagnosticSummary(d),el('p',`${d.scenario.source_ip}:${d.scenario.source_port} → ${d.scenario.destination_ip}:${d.scenario.destination_port}`),el('p','응답 검사는 가정에 따른 독립·조건부 검사입니다. IAM, 외부 호스트 및 실제 연결 상태 미검증.'));
+      const declared=d.analysis_type===DECLARED_EGRESS_RESULT;
+      panel.replaceChildren(el('h2',declared?'Terraform · 인터넷 방향 정적 TCP 검사':'AWS Inventory · 인터넷 방향 정적 TCP 검사'),el('p',`세션 ${d.session_status} · 요청 ${d.request_status} · 응답 ${d.response_status} · 실제 인터넷 통신 미검증`),renderTraceDiagnosticSummary(d),el('p',`${d.scenario.source_ip}:${d.scenario.source_port} → ${d.scenario.destination_ip}:${d.scenario.destination_port}`),el('p','응답 검사는 가정에 따른 독립·조건부 검사입니다. IAM, 외부 호스트 및 실제 연결 상태 미검증.'));
+      if(declared&&liveContext?.snapshot.iac_egress_available&&d.input_identity===liveContext.input_identity){
+        const link=el('a','같은 Terraform 구성으로 복합 경로·정책 분석 열기');
+        link.href='/#'+new URLSearchParams({view:'packet-trace',input:d.input_identity,mode:'iac_egress'});
+        panel.append(link);
+      }
       const replay=el('p','요청 예상 검사 재생 전 · 실제 관측 아님');replay.id='aws-replay-status';replay.setAttribute('role','status');panel.append(replay);
       const t=d.route.translation||{};
       if(d.input_identity===GRAPHS.input_identity&&d.request.length){const row=d.request[0],ids=egressEvidenceIds(d,row,GRAPHS.input_identity,new Set(GRAPHS.network_graph.nodes.map(n=>n.id)));awsFocus={data:d,finding:{...row,direction:'request',web_resource_ids:ids},ids};overlayDirection.value='request';}
       const hops=d.route.hops||[];
-      if(hops.length)panel.append(el('h3','구성상 요청 경로 후보 · 실제 전달 아님'),el('p',hops.map(h=>h.stage==='SOURCE_ENDPOINT'?'EC2 (기본 ENI) '+h.resource_id:h.stage==='PUBLIC_NAT_GATEWAY'?'Public NAT '+h.resource_id:h.stage==='INTERNET_GATEWAY'?'IGW '+h.resource_id:h.stage==='ROUTE_LOOKUP'?'Route Table '+h.resource_id:h.stage+' '+h.resource_id).join(' → ')),el('p','NAT 경유 응답은 기존 NAT 세션이 있을 때만 조건부 가능 · 외부 신규 연결 경로 아님.'));
+      if(hops.length)panel.append(el('h3','구성상 요청 경로 후보 · 실제 전달 아님'),el('p',hops.map(h=>h.stage==='SOURCE_ENDPOINT'?(declared?'EC2 ':'EC2 (기본 ENI) ')+h.resource_id:h.stage==='PUBLIC_NAT_GATEWAY'?'Public NAT '+h.resource_id:h.stage==='INTERNET_GATEWAY'?'IGW '+h.resource_id:h.stage==='ROUTE_LOOKUP'?'Route Table '+h.resource_id:h.stage+' '+h.resource_id).join(' → ')),el('p','NAT 경유 응답은 기존 NAT 세션이 있을 때만 조건부 가능 · 외부 신규 연결 경로 아님.'));
       panel.append(el('h3','주소 변환 구성 후보'),el('p',`${t.state??'NOT_EVALUATED'} · 원본 ${t.original_source_ip??'미확정'} ${t.kind==='PUBLIC_NAT_THEN_IGW'?'→ NAT 사설 '+(t.translated_private_ip??'미확정')+' ':''}→ 공인 ${t.translated_public_ip??'미확정'} · 변환 포트 ${t.translated_source_port??'미확정'}`));
       const grid=el('div',undefined,'trace-grid'), independent=el('section');independent.append(el('h3','독립 검사 · 전달 경로 아님'));
       for(const direction of ['request','response']){
@@ -2299,13 +2401,19 @@ restoreS3View();
       $('trace-message').textContent=`${name} · 입력 지문 ${d.input_identity===GRAPHS.input_identity?'일치':'불일치'} · 정적 결과 조회`;
     }
     let liveBusy=false;
+    function hasInternetScope(snap){return Boolean(snap.aws_egress_available||snap.iac_egress_available);}
     function syncLiveScope(){
       if(!liveContext)return;
-      const snap=liveContext.snapshot||{}, ext=Boolean(snap.aws_egress_available)&&$('live-scope').value==='egress';
+      const snap=liveContext.snapshot||{}, ext=hasInternetScope(snap)&&$('live-scope').value==='egress';
+      if(hasInternetScope(snap)){
+        const udp=$('live-protocol').querySelector('option[value="udp"]');
+        if(udp){udp.disabled=ext;if(ext)$('live-protocol').value='tcp';}
+        $('live-assume_direct_private').closest('label').hidden=ext;
+      }
       $('live-destination-label').hidden=ext;$('live-destination').disabled=ext;
       $('live-external-label').hidden=!ext;$('live-external-ip').disabled=!ext;
-      $('live-run').disabled=liveBusy||liveContext.endpoints.length<(ext?1:2)||(snap.analysis_restricted&&!snap.aws_static_session_available);
-      $('live-description').textContent=ext?'AWS EC2 → IGW 또는 Public NAT → IGW · IPv4 TCP 정적 검사 (외부 패킷 전송 없음).':snap.aws_static_session_available?'AWS Inventory 기반 동일 VPC·서로 다른 Subnet·단일 ENI EC2 IPv4 TCP 정적 검사. 실제 패킷 전송 없음.':'현재 Terraform 입력 구성의 명시적 IPv4 주소만 선택 가능합니다. 실제 패킷을 보내지 않습니다.';
+      $('live-run').disabled=liveBusy||Boolean(uploadAttempt?.committing)||liveContext.endpoints.length<(ext?1:2)||(Boolean(snap.analysis_restricted)&&!snap.aws_static_session_available);
+      $('live-description').textContent=ext?(snap.iac_egress_available?'Terraform 선언의 EC2 → IGW 또는 Public NAT → IGW · IPv4 TCP 정적 검사. 공인 주소나 응답의 실제 상태는 미확정입니다.':'AWS EC2 → IGW 또는 Public NAT → IGW · IPv4 TCP 정적 검사 (외부 패킷 전송 없음).'):snap.aws_static_session_available?'AWS Inventory 기반 동일 VPC·서로 다른 Subnet·단일 ENI EC2 IPv4 TCP 정적 검사. 실제 패킷 전송 없음.':'현재 Terraform 입력 구성의 명시적 IPv4 주소만 선택 가능합니다. 실제 패킷을 보내지 않습니다.';
     }
     $('live-scope').addEventListener('change',syncLiveScope);
     async function initLive(){
@@ -2317,6 +2425,10 @@ restoreS3View();
         if(!Array.isArray(c.endpoints)||typeof c.token!=='string')return;
         liveContext=c;$('live-analysis').hidden=false;$('upload-panel').hidden=false;
         const snap=c.snapshot||{};
+        if(c.endpoints.length>=2&&(!snap.analysis_restricted||snap.aws_static_session_available)){
+          workspaceEndpoints=new Set(c.endpoints.map(endpoint=>endpoint.resource));
+          updateWorkspaceNodeActions();
+        }
         $('snapshot-info').textContent=`현재 입력: ${(snap.files||[]).map(f=>f.name).join(', ')||'파일명 미확인'} · ${snap.input_type||'HCL'} · ${snap.resource_count??'미확인'}개 리소스 · ${c.endpoints.length}개 명시적 IPv4 엔드포인트 · 지문 ${c.input_identity}`;
         if(['ROOT_LITERAL_VARIABLES_H2A','ROOT_BOUNDED_EXPRESSIONS_H2B'].includes(snap.hcl_resolution?.mode))$('snapshot-info').append(el('p',`Root 변수/표현식 ${snap.hcl_resolution.resolved_references}개 해석 · ${snap.hcl_resolution.explicit_tfvars?'명시적 tfvars 적용':'제출된 기본값 기준'} · 전체 Terraform 실행 결과가 아닙니다.`));
         if(snap.project)$('snapshot-info').append(el('p',`프로젝트 루트: ${snap.project.root} · 소스 ${snap.project.source_files}개 · 후보: ${snap.project.root_candidates.join(', ')} · 원격 Module V1 미지원`));
@@ -2325,7 +2437,7 @@ restoreS3View();
         if(snap.input_type==='TERRAFORM_PLAN_JSON'){$('snapshot-info').append(el('p','Plan JSON · ID 기반 관계도 (코드 의존성 아님) · '+(snap.analysis_restricted?'통신 판정 제한':'제한된 직접 IPv4 통신 분석 지원')));const tab=document.querySelector('[data-mode=reference_graph]');if(tab)tab.textContent='Plan ID 관계';}
         if(snap.input_type==='AWS_INVENTORY_JSON'){$('snapshot-info').append(el('p',`AWS Inventory · ${snap.region} · ${snap.vpc_id} · 수집 시각 ${snap.collected_at} · 정적 TCP 분석 지원 여부: ${snap.aws_static_session_available?'제한적 지원':'미지원'}`));const tab=document.querySelector('[data-mode=reference_graph]');if(tab)tab.textContent='AWS ID 관계';}
         if(Array.isArray(snap.expression_reference_hints)&&snap.expression_reference_hints.length){$('snapshot-warnings').append(el('li','표현식 참조 후보 (실제 연결 아님): '+snap.expression_reference_hints.length+'개'));for(const h of snap.expression_reference_hints)$('snapshot-warnings').append(el('li',`${h.source}.${h.field} → ${h.target} · 참조 후보`));}
-        const aws=Boolean(snap.aws_static_session_available);$('live-scope-label').hidden=!snap.aws_egress_available;
+        const aws=Boolean(snap.aws_static_session_available);$('live-scope-label').hidden=!hasInternetScope(snap);
         if(aws){$('live-description').textContent='AWS Inventory 기반 동일 VPC·서로 다른 Subnet·단일 ENI EC2 IPv4 TCP 정적 검사. 실제 패킷 전송 없음.';$('live-assumptions').hidden=true;$('live-protocol').replaceChildren(el('option','TCP'));$('live-protocol').options[0].value='tcp';}
         if(snap.project?.module_expansion==='LOCAL_DIRECT_H2D2')$('snapshot-info').append(el('p','고정 로컬 Module · 제한된 직접 IPv4 통신 분석 지원 (조건부 정적 판정)'));
         if(snap.project?.module_expansion==='LOCAL_DIRECT_H2D3A')$('snapshot-info').append(el('p','반복 로컬 Module · 인스턴스별 제한된 직접 IPv4 통신 분석 지원 (조건부 정적 판정)'));
@@ -2333,7 +2445,7 @@ restoreS3View();
         for(const id of ['live-source','live-destination'])c.endpoints.forEach((e,i)=>{const o=el('option',`${e.resource} · ${e.ip}`);o.value=String(i);$(id).append(o);});
         if(c.endpoints.length>=2&&(!snap.analysis_restricted||aws)){$('live-destination').selectedIndex=1;$('live-run').disabled=false;}
         else $('live-status').textContent=snap.input_type==='AWS_INVENTORY_JSON'?'AWS 전용 분석에 서로 다른 EC2 IPv4 엔드포인트 2개 이상이 필요합니다.':snap.analysis_restricted?'미지원 구성으로 종합 통신 분석이 제한됩니다.':'분석 가능한 명시적 IPv4 엔드포인트가 2개 이상 필요합니다.';
-        if(snap.aws_egress_available&&c.endpoints.length===1){$('live-scope').value='egress';$('live-status').textContent='단일 EC2 · 인터넷 방향 분석 선택';}syncLiveScope();
+        if(hasInternetScope(snap)&&c.endpoints.length===1){$('live-scope').value='egress';$('live-status').textContent='단일 EC2 · 인터넷 방향 분석 선택';}syncLiveScope();
       }catch(e){/* offline viewer */}
     }
     // UPLOAD_ERROR_STATE_BEGIN
@@ -2358,7 +2470,7 @@ restoreS3View();
       else if(!dialog.open)$('upload-error-title').focus();
     }
     // UPLOAD_ERROR_STATE_END
-    function markStaleConfiguration(){
+    function markStaleConfiguration(message='화면을 연 이후 서버의 입력 또는 세션이 변경됐습니다. 현재 서버 구성을 다시 불러오세요.'){
       liveContext=null;
       liveResult=null;
       hidePreviousConfiguration();
@@ -2368,43 +2480,166 @@ restoreS3View();
       $('live-save').disabled=true;
       const status=$('upload-status');
       status.dataset.state='error';status.setAttribute('role','alert');
-      status.textContent='화면을 연 이후 서버의 입력 또는 세션이 변경됐습니다. 현재 서버 구성을 다시 불러오세요.';
+      status.textContent=message;
     }
-    let contextPending=false;
+    let contextPending=false,uploadPending=false;
     async function checkCurrentConfiguration(){
-      if(!liveContext||contextPending)return;
+      if(!liveContext||contextPending||uploadPending)return;
       contextPending=true;
       const current=liveContext;
       try{
         const response=await fetch('/api/context',{cache:'no-store'});
         if(!response.ok||current!==liveContext)return;
         const context=await response.json();
-        if(current===liveContext&&(context.input_identity!==current.input_identity||context.token!==current.token))markStaleConfiguration();
+        if(!uploadPending&&current===liveContext&&(context.input_identity!==current.input_identity||context.token!==current.token))markStaleConfiguration();
       }catch(_){/* Retry on refocus. The server checks identity and token on submission. */}
       finally{contextPending=false;}
     }
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkCurrentConfiguration();});
     window.addEventListener('pageshow',event=>{if(event.persisted)checkCurrentConfiguration();});
+    window.addEventListener('focus',()=>{if(document.visibilityState==='visible')checkCurrentConfiguration();});
     $('upload-reload').addEventListener('click',()=>{if(confirm('현재 서버 구성을 다시 불러옵니다. 저장하지 않은 화면 분석 결과는 사라질 수 있습니다. 계속할까요?'))location.reload();});
+    let uploadAttempt=null;
+    $('upload-cancel').addEventListener('click',()=>{
+      if(!uploadAttempt||$('upload-cancel').disabled)return;
+      uploadAttempt.cancelled=true;
+      $('upload-cancel').disabled=true;
+      $('upload-status').textContent='구성 준비 취소 중…';
+    });
+    function uploadRequest(action,context,data,signal){
+      return fetch('/api/upload/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-CloudPath-Token':context.token},body:JSON.stringify(data),signal});
+    }
+    async function withUploadDeadline(milliseconds,task){
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),milliseconds);
+      try{return await task(controller.signal);}
+      finally{clearTimeout(timer);}
+    }
+    async function canPublishLiveResult(context){
+      if(context!==liveContext||uploadAttempt?.committing)return false;
+      const current=await withUploadDeadline(5000,async signal=>{
+        const response=await fetch('/api/context',{cache:'no-store',signal});
+        if(!response.ok)throw Error('현재 서버 구성을 확인하지 못했습니다. 분석을 다시 실행하세요.');
+        return response.json();
+      });
+      if(context!==liveContext||uploadAttempt?.committing)return false;
+      if(current?.input_identity!==context.input_identity||current?.token!==context.token){
+        markStaleConfiguration();
+        return false;
+      }
+      return true;
+    }
     $('upload-form').addEventListener('submit',async e=>{
       e.preventDefault();if(!liveContext||$('upload-run').disabled)return;
       const files=Array.from($('upload-files').files), status=$('upload-status');
       const isZip=files.length===1&&files[0].name.endsWith('.zip');
       if((!isZip&&(!files.length||files.length>50||files.some(f=>!f.name.endsWith('.tf')&&!f.name.endsWith('.tfvars')&&!f.name.endsWith('.json'))||(files.some(f=>f.name.endsWith('.json'))&&files.length!==1)||(!files.some(f=>f.name.endsWith('.json'))&&(!files.some(f=>f.name.endsWith('.tf'))||files.filter(f=>f.name.endsWith('.tfvars')).length>1))))||files.reduce((n,f)=>n+f.size,0)>5*1024*1024){showUploadFailure(files,'프로젝트 ZIP 1개 또는 루트 .tf 및 선택적 .tfvars 1개 또는 Plan/AWS Inventory JSON 1개, 합계 50개·5 MiB 이내로 선택하세요.');return;}
-      $('upload-run').disabled=true;status.textContent='선택 파일 유형 확인 중…';$('upload-reload').hidden=document.body.dataset.configError!=='true';
+      const context=liveContext;
+      let checkAfterFailure=false, job=null,commitUncertain=false;
+      const connection=new AbortController();
+      let connectionTimer;
+      const attempt={cancelled:false};
+      const cancel=$('upload-cancel');
+      uploadAttempt=attempt;cancel.hidden=false;cancel.disabled=false;
+      uploadPending=true;$('upload-run').disabled=true;status.textContent='선택 파일 유형 확인 중…';$('upload-reload').hidden=document.body.dataset.configError!=='true';
       try{
         if(files.length===1&&files[0].name.endsWith('.json')){
           let doc;try{doc=JSON.parse(await files[0].text());}catch(e){throw Error('JSON 문법 오류 · 현재 구성은 유지됩니다.');}
           const why=configJsonError(doc);if(why)throw Error(why);
         }
+        if(attempt.cancelled)return;
         if(!confirm('현재 입력 구성과 화면에 남은 분석 결과를 교체합니다. 필요한 JSON은 먼저 저장하세요. 계속할까요?')){status.textContent=document.body.dataset.configError==='true'?'구성 교체 취소 · 이전 실패 상태 유지. 새 파일을 선택하거나 서버 구성을 다시 불러오세요.':'구성 교체 취소 · 기존 구성 유지';return;}
         status.textContent='파일 읽기 및 구성 분석 중…';
         const encoded=[];
-        for(const f of files){const bytes=new Uint8Array(await f.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));encoded.push({name:f.name,content_base64:btoa(binary)});}
-        const r=await fetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json','X-CloudPath-Token':liveContext.token},body:JSON.stringify({input_identity:liveContext.input_identity,files:encoded,...(isZip&&$('project-root').value.trim()?{root:$('project-root').value.trim()}:{}),...(isZip&&$('project-tfvars').value.trim()?{tfvars:$('project-tfvars').value.trim()}: {})})});
-        const d=await r.json();if(!r.ok)throw Error(r.status===403?'현재 화면의 입력 토큰이 만료되었거나 서버가 다시 시작되었습니다. 현재 서버 구성을 다시 불러오세요.':d.error||'업로드 실패');
+        for(const f of files){
+          const bytes=new Uint8Array(await f.arrayBuffer());
+          if(attempt.cancelled)return;
+          let binary='';
+          for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+          encoded.push({name:f.name,content_base64:btoa(binary)});
+        }
+        if(context!==liveContext||attempt.cancelled)return;
+        connectionTimer=setTimeout(()=>connection.abort(),75000);
+        const r=await uploadRequest('start',context,{input_identity:context.input_identity,files:encoded,...(isZip&&$('project-root').value.trim()?{root:$('project-root').value.trim()}:{}),...(isZip&&$('project-tfvars').value.trim()?{tfvars:$('project-tfvars').value.trim()}: {})},connection.signal);
+        if(r.status===403){markStaleConfiguration();return;}
+        const d=await r.json();
+        if(r.status!==202)throw Error(d.error||'구성 준비를 시작하지 못했습니다.');
+        if(typeof d.job_id!=='string')throw Error('구성 준비 작업을 확인하지 못했습니다.');
+        job={job_id:d.job_id};
+        while(!attempt.cancelled){
+          const response=await uploadRequest('status',context,job,connection.signal);
+          if(attempt.cancelled)return;
+          if(response.status===403){markStaleConfiguration();return;}
+          const state=await response.json();
+          if(attempt.cancelled)return;
+          if(response.status===200&&state.state==='ready')break;
+          if(response.status!==202)throw Error(state.error||'구성 준비 상태를 확인하지 못했습니다.');
+          await new Promise(resolve=>setTimeout(resolve,200));
+        }
+        if(attempt.cancelled||context!==liveContext)return;
+        if(connection.signal.aborted)throw Error('구성 준비 응답의 대기 시간이 지났습니다.');
+        attempt.committing=true;cancel.disabled=true;status.textContent='준비된 구성 적용 중…';
+        $('live-run').disabled=true;$('live-save').disabled=true;
+        commitUncertain=true;
+        const commit=await uploadRequest('commit',context,job,connection.signal);
+        if(commit.status===403){commitUncertain=false;markStaleConfiguration();return;}
+        if(commit.status===200||(commit.status>=400&&commit.status<500))commitUncertain=false;
+        if(commit.status!==200){const failure=await commit.json();throw Error(failure.error||'구성을 적용하지 못했습니다.');}
+        job=null;
+        liveContext=null;liveResult=null;$('live-run').disabled=true;$('live-save').disabled=true;
         status.textContent=`새 구성 적용 완료: ${files.map(f=>f.name).join(', ')} · 화면 갱신 중…`;location.replace('/');
-      }catch(err){showUploadFailure(files,String(err.message||err));}finally{$('upload-run').disabled=false;}
+      }catch(err){
+        if(!commitUncertain&&!attempt.cancelled&&context===liveContext){
+          showUploadFailure(files,connection.signal.aborted?'구성 준비 응답의 대기 시간이 지났습니다.':String(err.message||err));
+          checkAfterFailure=true;
+        }
+      }finally{
+        clearTimeout(connectionTimer);
+        let jobDiscarded=false;
+        if(job&&liveContext===context){
+          try{
+            const discarded=await withUploadDeadline(5000,signal=>uploadRequest('cancel',context,job,signal));
+            jobDiscarded=[200,404].includes(discarded.status);
+            if(discarded.status===403&&!commitUncertain)markStaleConfiguration();
+            else if(attempt.cancelled&&jobDiscarded)status.textContent='구성 준비 취소 · 기존 구성 유지';
+            else if(attempt.cancelled)status.textContent='취소 응답을 확인하지 못했습니다. 현재 구성을 다시 확인하세요.';
+          }catch(_){
+            if(attempt.cancelled)status.textContent='취소 응답을 확인하지 못했습니다. 현재 구성을 다시 확인하세요.';
+          }
+        }else if(attempt.cancelled&&liveContext===context){
+          status.textContent='구성 준비 취소 · 기존 구성 유지';
+        }
+        if(commitUncertain&&liveContext===context){
+          status.textContent='서버의 현재 구성을 확인 중…';
+          try{
+            const current=await withUploadDeadline(5000,async signal=>{
+              const response=await fetch('/api/context',{cache:'no-store',signal});
+              if(!response.ok)throw Error('서버 구성을 확인할 수 없습니다.');
+              const value=await response.json();
+              if(typeof value?.input_identity!=='string'||typeof value?.token!=='string')throw Error('잘못된 구성 응답');
+              return value;
+            });
+            if(current.input_identity!==context.input_identity||current.token!==context.token){
+              markStaleConfiguration('서버 구성이 변경되어 현재 구조도를 다시 불러옵니다.');
+              location.replace('/');
+            }else if(jobDiscarded){
+              status.textContent='적용 응답이 끊겼습니다. 서버에서 기존 구성이 유지된 것을 확인했습니다.';
+            }else{
+              markStaleConfiguration('적용 결과를 확인하지 못했습니다. 현재 서버 구성을 다시 불러오세요.');
+            }
+          }catch(_){
+            markStaleConfiguration('적용 결과를 확인하지 못했습니다. 현재 서버 구성을 다시 불러오세요.');
+          }
+        }
+        uploadAttempt=null;cancel.hidden=true;
+        uploadPending=false;
+        if(liveContext)$('upload-run').disabled=false;
+        if(attempt.committing&&liveContext===context){
+          syncLiveScope();
+          $('live-save').disabled=!liveResult;
+        }
+        if(checkAfterFailure)checkCurrentConfiguration();
+      }
     });
     let inputRevision=0;
     $('live-form').addEventListener('input',()=>{inputRevision++;clearOverlay();const evidence=$('aws-external-evidence');if(evidence){evidence.replaceChildren(el('p','통신 입력 변경 · 새 분석 후 외부 증거를 비교하세요.'));}liveResult=null;$('live-save').disabled=true;$('live-result-notice').textContent='입력값 변경됨 · 아래 결과는 이전 분석입니다. 분석 실행을 눌러 다시 계산하세요.';});
@@ -2412,28 +2647,73 @@ restoreS3View();
       e.preventDefault();if(!liveContext||$('live-run').disabled)return;
       const body={source:Number($('live-source').value),destination:Number($('live-destination').value),protocol:$('live-protocol').value,source_port:Number($('live-sport').value),destination_port:Number($('live-dport').value),input_identity:GRAPHS.input_identity};
       const revision=++inputRevision;clearOverlay();
-      const egress=Boolean(liveContext.snapshot?.aws_egress_available)&&$('live-scope').value==='egress';
+      const egress=hasInternetScope(liveContext.snapshot||{})&&$('live-scope').value==='egress';
       if(egress){delete body.destination;body.destination_ip=$('live-external-ip').value.trim();}
       const aws=Boolean(liveContext.snapshot?.aws_static_session_available);
-      if(!aws)for(const k of liveFlags)body[k]=$('live-'+k).checked;
+      if(!aws)for(const k of liveFlags)if(!egress||k!=='assume_direct_private')body[k]=$('live-'+k).checked;
       const evidence=$('aws-external-evidence');if(evidence)evidence.replaceChildren(el('p','새 분석 중 · 외부 증거 비교 대기'));
       stop();
       liveBusy=true;$('live-run').disabled=true;$('live-save').disabled=true;liveResult=null;$('live-status').textContent='분석 중…';$('live-result-notice').textContent='재계산 중 · 아래 결과는 이전 분석입니다.';
       const context=liveContext;
       try{
-        const r=await fetch(egress?'/api/aws-egress':aws?'/api/aws-analyze':'/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-CloudPath-Token':context.token},body:JSON.stringify(body)});
+        const r=await fetch(egress?(aws?'/api/aws-egress':'/api/iac-egress'):aws?'/api/aws-analyze':'/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-CloudPath-Token':context.token},body:JSON.stringify(body)});
+        if(context!==liveContext)return;
         if(r.status===403){markStaleConfiguration();return;}
         const d=await r.json();if(context!==liveContext)return;if(!r.ok)throw Error(d.error||'분석 실패');if(d.input_identity!==GRAPHS.input_identity)throw Error('입력 구성 불일치');if(!(egress?sameEgressScenario(d,body,context):sameLiveScenario(d,body,context)))throw Error('요청과 응답의 통신 시나리오 불일치');
-        if(egress){validateEgressResult(d);add(`AWS 인터넷 방향 ${++liveCount} · TCP ${d.scenario.source_port} → ${d.scenario.destination_port}`,d);select.value=String(entries.length-1);render();}else if(aws){validateAwsResult(d);freshAwsRequests.set(d,{body,revision});add(`AWS 웹 분석 ${++liveCount} · TCP ${d.scenario.source_port} → ${d.scenario.destination_port}`,d);select.value=String(entries.length-1);render();}else{add(`웹 분석 ${++liveCount} · ${d.scenario.protocol.toUpperCase()} ${d.scenario.source_port} → ${d.scenario.destination_port}`,d);select.value=String(entries.length-1);render();}liveResult=revision===inputRevision?d:null;if(!liveResult)clearOverlay();$('live-save').disabled=!liveResult;$('live-status').textContent='분석 완료 · '+(egress?d.session_status:d.predicted_connectivity);$('live-result-notice').textContent=liveResult?`새 분석 #${liveCount} · ${d.scenario.source_ip}:${d.scenario.source_port} → ${d.scenario.destination_ip}:${d.scenario.destination_port} · ${d.input_identity}`:'분석 중 입력값이 변경되었습니다. 표시된 결과는 이전 요청에 대한 결과입니다. 다시 분석하세요.';
-      }catch(err){$('live-status').textContent=String(err.message||err);$('live-result-notice').textContent='새 분석 실패 · 아래 결과는 이전 분석입니다.';}finally{liveBusy=false;syncLiveScope();}
+        if(!await canPublishLiveResult(context)){
+          if(context===liveContext)throw Error('구성 교체가 진행 중입니다. 적용이 끝난 뒤 분석을 다시 실행하세요.');
+          return;
+        }
+        if(egress){if(d.analysis_type!==(aws?'STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS':DECLARED_EGRESS_RESULT))throw Error('입력 출처 불일치');validateEgressResult(d);add(`${aws?'AWS Inventory':'Terraform'} 인터넷 방향 ${++liveCount} · TCP ${d.scenario.source_port} → ${d.scenario.destination_port}`,d);select.value=String(entries.length-1);render();}else if(aws){validateAwsResult(d);freshAwsRequests.set(d,{body,revision});add(`AWS 웹 분석 ${++liveCount} · TCP ${d.scenario.source_port} → ${d.scenario.destination_port}`,d);select.value=String(entries.length-1);render();}else{add(`웹 분석 ${++liveCount} · ${d.scenario.protocol.toUpperCase()} ${d.scenario.source_port} → ${d.scenario.destination_port}`,d);select.value=String(entries.length-1);render();}liveResult=revision===inputRevision?d:null;if(!liveResult)clearOverlay();$('live-save').disabled=!liveResult;$('live-status').textContent='분석 완료 · '+(egress?d.session_status:d.predicted_connectivity);$('live-result-notice').textContent=liveResult?`새 분석 #${liveCount} · ${d.scenario.source_ip}:${d.scenario.source_port} → ${d.scenario.destination_ip}:${d.scenario.destination_port} · ${d.input_identity}`:'분석 중 입력값이 변경되었습니다. 표시된 결과는 이전 요청에 대한 결과입니다. 다시 분석하세요.';
+      }catch(err){if(context===liveContext){$('live-status').textContent=String(err.message||err);$('live-result-notice').textContent='새 분석 실패 · 아래 결과는 이전 분석입니다.';}}finally{liveBusy=false;syncLiveScope();}
     });
-    $('live-save').addEventListener('click',()=>{if(!liveResult)return;const url=URL.createObjectURL(new Blob([JSON.stringify(liveResult,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download=liveResult.analysis_type==='STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS'?'aws_internet_egress.json':liveResult.analysis_type==='STATIC_AWS_INVENTORY_PREDICTION'?'aws_static_session.json':'communication_web.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+    // LIVE_SAVE_CONTEXT_BEGIN
+    let liveSavePending=false;
+    async function saveCurrentLiveResult(){
+      if(!liveContext||!liveResult||liveSavePending||$('live-save').disabled)return;
+      const context=liveContext,result=liveResult;
+      liveSavePending=true;
+      $('live-save').disabled=true;
+      try{
+        if(!await canPublishLiveResult(context)||result!==liveResult)return;
+        const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
+        const a=el('a');a.href=url;
+        a.download=isEgressResult(result)?(result.analysis_type===DECLARED_EGRESS_RESULT?'terraform_internet_egress.json':'aws_internet_egress.json'):result.analysis_type==='STATIC_AWS_INVENTORY_PREDICTION'?'aws_static_session.json':'communication_web.json';
+        try{a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+      }catch(_){
+        if(context===liveContext&&result===liveResult)
+          $('live-result-notice').textContent='현재 서버 구성을 확인하지 못했습니다. 결과 저장을 다시 시도하세요.';
+      }finally{
+        liveSavePending=false;
+        if(context===liveContext)$('live-save').disabled=!liveResult||Boolean(uploadAttempt?.committing);
+      }
+    }
+    $('live-save').addEventListener('click',saveCurrentLiveResult);
+    // LIVE_SAVE_CONTEXT_END
     initLive();
     for(const entry of (GRAPHS.packet_traces||[])){try{add(entry.name,entry.result);}catch(err){$('trace-message').textContent=err.message;}}
     if(entries.length){select.value='0';render();}
     $('packet-trace-tab').addEventListener('click',()=>{ $('graph-view').hidden=true;view.hidden=false;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='packet-trace-tab'))); });
     document.querySelectorAll('.tab[data-mode]').forEach(b=>b.addEventListener('click',()=>{stop();}));
+    function selectFragmentView(){
+      const fragment=new URLSearchParams(location.hash.slice(1)), views=fragment.getAll('view');
+      if(views.length===1&&views[0]==='packet-trace')$('packet-trace-tab').click();
+      else if(views.length===1&&views[0]==='iac-reference')document.querySelector('[data-mode="reference_graph"]').click();
+      else if(!views.length){
+        document.querySelector('[data-mode="network_graph"]').click();
+        const resource=requestedTopologyResource();
+        if(resource)selectNode(resource,false);
+      }
+    }
+    window.addEventListener('hashchange',selectFragmentView);
+    if(new URLSearchParams(location.hash.slice(1)).has('view'))selectFragmentView();
+    document.querySelectorAll('.tab[data-mode]').forEach(button=>button.addEventListener('click',event=>{
+      if(event.isTrusted&&new URLSearchParams(location.hash.slice(1)).get('view')==='packet-trace'){
+        history.replaceState(history.state,'',button.dataset.mode==='reference_graph'?'#view=iac-reference':'/');
+      }
+    }));
   })();
   </script>
+  <!-- CLOUDPATH_PATH_ANALYSIS_SCRIPT -->
 </body>
 </html>

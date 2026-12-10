@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!app/
+!app/**
+!wheels/
+!wheels/*.whl
+!runtime-source.json
+!requirements-runtime.lock
+!debian-security.lock.json
+!security-debs/
+!security-debs/*.deb
+!security-debs/SHA256SUMS

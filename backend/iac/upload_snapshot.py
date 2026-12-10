@@ -126,7 +126,7 @@ def inspect_document(doc, *, indexed=False):
     return sorted(reasons)
 
 
-def _indexed_direct_eligible(resources):
+def _indexed_direct_eligible(resources, *, declared_egress=False):
     """Permit only the tested direct network model, not all expanded HCL.
 
     The session engine still evaluates policies/route/response and may return
@@ -140,6 +140,8 @@ def _indexed_direct_eligible(resources):
                'aws_vpc_security_group_egress_rule','aws_network_acl','aws_default_network_acl',
                'aws_network_acl_rule','aws_network_acl_association','aws_route_table',
                'aws_default_route_table','aws_main_route_table_association','aws_route_table_association','aws_route'}
+    if declared_egress:
+        allowed.update({'aws_internet_gateway', 'aws_nat_gateway', 'aws_eip'})
     # All references in the qualified input must point to existing exact IDs;
     # do not accept an indexed attribute expression as an ID if not .id (or
     # the explicitly supported default table/ACL attributes).
@@ -170,10 +172,10 @@ def _indexed_direct_eligible(resources):
             if key in ownership: return False
             ownership.add(key)
         endpoints.add(r.id)
-    return len(endpoints) >= 2
+    return len(endpoints) >= (1 if declared_egress else 2)
 
 
-def _module_direct_eligible(resources):
+def _module_direct_eligible(resources, *, declared_egress=False):
     """Additional closed-world qualification for bounded local Module inputs.
 
     Not Terraform validation: policy verdicts still require explicit user
@@ -182,7 +184,7 @@ def _module_direct_eligible(resources):
     from backend.iac.resource_address import resource_kind, parse_reference
     from backend.iac.terraform_parser import RESOURCE_CATEGORIES
     from backend.analyzer.forwarding_analyzer import _subnet, _net
-    if not _indexed_direct_eligible(resources):
+    if not _indexed_direct_eligible(resources, declared_egress=declared_egress):
         return False
     def clean_structure(v):
         if isinstance(v,dict):
@@ -210,7 +212,7 @@ def _module_direct_eligible(resources):
         if any(a.get(x) not in (None,False,'',[]) for x in ('ipv6_cidr_block','ipv6_cidr_blocks','assign_generated_ipv6_cidr_block','ipv6_addresses','ipv6_address_count','secondary_private_ips','private_ips_count','ipv4_ipam_pool_id','ipv4_netmask_length','ipv6_ipam_pool_id')):
             return False
         if k == 'aws_vpc' and not _net(a.get('cidr_block')): return False
-        if k in subs | groups | {'aws_route_table','aws_network_acl','aws_main_route_table_association'}:
+        if k in subs | groups | {'aws_route_table','aws_network_acl','aws_main_route_table_association','aws_internet_gateway'}:
             owners[r.id] = target(a.get('vpc_id'),vpcs)
         elif k == 'aws_default_route_table':
             owners[r.id] = target(a.get('default_route_table_id'),vpcs,'default_route_table_id')
@@ -255,6 +257,7 @@ def _module_direct_eligible(resources):
         if k == 'aws_main_route_table_association':
             t = target(a.get('route_table_id'),tables)
             if not t or owners[t] != owners[r.id]: return False
+        if k == 'aws_nat_gateway' and not target(a.get('subnet_id'), subs): return False
         if k == 'aws_route' and not target(a.get('route_table_id'),tables): return False
         # Don't silently ignore unknown inline route fields that could change forwarding.
         if k in tables:
@@ -313,7 +316,8 @@ def _load_items(items, *, allow_module_only=False, project_sources=None, project
         if len({r.id for r in resources}) != len(resources):
             raise ValueError('Duplicate Terraform resource IDs')
         reasons = set(warnings)
-        if not _module_direct_eligible(resources):
+        has_internet_gateway = any(r.resource_type == 'internet_gateway' for r in resources)
+        if not _module_direct_eligible(resources, declared_egress=has_internet_gateway):
             reasons.add('Local Module configuration outside qualified direct IPv4 endpoint/policy scope')
         if any(c['status'] != 'EXPANDED_TOPOLOGY_CANDIDATE' for c in calls):
             reasons.add('Unresolved local Module call')
@@ -431,20 +435,29 @@ def package_project_folder(entries):
     return [{'name': 'selected-folder.zip', 'content_base64': base64.b64encode(stream.getvalue()).decode('ascii')}]
 
 
-def read_project_zip(entry):
-    """Return allowlisted UTF-8 source bytes keyed by original relative path."""
+def read_zip_upload(entry, *, max_bytes=MAX_BYTES):
+    """Decode a bounded single ZIP upload without opening its members."""
     if not isinstance(entry, dict) or set(entry) != {'name', 'content_base64'}:
         raise ValueError('Invalid ZIP entry')
     name = _project_path(entry['name'])
     if '/' in name or not name.endswith('.zip') or len(name) > 180:
-        raise ValueError('Select one project ZIP filename')
+        raise ValueError('Select one ZIP filename')
     encoded = entry['content_base64']
-    if not isinstance(encoded, str) or len(encoded) > (MAX_BYTES+2)//3*4:
-        raise ValueError('ZIP exceeds 5 MiB')
+    if not isinstance(encoded, str) or len(encoded) > (max_bytes + 2) // 3 * 4:
+        raise ValueError('ZIP exceeds the byte limit')
     try:
         raw = base64.b64decode(encoded, validate=True)
-        if len(raw) > MAX_BYTES:
-            raise ValueError('ZIP exceeds 5 MiB')
+    except binascii.Error as exc:
+        raise ValueError('Invalid ZIP base64') from exc
+    if len(raw) > max_bytes:
+        raise ValueError('ZIP exceeds the byte limit')
+    return raw
+
+
+def read_project_zip(entry):
+    """Return allowlisted UTF-8 source bytes keyed by original relative path."""
+    raw = read_zip_upload(entry)
+    try:
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             infos = archive.infolist()
             if not 1 <= len(infos) <= MAX_ZIP_MEMBERS or sum(i.file_size for i in infos) > MAX_ZIP_EXPANDED:

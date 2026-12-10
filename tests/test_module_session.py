@@ -190,7 +190,10 @@ def test_module_http(nested,sport,dport,expected,real_hcl,monkeypatch):
         import hcl2  # require actual parser; never silently skip missing dependency
         entry=zip_bytes({k:hcl_file(x) for k,x in d.items()})
     else:
-        monkeypatch.setitem(sys.modules,'hcl2',SimpleNamespace(loads=json.loads))
+        from rc41_spawned_parser import prepare_with_synthetic_parser
+        from scripts import serve_cloudpath
+
+        monkeypatch.setattr(serve_cloudpath, 'prepare_upload', prepare_with_synthetic_parser)
         entry=zip_bytes({k:json.dumps(x) for k,x in d.items()})
     app=AnalysisApp([],'initial');
     with create_server(app,0) as server:

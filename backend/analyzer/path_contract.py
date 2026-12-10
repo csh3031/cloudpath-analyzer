@@ -26,6 +26,11 @@ STAGE_KO = {
     'SG_EGRESS': '보안 그룹 송신', 'SG_INGRESS': '보안 그룹 수신',
     'NACL_EGRESS': '서브넷 ACL 송신', 'NACL_INGRESS': '서브넷 ACL 수신',
     'ROUTE_LOOKUP': '라우팅 테이블', 'LOCAL_ROUTE': 'VPC 내부 경로',
+    'PEERING_ROUTE': 'VPC 피어링 라우트', 'PEERING_SCOPE': 'VPC 피어링 지원 범위',
+    'MIDDLEBOX_SG_INGRESS': '장비 보안 그룹 수신',
+    'MIDDLEBOX_SG_EGRESS': '장비 보안 그룹 송신',
+    'MIDDLEBOX_NACL_INGRESS': '장비 서브넷 ACL 수신',
+    'MIDDLEBOX_NACL_EGRESS': '장비 서브넷 ACL 송신',
     'FORWARDING': '전달 경로', 'RETURN_PREREQUISITES': '응답 시나리오 전제',
     'SOURCE_NETWORK_POLICY_EGRESS': '출발 Pod의 NetworkPolicy 송신',
     'DESTINATION_NETWORK_POLICY_INGRESS': '도착 Pod의 NetworkPolicy 수신',
@@ -39,12 +44,45 @@ STAGE_KO = {
 
 def _checks(rows):
     """The original finding and reason codes are preserved for correlation."""
-    return [
-        {key: row[key] for key in ('id', 'stage', 'status', 'evaluation_mode', 'resource',
-                                   'reason', 'finding_id', 'eni_id', 'subnet_id',
-                                   'transit_gateway_id', 'route_table_id') if key in row}
-        for row in rows
-    ]
+    checks = []
+    for row in rows:
+        check = {key: row[key] for key in ('id', 'stage', 'status', 'evaluation_mode', 'resource',
+                                         'reason', 'finding_id', 'eni_id', 'subnet_id',
+                                         'transit_gateway_id', 'route_table_id',
+                                         'policy_destination_port') if key in row}
+        evidence = row.get('evidence')
+        for key in ('acl_id', 'group_id', 'rule_number'):
+            if key in row:
+                check[key] = row[key]
+            elif isinstance(evidence, dict) and key in evidence:
+                check[key] = evidence[key]
+        if 'middlebox_continuation' in row:
+            extra = row['middlebox_continuation']
+            following = extra.get('next_route') or {}
+            check['middlebox_continuation'] = {
+                **{k: extra[k] for k in ('status', 'reason', 'evaluation_mode', 'target_type', 'target_id', 'forwarding_status')},
+                'next_route': {k: following[k] for k in ('status', 'reason', 'route_table_id') if k in following},
+            }
+            if 'subsequent_middleboxes' in extra:
+                check['middlebox_continuation']['subsequent_middleboxes'] = [
+                    _checks([{'middlebox_continuation': item}])[0]['middlebox_continuation']
+                    for item in extra['subsequent_middleboxes']
+                ]
+            if 'chain_stop' in extra:
+                check['middlebox_continuation']['chain_stop'] = extra['chain_stop']
+            if 'tracked_return' in extra:
+                check['middlebox_continuation']['tracked_return'] = extra['tracked_return']
+            if 'port_translation' in extra:
+                check['middlebox_continuation']['port_translation'] = extra['port_translation']
+            if 'policy_checks' in extra:
+                check['middlebox_continuation']['policy_checks'] = [
+                    {k: policy[k] for k in ('stage', 'status', 'reason', 'group_id', 'acl_id', 'rule_number')
+                     if k in policy} for policy in extra['policy_checks']
+                ]
+            if 'forwarding_evidence' in extra:
+                check['middlebox_continuation']['forwarding_evidence'] = extra['forwarding_evidence']
+        checks.append(check)
+    return checks
 
 
 def _direction(status, steps=(), stop=None):
@@ -108,7 +146,7 @@ def _ordered(legs, direction, active):
     return _direction(status, steps, first)
 
 
-def compose_ecs_rds_path(front, database, time_window_ok):
+def compose_ecs_rds_path(front, database, time_window_ok, *, time_reason=None):
     """Bind the selected ECS task to the listener path and the separate DB tuple."""
     source = database['source_endpoint']
     source_ep = source.get('endpoint')
@@ -125,7 +163,7 @@ def compose_ecs_rds_path(front, database, time_window_ok):
     response = _ordered(list(reversed(legs)), 'response', request['status'] == _CONDITIONAL)
     if not bound:
         request['status'] = _UNKNOWN
-        request['first_stop'] = 'ECS_BINDING' if not binding else 'EVIDENCE_TIME_WINDOW'
+        request['first_stop'] = 'ECS_BINDING' if not binding else (time_reason or 'EVIDENCE_TIME_WINDOW')
     return {
         'analysis_type': 'STATIC_AWS_ELB_ECS_RDS_CONDITIONAL',
         'input_identity': front['input_identity'], 'live_observation': False,
@@ -165,6 +203,11 @@ def describe_path(mode, result):
     elif mode == 'ecs_rds_targets':
         phases = _standard(result['frontend'] or {})
         branches = result['branches']
+    elif mode == 'iac_egress':
+        phases, branches = _standard(result), []
+        for direction in ('request', 'response'):
+            for check, raw in zip(phases[direction]['checks'], result[direction], strict=True):
+                check['resource_ids'] = raw['web_resource_ids']
     elif mode == 's3':
         network = (result['components']['network'] or {}).get('network') or {}
         phases, branches = _standard(network), []

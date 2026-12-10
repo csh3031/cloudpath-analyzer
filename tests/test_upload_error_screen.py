@@ -31,7 +31,7 @@ console.log(JSON.stringify({error:document.body.dataset.configError,hidden:[$('g
 def test_failure_and_retry_wiring():
     upload=HTML.split("$('upload-form').addEventListener('submit'",1)[1].split('let inputRevision',1)[0]
     assert upload.count('showUploadFailure(files,')==2
-    assert 'location.replace(\'/\')' in upload and 'finally{$(\'upload-run\').disabled=false;}' in upload
+    assert 'location.replace(\'/\')' in upload and 'if(liveContext)$(\'upload-run\').disabled=false;' in upload
     assert '이전 실패 상태 유지' in upload
     assert 'body[data-config-error="true"] #graph-view' in HTML and '#packet-trace-view { display:none !important; }' in HTML
     assert '<dialog id="upload-error-dialog"' in HTML and '<form method="dialog">' in HTML

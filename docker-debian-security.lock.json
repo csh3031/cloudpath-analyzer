@@ -1,0 +1,80 @@
+{
+  "repository": "https://deb.debian.org/debian-security/",
+  "suite": "trixie-security",
+  "architecture": "amd64",
+  "index_sha256": "477f492d3a55d18c46f068f4f8be430bc5ed30f871e7815cc46ea15395e4af7b",
+  "inrelease_sha256": "dbb1a48e053e3a0cbea933650951a01e1fc9e2854167cffcdb196afd161a7d88",
+  "signer": "5E04A1E3223A19A20706E20F9904613D4CCE68C6",
+  "packages": [
+    {
+      "name": "libssl3t64",
+      "version": "3.5.10-1~deb13u1",
+      "filename": "pool/updates/main/o/openssl/libssl3t64_3.5.10-1~deb13u1_amd64.deb",
+      "size": 2472404,
+      "sha256": "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031"
+    },
+    {
+      "name": "libzstd1",
+      "version": "1.5.7+dfsg-1+deb13u1",
+      "filename": "pool/updates/main/libz/libzstd/libzstd1_1.5.7+dfsg-1+deb13u1_amd64.deb",
+      "size": 304140,
+      "sha256": "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75"
+    },
+    {
+      "name": "openssl",
+      "version": "3.5.10-1~deb13u1",
+      "filename": "pool/updates/main/o/openssl/openssl_3.5.10-1~deb13u1_amd64.deb",
+      "size": 1524276,
+      "sha256": "e525d011b6f9911b831260b9204e421c0fc1c3bf007b0070d4928ee7f7f4b890"
+    },
+    {
+      "name": "openssl-provider-legacy",
+      "version": "3.5.10-1~deb13u1",
+      "filename": "pool/updates/main/o/openssl/openssl-provider-legacy_3.5.10-1~deb13u1_amd64.deb",
+      "size": 325656,
+      "sha256": "15c713d20c7a6793d71cd1fc701410d4dd263ca4dd993361387dce1d48bb0bda"
+    },
+    {
+      "name": "login.defs",
+      "version": "1:4.17.4-2+deb13u1",
+      "filename": "pool/updates/main/s/shadow/login.defs_4.17.4-2+deb13u1_all.deb",
+      "size": 186196,
+      "sha256": "5573474d7bdfab60b27abdb6cbd5c5d4bf898e86d17fd8956eed6a4ebf1a4246"
+    },
+    {
+      "name": "passwd",
+      "version": "1:4.17.4-2+deb13u1",
+      "filename": "pool/updates/main/s/shadow/passwd_4.17.4-2+deb13u1_amd64.deb",
+      "size": 1228272,
+      "sha256": "e7f364ab275542ba9cfdf0c6bec9276fbac3ef6fe27d3a65674bd29ba3d32096"
+    },
+    {
+      "name": "libc-bin",
+      "version": "2.41-12+deb13u6",
+      "filename": "pool/updates/main/g/glibc/libc-bin_2.41-12+deb13u6_amd64.deb",
+      "size": 640492,
+      "sha256": "dd40c7d860e114b554160c0c2834b91dd2d8f01d0ed20c7c429621aee15dd3b0",
+      "signed_index": {
+        "index_sha256": "e5327bf760c9f0e26793a8eaa8bff0714884dbc245c48403a8bb7187cf9343d6",
+        "inrelease_sha256": "ccfcd3498eb8fc91d59dcf450813e89dc21bc27a4e2ce388f751b63cabd86367",
+        "signer": [
+          "5E04A1E3223A19A20706E20F9904613D4CCE68C6"
+        ]
+      }
+    },
+    {
+      "name": "libc6",
+      "version": "2.41-12+deb13u6",
+      "filename": "pool/updates/main/g/glibc/libc6_2.41-12+deb13u6_amd64.deb",
+      "size": 2852508,
+      "sha256": "e9bb3497fa0def62266ef6300d07ce830ef52d52922352723417d3719ef87f0e",
+      "signed_index": {
+        "index_sha256": "e5327bf760c9f0e26793a8eaa8bff0714884dbc245c48403a8bb7187cf9343d6",
+        "inrelease_sha256": "ccfcd3498eb8fc91d59dcf450813e89dc21bc27a4e2ce388f751b63cabd86367",
+        "signer": [
+          "5E04A1E3223A19A20706E20F9904613D4CCE68C6"
+        ]
+      }
+    }
+  ]
+}

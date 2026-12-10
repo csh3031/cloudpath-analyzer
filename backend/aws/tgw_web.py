@@ -8,4 +8,4 @@ PRIVATE_NAT_FILE = 'private_nat'
 
 def analyze_tgw_upload(data, current_identity):
     return analyze_cross_vpc_upload(data,current_identity,'tgw_file',analyze_tgw_session,MAX_BYTES,
-                                    extra_files=(PRIVATE_NAT_FILE,))
+                                    extra_files=(PRIVATE_NAT_FILE, 'middlebox'))

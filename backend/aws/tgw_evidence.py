@@ -5,6 +5,7 @@ import re
 from collections import defaultdict
 from ipaddress import IPv4Address, IPv4Network
 
+from backend.analyzer.middlebox_evidence import MAX_MIDDLEBOX_HOPS, evaluate_middlebox_evidence
 from backend.aws.peering_evidence import _load, _timestamp, _primary_only, TARGET_KEYS
 from backend.aws.endpoint_evidence import lookup_observed_endpoint
 from backend.aws.route_evidence import select_link_vpc_route
@@ -242,8 +243,53 @@ def _gateway_chain(src, dst, dest, peers, gateways, tables, exports, region, pre
     return hops
 
 
+def _middlebox_continuation(raw, inventory, selected, destination, lookup, excluded_enis):
+    """Inspect the selected EC2 target's subnet independently, never its forwarding.
+
+    The inventory does not attest source/destination checks or host forwarding.
+    A later active route (or blackhole) cannot resolve the first unknown hop.
+    Reuse the ordinary endpoint ownership and route selection checks.
+    """
+    keys = [k for k in TARGET_KEYS if k in selected]
+    if keys not in (['NetworkInterfaceId'], ['InstanceId'], ['VpcEndpointId']):
+        return None
+    key = keys[0]
+    target = selected[key]
+    out = dict(status='UNKNOWN', reason='MIDDLEBOX_TARGET_UNCONFIRMED',
+               evaluation_mode='INDEPENDENT_CHECK', target_type=key, target_id=target,
+               endpoint=None, next_route=None, forwarding_status='NOT_EVALUATED',
+               live_observation=False)
+    if key == 'VpcEndpointId':
+        return dict(out, reason='MIDDLEBOX_ENDPOINT_FORWARDING_UNCONFIRMED')
+    if key == 'NetworkInterfaceId':
+        rows = [e for e in inventory['NetworkInterfaces'] if e['NetworkInterfaceId'] == target]
+    else:
+        rows = [e for e in inventory['NetworkInterfaces'] if e.get('Attachment', {}).get('InstanceId') == target]
+    if len(rows) != 1 or not rows[0].get('PrivateIpAddress'):
+        return out
+    ep = lookup_observed_endpoint(raw, rows[0]['PrivateIpAddress'])
+    if (ep['status'] != 'ENDPOINT_CANDIDATE' or ep['eni_id'] != rows[0]['NetworkInterfaceId']
+            or ep['eni_id'] in excluded_enis or (key == 'InstanceId' and ep['instance_id'] != target)):
+        return out
+    out['endpoint'] = {k: ep[k] for k in ('eni_id', 'instance_id', 'subnet_id', 'private_ip')}
+    subnet = next(s for s in inventory['Subnets'] if s['SubnetId'] == ep['subnet_id'])
+    network = IPv4Network(subnet['CidrBlock'])
+    address = IPv4Address(ep['private_ip'])
+    if int(address) - int(network.network_address) < 4 or address == network.broadcast_address:
+        return dict(out, reason='AWS_RESERVED_SUBNET_ADDRESS')
+    if address == destination:
+        return dict(out, reason='MIDDLEBOX_TARGET_UNCONFIRMED')
+    following = lookup(inventory, ep['subnet_id'])
+    out['next_route'] = following
+    route = following.get('selected_route') or {}
+    if following['status'] == 'ACTIVE_ROUTE_CANDIDATE' and (
+            route.get('NetworkInterfaceId') == ep['eni_id'] or route.get('InstanceId') == ep['instance_id']):
+        return dict(out, reason='MIDDLEBOX_REPEATED_TARGET')
+    return dict(out, reason='MIDDLEBOX_FORWARDING_EVIDENCE_REQUIRED')
+
+
 def trace_transit_gateway(source_raw,destination_raw,tgw_raw,source_ip,destination_ip, *, source_prefix_list_raw=None,
-                          destination_prefix_list_raw=None, private_nat=None):
+                          destination_prefix_list_raw=None, private_nat=None, middlebox=None):
     aid,a,ai=_load(source_raw); bid,b,bi=_load(destination_raw)
     doc=_read(tgw_raw)
     base_fields = {'format','collected_at','region','TransitGateways','TransitGatewayVpcAttachments','TransitGatewayRouteTables','route_exports'}
@@ -318,10 +364,78 @@ def trace_transit_gateway(source_raw,destination_raw,tgw_raw,source_ip,destinati
                       private_nat_source_route=private_nat_route(
                           ai,ae['subnet_id'],destination_ip,al,'NatGatewayId',summary['nat_gateway_id']),
                       private_nat_return_route=private_nat_route(ai,source_wire['subnet_id'],source_ip,al,'GatewayId','local'))
-    def find_attach(vpc):
-        rows=[r for r in attachments.values() if r.get('VpcId')==vpc]
-        return rows[0] if len(rows)==1 else None
-    aa,ba=find_attach(a['vpc_id']),find_attach(b['vpc_id'])
+    def vpc_route(owner,subnet,address):
+        row=select_link_vpc_route(owner,subnet,address,prefix_lists=al if owner is ai else bl)
+        if any(t.get('PropagatingVgws') for t in owner['RouteTables'] if t['RouteTableId']==row.get('route_table_id')):
+            return dict(row,status='UNKNOWN',reason='ROUTE_PROPAGATION_NOT_IN_SCOPE')
+        return row
+
+    def inspect_devices(owner, row, address, layer, direction_name):
+        lookup = lambda inv, subnet: vpc_route(inv, subnet, address)
+        raw = source_raw if owner is ai else destination_raw
+        excluded = {ae['eni_id'], be['eni_id'], source_wire['eni_id']}
+        continuation = _middlebox_continuation(
+            raw, owner, row['selected_route'], address, lookup, excluded)
+        if continuation is None:
+            return None
+        if middlebox is not None and continuation['next_route'] is not None:
+            evidence = evaluate_middlebox_evidence(
+                middlebox, direction_name, layer, continuation['endpoint']['eni_id'])
+            continuation['forwarding_evidence'] = evidence
+            continuation['forwarding_status'] = evidence['status']
+        current = continuation
+        visited = set()
+        subsequent = []
+        while current['next_route'] and current['next_route']['status'] == 'ACTIVE_ROUTE_CANDIDATE':
+            endpoint = current['endpoint']
+            visited.update((endpoint['eni_id'], endpoint['instance_id']))
+            selected = current['next_route']['selected_route']
+            targets = [key for key in TARGET_KEYS if key in selected]
+            if targets not in (['NetworkInterfaceId'], ['InstanceId'], ['VpcEndpointId']):
+                break
+            if selected[targets[0]] in visited:
+                if subsequent:
+                    continuation['chain_stop'] = 'MIDDLEBOX_REPEATED_TARGET'
+                break
+            if len(subsequent) + 1 == MAX_MIDDLEBOX_HOPS:
+                continuation['chain_stop'] = 'MIDDLEBOX_HOP_LIMIT'
+                break
+            current = _middlebox_continuation(raw, owner, selected, address, lookup, excluded | visited)
+            subsequent.append(current)
+        if subsequent:
+            continuation['subsequent_middleboxes'] = subsequent
+        return continuation
+
+    def route_gateway(row):
+        selected = row.get('selected_route') or {}
+        if (row['status'] == 'ACTIVE_ROUTE_CANDIDATE'
+                and [key for key in TARGET_KEYS if key in selected] == ['TransitGatewayId']):
+            return selected['TransitGatewayId']
+        return None
+
+    def find_attach(vpc, inventory, endpoint, peer_ip):
+        rows = [row for row in attachments.values() if row.get('VpcId') == vpc]
+        if len(rows) < 2:
+            return rows[0] if rows else None
+        address = IPv4Address(peer_ip)
+        selected = vpc_route(inventory, endpoint['subnet_id'], address)
+        gateway = route_gateway(selected)
+        if (gateway is None and selected['status'] == 'ACTIVE_ROUTE_CANDIDATE'
+                and inventory is ai and middlebox is not None and middlebox.bound):
+            claims = middlebox.source_translations
+            if claims:
+                route = dict(selected, middlebox_continuation=inspect_devices(
+                    ai, selected, address, 'source', 'request'))
+                hops = _translation_hops(route)
+                if _device_paths(hops, claims):
+                    gateway = route_gateway(hops[-1]['next_route'])
+        # The selected gateway disambiguates candidates, never two attachments
+        # on that gateway. Directional and conditional checks still run below.
+        matches = [row for row in rows if gateway is not None and row.get('TransitGatewayId') == gateway]
+        return matches[0] if len(matches)==1 else None
+
+    aa = find_attach(a['vpc_id'], ai, source_wire, destination_ip)
+    ba = find_attach(b['vpc_id'], bi, be, source_wire['private_ip'])
     if aa is None or ba is None: return finish('UNKNOWN','VPC_ATTACHMENT_MISSING_OR_AMBIGUOUS')
     gateway, destination_gateway = (attachment.get('TransitGatewayId') for attachment in (aa, ba))
     if (not chain and gateway != destination_gateway
@@ -349,26 +463,28 @@ def trace_transit_gateway(source_raw,destination_raw,tgw_raw,source_ip,destinati
         out=dict(source_attachment_id=src['TransitGatewayAttachmentId'],destination_attachment_id=dst['TransitGatewayAttachmentId'],destination_attachment_subnet_id=target_subnet,source_route=None,tgw_route_table_id=None,tgw_route=None,destination_local_route=None,source_gateway_confirmed=False,tgw_target_confirmed=False)
         def stop(status,reason): return dict(out,status=status,reason=reason)
         address = IPv4Address(dest)
-        def lookup(owner,subnet):
-            row=select_link_vpc_route(owner,subnet,address,prefix_lists=al if owner is ai else bl)
-            if any(t.get('PropagatingVgws') for t in owner['RouteTables'] if t['RouteTableId']==row.get('route_table_id')):
-                return dict(row,status='UNKNOWN',reason='ROUTE_PROPAGATION_NOT_IN_SCOPE')
-            return row
         def certified_local(route):
             selected = route['selected_route']
             return ([k for k in TARGET_KEYS if k in selected] == ['GatewayId']
                     and selected['GatewayId'] == 'local'
                     and selected.get('DestinationCidrBlock') == other['Vpcs'][0]['CidrBlock'])
-        local = lookup(other,target_subnet)
+        direction_name = 'request' if inv is ai else 'response'
+        local = vpc_route(other,target_subnet,address)
         if local['status'] == 'ACTIVE_ROUTE_CANDIDATE' and not certified_local(local):
+            extra = inspect_devices(other, local, address, 'destination', direction_name)
             local = dict(local,status='UNKNOWN',reason='DESTINATION_ATTACHMENT_LOCAL_ROUTE_NOT_CONFIRMED')
+            if extra is not None:
+                local['middlebox_continuation'] = extra
         out['destination_local_route'] = local
-        source = lookup(inv,ep['subnet_id'])
+        source = vpc_route(inv,ep['subnet_id'],address)
         source_gateway = src['TransitGatewayId']
         if source['status']=='ACTIVE_ROUTE_CANDIDATE':
             selected=source['selected_route']
             if [k for k in TARGET_KEYS if k in selected]!=['TransitGatewayId'] or selected['TransitGatewayId']!=source_gateway:
+                extra = inspect_devices(inv, source, address, 'source', direction_name)
                 source = dict(source,status='UNKNOWN',reason='SOURCE_ROUTE_NOT_SELECTED_TGW')
+                if extra is not None:
+                    source['middlebox_continuation'] = extra
         out['source_route']=source
         out['source_gateway_confirmed']=source['status']=='ACTIVE_ROUTE_CANDIDATE'
         # Association is normalized from explicit evidence, not inferred from propagation.
@@ -394,6 +510,54 @@ def trace_transit_gateway(source_raw,destination_raw,tgw_raw,source_ip,destinati
         return stop('TGW_ROUTE_CANDIDATE','OBSERVED_TGW_PEERING_CHAIN' if chain else 'OBSERVED_SINGLE_TGW_ROUTE')
     req=direction(ai,bi,source_wire,aa,ba,bsub,destination_ip)
     resp=direction(bi,ai,be,ba,aa,asub,source_wire['private_ip'])
+    if middlebox is not None and middlebox.source_translation is not None:
+        claim = middlebox.source_translation
+        candidate = dict(status='UNKNOWN', reason='MIDDLEBOX_SNAT_PATH_UNCONFIRMED',
+                         evaluation_mode='INDEPENDENT_CHECK', eni_id=claim['eni_id'],
+                         translated_source_ip=claim['source_ip'])
+        result['middlebox_source_translation'] = candidate
+        if not middlebox.bound:
+            candidate['reason'] = 'MIDDLEBOX_EVIDENCE_BINDING_MISMATCH'
+        elif private_nat is None:
+            hop = (req['source_route'] or {}).get('middlebox_continuation') or {}
+            endpoint = hop.get('endpoint') or {}
+            next_route = hop.get('next_route') or {}
+            target = next_route.get('selected_route') or {}
+            if (endpoint.get('eni_id') == claim['eni_id']
+                    and endpoint.get('private_ip') == claim['source_ip']
+                    and req['tgw_target_confirmed']
+                    and next_route.get('status') == 'ACTIVE_ROUTE_CANDIDATE'
+                    and [key for key in TARGET_KEYS if key in target] == ['TransitGatewayId']
+                    and target['TransitGatewayId'] == gateway):
+                translated_reply = direction(bi,ai,be,ba,aa,asub,claim['source_ip'])
+                client_route = private_nat_route(ai, endpoint['subnet_id'], source_ip, al, 'GatewayId', 'local')
+                candidate.update(return_before_reverse=translated_reply, return_after_reverse=client_route)
+                if 'BLOCKED' in (translated_reply['status'], client_route['status']):
+                    candidate.update(status='BLOCK_CANDIDATE', reason='MIDDLEBOX_SNAT_RETURN_BLOCKED')
+                elif (translated_reply['status'] == 'TGW_ROUTE_CANDIDATE'
+                      and client_route['status'] == 'ALLOW_CANDIDATE'):
+                    candidate.update(status='CONDITIONAL_CANDIDATE', reason='MIDDLEBOX_SNAT_RETURN_ROUTE_ASSUMED')
+    if middlebox is not None and middlebox.source_translations:
+        if reserved_endpoint_address(ai, ae) or reserved_endpoint_address(bi, be):
+            result['middlebox_translation_chain'] = dict(
+                status='UNKNOWN', reason='AWS_RESERVED_SUBNET_ADDRESS',
+                evaluation_mode='INDEPENDENT_CHECK', live_observation=False)
+        else:
+            nat_first = private_nat is not None and result['private_nat_source_route']['status'] == 'ALLOW_CANDIDATE'
+            source_route = req['source_route']
+            if private_nat is not None and not nat_first:
+                source_route = direction(ai, bi, ae, aa, ba, bsub, destination_ip)['source_route']
+            result['middlebox_translation_chain'] = _source_translation_chain(
+                middlebox, req, source_route, ai, ae, destination_ip, gateway, al,
+                lambda endpoint: attachment_subnet(ai, endpoint, aa),
+                lambda address, subnet: direction(bi, ai, be, ba, aa, subnet, address),
+                destination_legs=lambda endpoint, left, subnet: _destination_translation_legs(
+                    bi, be, bl, endpoint, attachment_subnet(bi, endpoint, ba),
+                    bsub, lambda: direction(bi, ai, endpoint, ba, aa, subnet, left['private_ip'])),
+                nat_endpoint=source_wire if private_nat is not None else None,
+                nat_mapping=result.get('private_nat_hypothesis'),
+                nat_first_routes=(result['private_nat_source_route'], result['private_nat_return_route']) if nat_first else None,
+            )
     result.update(request=req,response=resp,request_status=req['status'],response_status=resp['status'])
     blockers = (req['status'],resp['status'])
     if private_nat is not None:
@@ -406,3 +570,140 @@ def trace_transit_gateway(source_raw,destination_raw,tgw_raw,source_ip,destinati
             return finish('BIDIRECTIONAL_ROUTE_CANDIDATE','CONDITIONAL_PRIVATE_NAT_TGW_ROUTES')
         return finish('BIDIRECTIONAL_ROUTE_CANDIDATE','OBSERVED_BIDIRECTIONAL_TGW_PEERING_CHAIN' if chain else 'OBSERVED_SINGLE_TGW_ROUTES')
     return finish('UNKNOWN','BIDIRECTIONAL_TGW_ROUTE_NOT_CONFIRMED')
+
+
+def reserved_endpoint_address(inv, endpoint):
+    network = IPv4Network(next(s['CidrBlock'] for s in inv['Subnets'] if s['SubnetId'] == endpoint['subnet_id']))
+    address = IPv4Address(endpoint['private_ip'])
+    return int(address) - int(network.network_address) < 4 or address == network.broadcast_address
+
+
+def _translation_hops(route):
+    first = route.get('middlebox_continuation') or {}
+    return [] if first.get('chain_stop') else [first, *first.get('subsequent_middleboxes', ())]
+
+
+def _device_paths(hops, claims):
+    devices = [hop.get('endpoint') or {} for hop in hops]
+    if (all(hop.get('next_route') for hop in hops)
+            and [(ep.get('eni_id'), ep.get('private_ip')) for ep in devices]
+            == [(item['eni_id'], item['source_ip']) for item in claims]):
+        return devices
+    return []
+
+
+def _destination_translation_legs(inventory, workload, prefixes, device, device_attachment,
+                                  workload_attachment, trace_reply):
+    if device_attachment is None or device_attachment != workload_attachment:
+        return None
+    request_local = private_nat_route(inventory, device['subnet_id'], workload['private_ip'],
+                                      prefixes, 'GatewayId', 'local')
+    return_local = private_nat_route(inventory, workload['subnet_id'], device['private_ip'],
+                                     prefixes, 'GatewayId', 'local')
+    return request_local, return_local, trace_reply()
+
+
+def _source_translation_chain(evidence, request, source, inventory, client, destination_ip, gateway,
+                              prefixes, source_attachment, trace_reply, *, destination_legs,
+                              nat_endpoint=None, nat_mapping=None, nat_first_routes=None):
+    """Inspect the translated flow independently of the base TGW verdict."""
+    result = dict(status='UNKNOWN', reason='MIDDLEBOX_TRANSLATION_PATH_UNCONFIRMED',
+                  evaluation_mode='INDEPENDENT_CHECK', live_observation=False)
+    if not evidence.bound:
+        return dict(result, reason='MIDDLEBOX_EVIDENCE_BINDING_MISMATCH')
+    hops = _translation_hops(source)
+    devices = _device_paths(hops, evidence.source_translations)
+    if not devices:
+        return result
+
+    nat_last = nat_endpoint is not None and nat_first_routes is None
+    bridge = request['source_route'] if nat_last else hops[-1]['next_route']
+    selected = bridge.get('selected_route') or {}
+    local = request['destination_local_route']
+    tgw = request['tgw_route'] or {}
+    wire_endpoint = nat_endpoint if nat_last else devices[-1]
+    attachment = source_attachment(wire_endpoint)
+    if not attachment or (nat_first_routes and attachment != source_attachment(nat_endpoint)):
+        return dict(result, reason='SAME_AZ_ATTACHMENT_SUBNET_NOT_CONFIRMED')
+    destination = []
+    if evidence.destination_translation is not None:
+        destination = _device_paths(_translation_hops(local), [evidence.destination_translation])
+        if not destination:
+            return result
+
+    if bridge['status'] == 'BLOCKED':
+        outbound = bridge
+    elif (bridge['status'] != 'ACTIVE_ROUTE_CANDIDATE'
+          or [key for key in TARGET_KEYS if key in selected] != ['TransitGatewayId']
+          or selected['TransitGatewayId'] != gateway):
+        outbound = dict(bridge, status='UNKNOWN', reason='MIDDLEBOX_TRANSLATION_PATH_UNCONFIRMED')
+    elif not request['tgw_target_confirmed']:
+        outbound = dict(status='BLOCKED' if tgw.get('status') == 'BLOCKED' else 'UNKNOWN',
+                        reason=request['tgw_route_reason'],
+                        route_table_id=request['tgw_route_table_id'])
+    else:
+        outbound = (dict(local, status='ACTIVE_ROUTE_CANDIDATE', reason='MIDDLEBOX_TRANSLATION_PATH_SELECTED')
+                    if destination else local)
+
+    request_paths = [dict(status='ACTIVE_ROUTE_CANDIDATE', reason='MIDDLEBOX_TRANSLATION_PATH_SELECTED',
+                          route_table_id=source['route_table_id']),
+                     *(hop['next_route'] for hop in hops[:-1])]
+    if nat_endpoint and any(device['subnet_id'] in (nat_endpoint['subnet_id'], attachment) for device in devices):
+        return dict(result, reason='MIDDLEBOX_PRIVATE_NAT_SUBNETS_UNCONFIRMED')
+    if nat_last:
+        request_paths.append(private_nat_route(inventory, devices[-1]['subnet_id'],
+                                               destination_ip,
+                                               prefixes, 'NatGatewayId', nat_mapping['nat_gateway_id']))
+        nat_return = private_nat_route(inventory, nat_endpoint['subnet_id'], devices[-1]['private_ip'],
+                                       prefixes, 'GatewayId', 'local')
+    if nat_first_routes:
+        request_paths.insert(0, nat_first_routes[0])
+    if nat_endpoint:
+        result['private_nat_translation'] = dict(eni_id=nat_endpoint['eni_id'],
+                                                nat_gateway_id=nat_mapping['nat_gateway_id'],
+                                                assumptions=nat_mapping['assumptions'],
+                                                before_source_devices=bool(nat_first_routes))
+    request_paths.append(outbound)
+    return_paths = []
+    if destination:
+        local_legs = destination_legs(destination[0], wire_endpoint, attachment)
+        if local_legs is None:
+            return dict(result, reason='SAME_AZ_ATTACHMENT_SUBNET_NOT_CONFIRMED')
+        request_local, return_local, reply = local_legs
+        request_paths.append(request_local)
+        return_paths.append(return_local)
+    else:
+        reply = trace_reply(wire_endpoint['private_ip'], attachment)
+    return_paths.append(dict(status=reply['status'], reason=reply['reason'],
+                             route_table_id=reply['tgw_route_table_id']))
+    if nat_last:
+        return_paths.append(nat_return)
+    first_peer = nat_endpoint if nat_first_routes else client
+    return_paths.extend(
+        private_nat_route(inventory, device['subnet_id'], previous['private_ip'], prefixes, 'GatewayId', 'local')
+        for device, previous in zip(reversed(devices), reversed([first_peer, *devices[:-1]]), strict=True)
+    )
+    if nat_first_routes:
+        return_paths.append(nat_first_routes[1])
+    result.update(
+        request_paths=request_paths, return_paths=return_paths,
+        translated_reply=reply, source_attachment_subnet_id=attachment,
+        destination_attachment_subnet_id=request['destination_attachment_subnet_id'],
+    )
+    for direction_name, order in (
+            ('request', [(ep, 'source') for ep in devices] + [(ep, 'destination') for ep in destination]),
+            ('response', [(ep, 'source') for ep in destination] + [(ep, 'destination') for ep in reversed(devices)])):
+        result[f'{direction_name}_devices'] = [
+            dict(eni_id=ep['eni_id'], private_ip=ep['private_ip'],
+                 forwarding=evaluate_middlebox_evidence(evidence, direction_name, layer, ep['eni_id']))
+            for ep, layer in order
+        ]
+    forwarding = [row['forwarding']['status']
+                  for key in ('request_devices', 'response_devices') for row in result[key]]
+    routes = [path['status'] for path in request_paths + return_paths]
+    if 'BLOCKED' in routes or 'BLOCK_CANDIDATE' in forwarding:
+        result.update(status='BLOCK_CANDIDATE', reason='MIDDLEBOX_TRANSLATION_CHAIN_BLOCKED')
+    elif (all(value in ('ACTIVE_ROUTE_CANDIDATE', 'ALLOW_CANDIDATE', 'TGW_ROUTE_CANDIDATE') for value in routes)
+          and all(value == 'CONDITIONAL_CANDIDATE' for value in forwarding)):
+        result.update(status='CONDITIONAL_CANDIDATE', reason='MIDDLEBOX_TRANSLATION_CHAIN_ASSUMED')
+    return result

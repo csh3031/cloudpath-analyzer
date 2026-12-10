@@ -140,7 +140,10 @@ def test_http_and_nonmutation():
             url=f'http://127.0.0.1:{server.server_port}'
             with opener.open(url+'/iac-services',timeout=5) as r:
                 assert b'/api/iac-services' in r.read() and "connect-src 'self'" in r.headers['Content-Security-Policy']
-            with opener.open(url+'/',timeout=5) as r:assert b'href="/iac-services"' in r.read()
+            with opener.open(url+'/', timeout=5) as response:
+                assert b'id="packet-trace-tab"' in response.read()
+            with opener.open(url+'/', timeout=5) as workspace:
+                assert b'data-tool="iac-services"' in workspace.read()
             h={'Content-Type':'application/json','Origin':url,'X-CloudPath-Token':app.token}
             for b in (body(),body(op='DISCOVER')):
                 with opener.open(Request(url+'/api/iac-services',raw(b),h),timeout=5) as r:assert json.load(r)==run(b) and r.headers['Cache-Control']=='no-store'

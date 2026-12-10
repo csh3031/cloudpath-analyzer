@@ -32,7 +32,9 @@ def test_page(local):
     app,base,_=local
     with urlopen(base+'/s3') as f:
         assert b'id="export"' in f.read();assert f.headers['Cache-Control']=='no-store';assert 'connect-src' in f.headers['Content-Security-Policy']
-    assert b'href="/s3"' in app.html
+    assert b'id="packet-trace-tab"' in app.html
+    with urlopen(base+'/', timeout=5) as workspace:
+        assert b'data-tool="s3"' in workspace.read()
 
 @pytest.mark.parametrize('headers',[{'Origin':'http://example.org'},{'X-CloudPath-Token':'bad'},{'Host':'example.org'},{'Content-Type':'text/plain'}])
 def test_protection(local,headers):

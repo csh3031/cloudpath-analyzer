@@ -5,14 +5,16 @@ from backend.iac.upload_snapshot import validate_files, load_snapshot, MAX_BYTES
 from backend.iac.plan_adapter import _read, load_plan
 from backend.iac.integrated_declaration_evidence import integrated_comparison
 from backend.iac.inventory_relationship_comparison import compare_inventory_relationships
+from backend.iac.inventory_session_comparison import compare_inventory_session
 
 
 def compare_declaration_upload(body, current_identity):
     required = {'input_identity', 'hcl_files', 'plan_file', 'schema_file'}
     inventory_fields = {'inventory_file', 'relationship_map_file'}
-    if (type(body) is not dict or not required <= set(body) <= required | {'root', 'tfvars'} | inventory_fields
+    if (type(body) is not dict or not required <= set(body) <= required | {'root', 'tfvars', 'session'} | inventory_fields
             or body['input_identity'] != current_identity
-            or len(inventory_fields & set(body)) == 1):
+            or len(inventory_fields & set(body)) == 1
+            or ('session' in body and not inventory_fields <= set(body))):
         raise ValueError('Invalid request or stale context')
     entries = body['hcl_files']
     options = {k: body[k] for k in ('root', 'tfvars') if k in body}
@@ -54,8 +56,13 @@ def compare_declaration_upload(body, current_identity):
                         'project_selection': options,
                         'plan': hashlib.sha256(plan_raw).hexdigest(),
                         'inventory': hashlib.sha256(inventory_raw).hexdigest()}
-        result['inventory_relationships'] = compare_inventory_relationships(
-            hcl,plan,load_snapshot([inv_entry]),_read(mapping_raw),file_fingerprints=fingerprints)
+        inventory = load_snapshot([inv_entry])
+        assertion = _read(mapping_raw)
+        relationships = compare_inventory_relationships(hcl, plan, inventory, assertion, file_fingerprints=fingerprints)
+        result['inventory_relationships'] = relationships
+        if 'session' in body:
+            result['inventory_session'] = compare_inventory_session(
+                hcl, plan, inventory, inventory_raw, assertion['addresses'], relationships, body['session'])
     return {'schema': 'cloudpath-declaration-comparison-web-v1', 'input_identity': current_identity,
             'inventory_registration': 'NOT_PERFORMED', 'session_admission_changed': False,
             'provider_schema_sha256': hashlib.sha256(schema_raw).hexdigest(), 'comparison': result}

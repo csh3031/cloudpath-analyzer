@@ -8,7 +8,7 @@ from dataclasses import replace
 from ipaddress import ip_network
 from backend.analyzer.network_acl_analyzer import ref, kind
 from backend.analyzer.forwarding_analyzer import _endpoint, _ip
-from backend.analyzer.session_analyzer import analyze_session
+from backend.analyzer.session_analyzer import analyze_session, compact_stop_evidence
 from backend.models.diagnostics import CommunicationScenario
 
 FLAGS = ('complete_config', 'complete_nacl_config', 'complete_routing_config',
@@ -104,16 +104,23 @@ def _path(path):
             'route_status': lookup.get('status'), 'stages': [h['stage'] for h in path.get('hops', [])]}
 
 
-def _summary(result):
+def _summary(result, *, include_stop_evidence=False):
     trace = result['session_trace']
+    findings = {f['id']: f for f in result['findings']} if include_stop_evidence else {}
     def phase(row):
-        return {'status': row['status'], 'steps': [[s['stage'], s['status'], s['evaluation_mode']] for s in row['steps']]}
+        view = {'status': row['status'], 'steps': [[s['stage'], s['status'], s['evaluation_mode']] for s in row['steps']]}
+        if include_stop_evidence:
+            stop = next((s for s in row['steps'] if s['evaluation_mode'] == 'PREDICTED_PATH'
+                         and s['status'] in ('BLOCKED', 'UNKNOWN')), None)
+            if stop:
+                view['first_stop_evidence'] = compact_stop_evidence(stop, findings)
+        return view
     return {'prediction': result['predicted_connectivity'], 'first_blocker_step': result['first_blocker_step'],
             'request': phase(trace['request']), 'response': phase(trace['response']),
             'request_forwarding': _path(result['forwarding']), 'response_forwarding': _path(trace['response']['forwarding'])}
 
 
-def compare_direct_sessions(hcl, plan, request):
+def compare_direct_sessions(hcl, plan, request, *, include_stop_evidence=False):
     """Compare one explicitly specified static scenario, not live equivalence.
 
     Match exact resource addresses, one known identical IPv4 per endpoint and
@@ -149,8 +156,10 @@ def compare_direct_sessions(hcl, plan, request):
                 source_port=request['source_port'],destination_port=request['destination_port'],
                 **{k:request[k] for k in FLAGS if k not in ('complete_routing_config','assume_tracked_response')})
     try:
-        x,y = (_summary(evaluate_projected_session(rs, s, scenario,
-                 complete_routing_config=request['complete_routing_config'],assume_tracked_response=request['assume_tracked_response'])) for rs,s in ((left,hs),(right,ps)))
+        x,y = (_summary(evaluate_projected_session(
+                    rs, s, scenario, complete_routing_config=request['complete_routing_config'],
+                    assume_tracked_response=request['assume_tracked_response']),
+                include_stop_evidence=include_stop_evidence) for rs,s in ((left,hs),(right,ps)))
     except ValueError:
         return {**out, 'reason':'SESSION_PROJECTION_REJECTED'}
     status = ('DIFFERENT_PREDICTIONS' if x != y else 'INCONCLUSIVE' if x['prediction']=='UNKNOWN'

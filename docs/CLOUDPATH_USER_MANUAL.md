@@ -106,3 +106,10 @@ API snapshot/context adds `mask_detail` to each `plan_attribute_status` row: all
 
 ## 사용자 독립 보안 검증
 `CLOUDPATH_USER_SECURITY_VERIFICATION.md`와 `CLOUDPATH_SECURITY_EVIDENCE_REPORT.md`를 참조한다. 현재 개발 초안이며 실제 보안 실측 완료가 아니다. Collector 사용은 선택 사항이며 독립 오프라인 입력 경로를 유지한다.
+
+
+### Terraform 인터넷 방향 시나리오 저장과 재현
+
+Terraform 프로젝트 ZIP을 적용한 뒤 Packet Trace의 분석 범위에서 **인터넷 방향**을 선택합니다. 출발 리소스, 외부 공인 IPv4와 TCP 포트를 지정해 분석을 실행합니다. 결과에서 **같은 Terraform 구성으로 통합 경로 분석 열기**를 선택하면 현재 입력의 인터넷 방향 분석이 열립니다. 출발지·목적지·포트와 필요한 가정을 입력하고 실행하세요. 각 검사에 표시된 리소스 링크로 구조도에서 관련 구성을 확인할 수 있습니다.
+
+통합 경로 화면에서 **시나리오 저장·재현 → 현재 시나리오 저장**을 선택합니다. 같은 Terraform 구성으로 돌아왔을 때 저장한 시나리오 JSON을 가져와 입력을 확인한 뒤 다시 실행할 수 있습니다. 시나리오와 현재 입력의 지문이 다르면 가져오기가 거부됩니다. 정적 결과에서 실제 인터넷 세션의 성공 여부는 미확정입니다.
