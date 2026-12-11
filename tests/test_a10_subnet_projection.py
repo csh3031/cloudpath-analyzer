@@ -93,6 +93,25 @@ def test_whole_cidr_keyed_subnet_map_and_ordering():
     assert meta['analysis_restricted'] is True
 
 
+@pytest.mark.parametrize(('constraint', 'links'), [('list(any)', 3), ('list', 3), ('set(string)', 1)])
+def test_module_subnet_id_collection_preserves_list_selectors(constraint, links):
+    path = 'modules/compute/main.tf'
+    source = {**SOURCE, path: SOURCE[path].replace('list(string)', constraint)}
+    _, _, meta = snapshot(source)
+    edges = subnet_relationships(meta)
+    assert len(edges) == 3
+    assert sum(edge['evidence'] == 'EXACT_HCL_DECLARATION_LINK' for edge in edges.values()) == links
+
+
+def test_inferred_list_keeps_composite_unknown_when_an_element_needs_coercion():
+    child = 'modules/compute/main.tf'
+    source = {**SOURCE, child: SOURCE[child].replace('list(string)', 'list(any)'),
+              'main.tf': SOURCE['main.tf'].replace('module.network.subnet_ids[keys(module.network.subnet_ids)[3]]', '5')}
+    _, _, meta = snapshot(source)
+    assert all(not edge['targets'] for name, edge in subnet_relationships(meta).items()
+               if name.startswith('module.compute.'))
+
+
 @pytest.mark.parametrize(('path', 'token', 'replacement', 'subnets'), [
     ('main.tf', '"10.245.11.0/24"', '"bad/key"', 1),
     ('main.tf', '"ap-northeast-2c"', '123', 1),

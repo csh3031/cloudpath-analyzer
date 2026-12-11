@@ -1016,6 +1016,9 @@ def _var_value(spec, raw):
     if (re.fullmatch(r'map\s*\(\s*any\s*\)', name) and type(value) is dict and value
             and all(type(item) is str for item in value.values())):
         return value
+    if (re.fullmatch(r'list(?:\s*\(\s*any\s*\))?', name) and type(value) is list and value
+            and all(type(item) is str for item in value)):
+        return value
     collection = re.fullmatch(r'(list|map)\s*\(\s*(string|number|bool)\s*\)', name)
     if collection:
         kind, primitive = collection.groups()
