@@ -67,7 +67,7 @@ class AnalysisApp:
               and self.snapshot.get('analysis_restricted') is False
               and any(kind(index[e['resource']]) == 'aws_instance' for e in self.endpoints)):
             self.snapshot = {**self.snapshot, 'iac_egress_available': True}
-        graphs = analyze_graphs(resources)
+        graphs = analyze_graphs(resources, managed_services=self.snapshot.get('iac_common_model', {}).get('managed_services'))
         if self.snapshot.get('input_type') in ('TERRAFORM_PLAN_JSON','AWS_INVENTORY_JSON'):
             # HCL analyzer may synthesize an implicit main table; never assert it for Plan.
             network = graphs['network_graph']
@@ -303,6 +303,9 @@ def run_analysis(app, body, *, path):
         return app.analyze_aws_egress(body)
     elif path == '/api/iac-egress':
         return app.analyze_iac_egress(body)
+    elif path == '/api/trace-path-selection':
+        from backend.iac.trace_path_selection import select_trace_path
+        return select_trace_path(app, body)
     elif path == '/api/aws-peering':
         from backend.aws.peering_web import analyze_peering_upload
         return analyze_peering_upload(body, app.identity)
@@ -418,7 +421,7 @@ def create_server(app, port=8001):
             if not self.host_ok() or self.headers.get('Origin') != 'http://' + self.headers.get('Host','') or not secrets.compare_digest(self.headers.get('X-CloudPath-Token',''),app.token):
                 return self.reply(403, {'error':'Local origin/token required'})
             path = urlsplit(self.path).path
-            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/iac-egress', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace', workspace_start, workspace_status, workspace_cancel, *upload_paths):
+            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/iac-egress', '/api/trace-path-selection', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace', workspace_start, workspace_status, workspace_cancel, *upload_paths):
                 return self.reply(404, {'error':'Not found'})
             status = 200
             try:
@@ -427,7 +430,7 @@ def create_server(app, port=8001):
                 if not 0 < length <= limit or self.headers.get_content_type() != 'application/json' or self.headers.get('Transfer-Encoding'):
                     raise ValueError('JSON body required within size limit')
                 raw_body = self.rfile.read(length)
-                if path in ('/api/upload', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace', workspace_start, workspace_status, workspace_cancel, *upload_paths):
+                if path in ('/api/upload', '/api/trace-path-selection', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace', workspace_start, workspace_status, workspace_cancel, *upload_paths):
                     from backend.iac.plan_adapter import _read
                     if len(raw_body) != length:
                         raise ValueError('Incomplete JSON body')
@@ -454,6 +457,8 @@ def create_server(app, port=8001):
                     if not isinstance(body, dict):
                         raise ValueError('Workspace request object required')
                     status, result = jobs.calculate(app, body)
+                elif path == '/api/trace-path-selection':
+                    result = run_analysis(app, body, path=path)
                 else:
                     status, result = jobs.calculate(app, body, analysis=partial(run_analysis, path=path))
                 if path in upload_paths:
@@ -473,6 +478,8 @@ def create_server(app, port=8001):
                     return self.reply(400, {'error':str(exc) if isinstance(exc, ValueError) else 'Invalid upload'})
                 if path in ('/api/path-workspace', workspace_start, workspace_status, workspace_cancel):
                     return self.reply(400, {'error':'통합 경로 입력 오류. 현재 지문, 입력 필드와 증거 파일을 확인하세요.'})
+                if path == '/api/trace-path-selection':
+                    return self.reply(400, {'error':'분석 선택 입력 오류. 현재 구성과 양쪽 엔드포인트, 프로토콜과 포트를 확인하세요.'})
                 if path == '/api/iac-compare':
                     return self.reply(400, {'error':'IaC 선언 비교 입력 오류: 파일 형식, 크기, 지원 범위 및 현재 입력 지문을 확인하세요.'})
                 if path == '/api/iac-services':

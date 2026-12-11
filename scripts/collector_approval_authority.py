@@ -10,13 +10,24 @@ import socket
 import sqlite3
 import stat
 import struct
+import time
 from pathlib import Path
 
 MAX_REQUEST = 1024
 ROLES = ('operator', 'worker', 'analyzer')
 ACTIONS = {'ISSUE': ('operator', None, 'READY'),
            'REVOKE': ('operator', 'READY', 'REVOKED'),
-           'CONSUME': ('worker', 'READY', 'CONSUMED')}
+           'CONSUME': ('worker', 'READY', 'CONSUMED'),
+           'CHECK_ACTIVE': ('worker', 'CONSUMED', 'ACTIVE'),
+           'CANCEL': ('operator', 'CONSUMED', 'REVOKED')}
+BOUND_RUN_ACTIONS = frozenset(('CHECK_ACTIVE', 'CANCEL'))
+_AUDIT_PATHS = {
+    None: {()},
+    'READY': {('ISSUE',)},
+    'CONSUMED': {('ISSUE', 'CONSUME')},
+    'REVOKED': {('ISSUE', 'REVOKE'), ('ISSUE', 'CONSUME', 'CANCEL')},
+}
+
 
 
 def canonical(obj):
@@ -64,7 +75,7 @@ def connect(path):
         raise
 
 
-def initialize(root, roles):
+def initialize(root, roles, *, audited=False):
     """Explicit initial provisioning only; never called on request or restart."""
     config = policy(roles)
     path = state_path(root)
@@ -78,6 +89,15 @@ def initialize(root, roles):
         db.execute('CREATE TABLE configuration (id INTEGER PRIMARY KEY CHECK(id=1), roles TEXT NOT NULL)')
         db.execute('INSERT INTO configuration VALUES (1, ?)', (config,))
         db.execute("CREATE TABLE records (job TEXT PRIMARY KEY NOT NULL, digest TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('READY','CONSUMED','REVOKED')))")
+        if audited:
+            db.execute('''CREATE TABLE approval_audit (
+                job TEXT NOT NULL,
+                sequence INTEGER NOT NULL CHECK(sequence BETWEEN 1 AND 3),
+                action TEXT NOT NULL CHECK(action IN ('ISSUE','CONSUME','REVOKE','CANCEL')),
+                status TEXT NOT NULL CHECK(status IN ('READY','CONSUMED','REVOKED')),
+                utc_seconds INTEGER NOT NULL CHECK(utc_seconds > 0),
+                PRIMARY KEY (job, sequence)
+            ) WITHOUT ROWID''')
         db.execute('COMMIT')
     finally:
         db.close()
@@ -92,7 +112,42 @@ def request_bytes(action, job):
     return canonical({'action': action, 'job': job, 'digest': plan_digest(job)})
 
 
-def transition(root, roles, uid, raw):
+def _has_audit(db):
+    return db.execute("SELECT type FROM sqlite_master WHERE name='approval_audit'").fetchone() == ('table',)
+
+
+def _audit_events(db, job, state):
+    events = db.execute('''SELECT sequence,action,status,utc_seconds FROM approval_audit
+                          WHERE job=? ORDER BY sequence LIMIT 4''', (job,)).fetchall()
+    if (tuple(action for _, action, _, _ in events) not in _AUDIT_PATHS.get(state, ())
+            or any(sequence != number or status != ACTIONS[action][2] or type(stamp) is not int or stamp <= 0
+                   for number, (sequence, action, status, stamp) in enumerate(events, 1))):
+        raise ValueError('approval audit inconsistent')
+    return events
+
+
+def audit_snapshot(root, roles, job):
+    """Read only the trusted broker's events for one synthetic job."""
+    config = policy(roles)
+    digest = plan_digest(job)
+    db = connect(state_path(root))
+    try:
+        db.execute('BEGIN')
+        if db.execute('SELECT id,roles FROM configuration').fetchall() != [(1, config)] or not _has_audit(db):
+            raise ValueError('approval audit unavailable')
+        row = db.execute('SELECT digest,state FROM records WHERE job=?', (job,)).fetchone()
+        if row is not None and row[0] != digest:
+            raise ValueError('approval job binding inconsistent')
+        state = row[1] if row is not None else None
+        return {'scope_sha256': digest, 'state': state, 'events': [
+            {'sequence': seq, 'action': action, 'status': status, 'utc_seconds': stamp}
+            for seq, action, status, stamp in _audit_events(db, job, state)
+        ]}
+    finally:
+        db.close()
+
+
+def transition(root, roles, uid, raw, *, require_audit=False):
     """Internal domain transition. Only handle_connection supplies production peer UID."""
     try:
         config = policy(roles)
@@ -105,7 +160,7 @@ def transition(root, roles, uid, raw):
         if type(action) is not str or action not in ACTIONS or digest != plan_digest(job):
             return 'DENIED'
         role, before, after = ACTIONS[action]
-        if uid != roles[role]:
+        if uid != roles[role] or (action in BOUND_RUN_ACTIONS and len(job) != 64):
             return 'DENIED'
         db = connect(state_path(root))
         try:
@@ -113,6 +168,10 @@ def transition(root, roles, uid, raw):
             if db.execute('SELECT id,roles FROM configuration').fetchall() != [(1, config)]:
                 return 'DENIED'
             row = db.execute('SELECT digest,state FROM records WHERE job=?', (job,)).fetchone()
+            audited = _has_audit(db)
+            if require_audit and not audited:
+                return 'DENIED'
+            events = _audit_events(db, job, row[1] if row else None) if audited else []
             if before is None:
                 if row is not None:
                     return 'DENIED'
@@ -120,7 +179,13 @@ def transition(root, roles, uid, raw):
             else:
                 if row != (digest, before):
                     return 'DENIED'
-                db.execute('UPDATE records SET state=? WHERE job=?', (after, job))
+                # ACTIVE is an observation of a consumed bound job, not a state change.
+                if action != 'CHECK_ACTIVE':
+                    db.execute('UPDATE records SET state=? WHERE job=?', (after, job))
+            if audited and action != 'CHECK_ACTIVE':
+                db.execute('INSERT INTO approval_audit VALUES (?,?,?,?,?)',
+                           (job, len(events)+1, action, after, int(time.time())))
+                _audit_events(db, job, after)
             db.execute('COMMIT')
             return after
         finally:
@@ -129,7 +194,7 @@ def transition(root, roles, uid, raw):
         return 'DENIED'
 
 
-def handle_connection(conn, root, roles):
+def handle_connection(conn, root, roles, *, require_audit=False):
     """One bounded request; actual Linux peer UID, not an asserted request field."""
     result = 'DENIED'
     try:
@@ -139,7 +204,6 @@ def handle_connection(conn, root, roles):
         _, uid, _ = struct.unpack('=iII', conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize('=iII')))
         # One frame followed by EOF; no dispatch or persistent connection.
         raw = bytearray()
-        import time
         deadline = time.monotonic() + 1
         while len(raw) <= MAX_REQUEST:
             remaining = deadline - time.monotonic()
@@ -148,7 +212,7 @@ def handle_connection(conn, root, roles):
             conn.settimeout(remaining)
             part = conn.recv(MAX_REQUEST + 1 - len(raw))
             if not part:
-                result = transition(root, roles, uid, bytes(raw))
+                result = transition(root, roles, uid, bytes(raw), require_audit=require_audit)
                 break
             raw.extend(part)
             if len(raw) > MAX_REQUEST:

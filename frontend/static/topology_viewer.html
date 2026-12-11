@@ -277,6 +277,7 @@
           <label><input type="checkbox" data-policy-layer="acl"><span class="swatch" style="border-color:#b45369"></span> NACL · Subnet 경계</label>
           <label><input type="checkbox" data-policy-layer="association"><span class="swatch" style="border-color:#c47b16"></span> Route Table 연결</label>
           <label><input type="checkbox" data-policy-layer="next"><span class="swatch next" style="border-color:#16719a"></span> 라우트 대상 →</label>
+          <label id="service-layer-control" hidden><input type="checkbox" data-policy-layer="service"><span class="swatch" style="border-color:#176e61"></span> VPC 피어링·EKS 구성</label>
           <label><input type="checkbox" data-policy-layer="other"><span class="swatch" style="border-color:#7897c5"></span> 기타 구성 연결</label>
           <label><input id="default-egress-toggle" type="checkbox" autocomplete="off"><span class="swatch" style="border-color:#087f83"></span> 기본 출구 구성 참조 (실제 전달 아님)</label>
           <button id="policy-all" type="button">모두 표시</button> <button id="policy-none" type="button">모두 숨기기</button>
@@ -307,7 +308,7 @@
         <form id="live-form">
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end">
             <label>출발지 <select id="live-source" required></select></label>
-            <label id="live-scope-label" hidden>분석 범위 <select id="live-scope"><option value="internal">VPC 내부 통신</option><option value="egress">인터넷 방향 (IGW/NAT)</option></select></label>
+            <label id="live-scope-label" hidden>분석 범위 <select id="live-scope"><option value="internal">선택한 리소스 간 통신</option><option value="egress">인터넷 방향 (IGW/NAT)</option></select></label>
             <label id="live-destination-label">목적지 <select id="live-destination" required></select></label>
             <label id="live-external-label" hidden>외부 IPv4 <input id="live-external-ip" type="text" maxlength="15" placeholder="8.8.8.8" disabled required></label>
             <label>프로토콜 <select id="live-protocol"><option value="tcp">TCP</option><option value="udp">UDP</option></select></label>
@@ -539,6 +540,13 @@ function selectNode(id, byUser = true) {
     const other = edge.source === id ? edge.target : edge.source;
     details.append(make('span','chip',`${relationshipLabel(graph,edge)}: ${other}`));
   });
+  if(mode==='network_graph'){
+    const unresolvedRelations=(graph.issues||[]).filter(issue=>issue.resource===id &&
+      ['UNRESOLVED_SERVICE_TOPOLOGY_LINK','CONFLICTING_SERVICE_TOPOLOGY_LINK','UNRESOLVED_SERVICE_TOPOLOGY_VPC'].includes(issue.code));
+    for(const issue of unresolvedRelations){
+      renderDetailRow('미확정 구성 관계',issue.attribute ? `${issue.attribute} · ${issue.reason}` : issue.reason);
+    }
+  }
   {
     const rules = (GRAPHS.network_graph.route_rules || []).filter(rule => rule.route_table === id || rule.target === id);
     if (rules.length) {
@@ -641,12 +649,14 @@ function positionNetwork(graph, collapsed = new Set(), display={}) {
   const aliases=attachmentProjection(graph,display);
   const parent=new Map(),subnetTable = new Map(),candidates=new Map();
   const subnetTypes=new Set(['instance','network_interface','nat_gateway']);
+  const eksTypes=new Set(['aws_eks_cluster','aws_eks_node_group','aws_eks_fargate_profile']);
   for(const edge of graph.edges){
     const source=index.get(edge.source),target=index.get(edge.target);
     if(!source||!target)continue;
     const valid=(edge.relation === 'contains' &&
       ((source.resource_type==='subnet' && subnetTypes.has(target.resource_type)) ||
-       (source.resource_type==='vpc' && ['subnet','route_table','default_route_table','security_group','network_acl'].includes(target.resource_type)))) ||
+       (source.resource_type==='vpc' && (eksTypes.has(target.resource_type) ||
+         ['subnet','route_table','default_route_table','security_group','network_acl'].includes(target.resource_type))))) ||
       (edge.relation === 'attached_to' && source.resource_type==='vpc' && target.resource_type==='internet_gateway');
     if(valid){if(!candidates.has(target.id))candidates.set(target.id,new Set());candidates.get(target.id).add(source.id);}
     if(edge.relation === 'uses_route_table')subnetTable.set(edge.source,edge.target);
@@ -798,12 +808,27 @@ function positionNetwork(graph, collapsed = new Set(), display={}) {
       regions.push({x:baseX+pad,y:next,w:d.width-2*pad,h:32,name:group.name,kind:group.kind});
       next=placeGrid(group.items,baseX+pad,next+68,d);
     }
+    const eksResources=sorted(nodes.filter(n=>eksTypes.has(n.resource_type)&&parent.get(n.id)===vpc.id));
+    if(eksResources.length){
+      const h=60+Math.ceil(eksResources.length/hc)*rowStep;
+      regions.push({x:baseX+pad,y:next,w:d.width-2*pad,h,name:'EKS 구성 · Subnet에서 확인된 VPC',kind:'other-region'});
+      eksResources.forEach((n,i)=>put(n,baseX+pad+20+(i%hc)*step,next+42+Math.floor(i/hc)*rowStep));
+      next+=h+44;
+    }
     // Policies without a visible verified attachment stay in VPC scope, never a guessed gate.
     const remaining=policies.filter(n=>!assigned.has(n.id));
     if(remaining.length){const cols=Math.max(1,Math.floor((d.width-2*pad-40-POS_W)/step)+1),h=60+Math.ceil(remaining.length/cols)*rowStep;
       regions.push({x:baseX+pad,y:next,w:d.width-2*pad,h,name:'VPC 정책 보관 · 적용 위치 미확인 또는 접힌 객체 (통신 순서 아님)',kind:'other-region'});
       remaining.forEach((n,i)=>put(n,baseX+pad+20+(i%cols)*step,next+42+Math.floor(i/cols)*rowStep));next+=h+44;}
     vpcRegion.h=next-cursorY+28;cursorY+=vpcRegion.h+140;
+  }
+  const peers=sorted(nodes.filter(n=>n.resource_type==='aws_vpc_peering_connection'));
+  if(peers.length){
+    const cols=Math.min(4,peers.length),width=gridWidth(cols),h=65+Math.ceil(peers.length/cols)*rowStep;
+    regions.push({x:baseX,y:cursorY,w:width,h,name:'VPC 피어링 구성',kind:'other-region'});
+    peers.forEach((n,i)=>put(n,baseX+pad+(i%cols)*step,cursorY+42+Math.floor(i/cols)*rowStep));
+    cursorY+=h+100;
+    worldW=Math.max(worldW,baseX+width+48);
   }
   // A known subnet membership is still useful when its VPC cannot be resolved.
   const orphanSubnets=sorted(nodes.filter(n=>n.resource_type==='subnet'&&!assigned.has(n.id)));
@@ -939,6 +964,7 @@ function resourceTypes(graph){
 }
 function relationshipLayer(graph,edge){
   const types=resourceTypes(graph);
+  if(edge.kind==='service_configuration')return 'service';
   if(edge.relation==='applies_to'&&types.get(edge.source)==='security_group')return 'sg';
   if(edge.relation==='applies_to'&&types.get(edge.source)==='network_acl'&&types.get(edge.target)==='subnet')return 'acl';
   if(edge.relation==='uses_route_table')return 'association';
@@ -949,6 +975,11 @@ function relationshipLabel(graph,edge,layer=relationshipLayer(graph,edge)){
   if(layer==='sg')return 'SG 적용 (ENI/Instance)';
   if(layer==='acl')return 'NACL 적용 (Subnet 경계)';
   if(layer==='association')return 'Route Table 연결'+(edge.selection?' · '+edge.selection:'');
+  if(layer==='service'){
+    return {peering_requester:'피어링 요청측 VPC',peering_accepter:'피어링 수락측 VPC',
+      eks_subnet:'EKS 구성 Subnet',eks_cluster_sg:'EKS 클러스터 구성 SG',
+      eks_cluster:'EKS 클러스터 연결'}[edge.relation] || edge.relation;
+  }
   return edge.relation;
 }
 function routeRuleLabel(rule){
@@ -959,7 +990,7 @@ function policyLines(graph){
   const types=resourceTypes(graph);
   const eniToInstance=new Map(graph.edges.filter(e=>e.relation==='attached_to'&&types.get(e.source)==='network_interface'&&types.get(e.target)==='instance').map(e=>[e.source,e.target]));
   const eniGroups=new Set(graph.edges.filter(e=>e.relation==='applies_to'&&types.get(e.source)==='security_group'&&eniToInstance.has(e.target)).map(e=>JSON.stringify([e.source,eniToInstance.get(e.target)])));
-  const style={sg:['#7951a8','8 4'],acl:['#b45369','3 4'],association:['#c47b16','10 4'],other:['#7897c5','6 5']};
+  const style={sg:['#7951a8','8 4'],acl:['#b45369','3 4'],association:['#c47b16','10 4'],service:['#176e61','5 4'],other:['#7897c5','6 5']};
   const out=[];
   for(const edge of graph.edges){
     if(edge.relation==='contains')continue;
@@ -1943,6 +1974,7 @@ function render() {
     if(element.hasPointerCapture(pointer))element.releasePointerCapture(pointer);
   }
   document.getElementById('policy-layer-tools').hidden=mode!=='network_graph';
+  document.getElementById('service-layer-control').hidden=!graph.edges.some(edge=>edge.kind==='service_configuration');
   document.getElementById('region-fold-tools').hidden=mode!=='network_graph';
   document.querySelectorAll('.tab').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
   document.getElementById('view-title').textContent=mode==='network_graph'?'가상 네트워크 구성도 (라우팅 정책 포함)':'IaC 참조·의존성 그래프 (패킷 경로 아님)';
@@ -2402,9 +2434,15 @@ restoreS3View();
     }
     let liveBusy=false;
     function hasInternetScope(snap){return Boolean(snap.aws_egress_available||snap.iac_egress_available);}
+    function isCrossVpcSelection(){
+      const source=liveContext?.endpoints[Number($('live-source').value)];
+      const destination=liveContext?.endpoints[Number($('live-destination').value)];
+      return Boolean(source?.vpc&&destination?.vpc&&source.vpc!==destination.vpc);
+    }
     function syncLiveScope(){
       if(!liveContext)return;
       const snap=liveContext.snapshot||{}, ext=hasInternetScope(snap)&&$('live-scope').value==='egress';
+      const crossVpc=!ext&&isCrossVpcSelection();
       if(hasInternetScope(snap)){
         const udp=$('live-protocol').querySelector('option[value="udp"]');
         if(udp){udp.disabled=ext;if(ext)$('live-protocol').value='tcp';}
@@ -2412,8 +2450,11 @@ restoreS3View();
       }
       $('live-destination-label').hidden=ext;$('live-destination').disabled=ext;
       $('live-external-label').hidden=!ext;$('live-external-ip').disabled=!ext;
-      $('live-run').disabled=liveBusy||Boolean(uploadAttempt?.committing)||liveContext.endpoints.length<(ext?1:2)||(Boolean(snap.analysis_restricted)&&!snap.aws_static_session_available);
+      $('live-run').disabled=liveBusy||Boolean(uploadAttempt?.committing)||liveContext.endpoints.length<(ext?1:2)||(!crossVpc&&Boolean(snap.analysis_restricted)&&!snap.aws_static_session_available);
+      $('live-run').textContent=crossVpc?'VPC 간 분석 준비':'분석 실행';
+      $('live-assumptions').hidden=Boolean(snap.aws_static_session_available)||crossVpc;
       $('live-description').textContent=ext?(snap.iac_egress_available?'Terraform 선언의 EC2 → IGW 또는 Public NAT → IGW · IPv4 TCP 정적 검사. 공인 주소나 응답의 실제 상태는 미확정입니다.':'AWS EC2 → IGW 또는 Public NAT → IGW · IPv4 TCP 정적 검사 (외부 패킷 전송 없음).'):snap.aws_static_session_available?'AWS Inventory 기반 동일 VPC·서로 다른 Subnet·단일 ENI EC2 IPv4 TCP 정적 검사. 실제 패킷 전송 없음.':'현재 Terraform 입력 구성의 명시적 IPv4 주소만 선택 가능합니다. 실제 패킷을 보내지 않습니다.';
+      if(crossVpc)$('live-description').textContent='선택한 두 VPC의 라우트에서 분석 종류를 찾습니다. 적용 정책과 추가 근거는 열린 폼에서 확인하세요.';
     }
     $('live-scope').addEventListener('change',syncLiveScope);
     async function initLive(){
@@ -2443,7 +2484,8 @@ restoreS3View();
         if(snap.project?.module_expansion==='LOCAL_DIRECT_H2D3A')$('snapshot-info').append(el('p','반복 로컬 Module · 인스턴스별 제한된 직접 IPv4 통신 분석 지원 (조건부 정적 판정)'));
         if(snap.analysis_restricted)$('snapshot-info').append(el('p',aws?'기존 IaC 분석 제한 유지 · AWS 전용 정적 분석만 지원.':'부분 구조도만 제공, 통신 분석 제한.'));
         for(const id of ['live-source','live-destination'])c.endpoints.forEach((e,i)=>{const o=el('option',`${e.resource} · ${e.ip}`);o.value=String(i);$(id).append(o);});
-        if(c.endpoints.length>=2&&(!snap.analysis_restricted||aws)){$('live-destination').selectedIndex=1;$('live-run').disabled=false;}
+        if(c.endpoints.length>=2){$('live-destination').selectedIndex=1;}
+        if(c.endpoints.length>=2&&(!snap.analysis_restricted||aws||isCrossVpcSelection())){$('live-status').textContent='';}
         else $('live-status').textContent=snap.input_type==='AWS_INVENTORY_JSON'?'AWS 전용 분석에 서로 다른 EC2 IPv4 엔드포인트 2개 이상이 필요합니다.':snap.analysis_restricted?'미지원 구성으로 종합 통신 분석이 제한됩니다.':'분석 가능한 명시적 IPv4 엔드포인트가 2개 이상 필요합니다.';
         if(hasInternetScope(snap)&&c.endpoints.length===1){$('live-scope').value='egress';$('live-status').textContent='단일 EC2 · 인터넷 방향 분석 선택';}syncLiveScope();
       }catch(e){/* offline viewer */}
@@ -2642,26 +2684,39 @@ restoreS3View();
       }
     });
     let inputRevision=0;
-    $('live-form').addEventListener('input',()=>{inputRevision++;clearOverlay();const evidence=$('aws-external-evidence');if(evidence){evidence.replaceChildren(el('p','통신 입력 변경 · 새 분석 후 외부 증거를 비교하세요.'));}liveResult=null;$('live-save').disabled=true;$('live-result-notice').textContent='입력값 변경됨 · 아래 결과는 이전 분석입니다. 분석 실행을 눌러 다시 계산하세요.';});
+    $('live-form').addEventListener('input',()=>{inputRevision++;clearOverlay();const evidence=$('aws-external-evidence');if(evidence){evidence.replaceChildren(el('p','통신 입력 변경 · 새 분석 후 외부 증거를 비교하세요.'));}liveResult=null;$('live-save').disabled=true;$('live-result-notice').textContent='입력값 변경됨 · 아래 결과는 이전 분석입니다. 분석 실행을 눌러 다시 계산하세요.';syncLiveScope();});
     $('live-form').addEventListener('submit',async e=>{
       e.preventDefault();if(!liveContext||$('live-run').disabled)return;
       const body={source:Number($('live-source').value),destination:Number($('live-destination').value),protocol:$('live-protocol').value,source_port:Number($('live-sport').value),destination_port:Number($('live-dport').value),input_identity:GRAPHS.input_identity};
       const revision=++inputRevision;clearOverlay();
       const egress=hasInternetScope(liveContext.snapshot||{})&&$('live-scope').value==='egress';
+      const crossVpc=!egress&&isCrossVpcSelection();
       if(egress){delete body.destination;body.destination_ip=$('live-external-ip').value.trim();}
       const aws=Boolean(liveContext.snapshot?.aws_static_session_available);
-      if(!aws)for(const k of liveFlags)if(!egress||k!=='assume_direct_private')body[k]=$('live-'+k).checked;
+      if(!aws&&!crossVpc)for(const k of liveFlags)if(!egress||k!=='assume_direct_private')body[k]=$('live-'+k).checked;
       const evidence=$('aws-external-evidence');if(evidence)evidence.replaceChildren(el('p','새 분석 중 · 외부 증거 비교 대기'));
       stop();
       liveBusy=true;$('live-run').disabled=true;$('live-save').disabled=true;liveResult=null;$('live-status').textContent='분석 중…';$('live-result-notice').textContent='재계산 중 · 아래 결과는 이전 분석입니다.';
       const context=liveContext;
       try{
-        const r=await fetch(egress?(aws?'/api/aws-egress':'/api/iac-egress'):aws?'/api/aws-analyze':'/api/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-CloudPath-Token':context.token},body:JSON.stringify(body)});
+        const path=crossVpc?'/api/trace-path-selection':egress?(aws?'/api/aws-egress':'/api/iac-egress'):aws?'/api/aws-analyze':'/api/analyze';
+        const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-CloudPath-Token':context.token},body:JSON.stringify(body)});
         if(context!==liveContext)return;
         if(r.status===403){markStaleConfiguration();return;}
-        const d=await r.json();if(context!==liveContext)return;if(!r.ok)throw Error(d.error||'분석 실패');if(d.input_identity!==GRAPHS.input_identity)throw Error('입력 구성 불일치');if(!(egress?sameEgressScenario(d,body,context):sameLiveScenario(d,body,context)))throw Error('요청과 응답의 통신 시나리오 불일치');
+        const d=await r.json();if(context!==liveContext)return;if(!r.ok)throw Error(d.error||'분석 실패');if(d.input_identity!==GRAPHS.input_identity)throw Error('입력 구성 불일치');
+        if(crossVpc){
+          if(![null,'peering','tgw'].includes(d.mode)||!Object.entries(body).every(([key,value])=>d.selection?.[key]===value))throw Error('요청과 분석 선택의 통신 시나리오 불일치');
+        }else if(!(egress?sameEgressScenario(d,body,context):sameLiveScenario(d,body,context)))throw Error('요청과 응답의 통신 시나리오 불일치');
         if(!await canPublishLiveResult(context)){
           if(context===liveContext)throw Error('구성 교체가 진행 중입니다. 적용이 끝난 뒤 분석을 다시 실행하세요.');
+          return;
+        }
+        if(crossVpc){
+          if(revision!==inputRevision){$('live-status').textContent='입력값이 변경됐습니다. 분석 준비를 다시 실행하세요.';return;}
+          const panel=$('packet-trace-workspace');
+          if(!panel?.dispatchEvent(new CustomEvent('path-selection',{cancelable:true,detail:{choice:d,token:context.token}})))throw Error('진행 중인 복합 분석이 끝난 뒤 다시 시도하세요.');
+          $('live-status').textContent='복합 경로·정책 분석 열림';
+          $('live-result-notice').textContent='선택한 분석의 조건과 근거를 확인한 뒤 실행하세요.';
           return;
         }
         if(egress){if(d.analysis_type!==(aws?'STATIC_AWS_INTERNET_EGRESS_TCP_CONSTRAINTS':DECLARED_EGRESS_RESULT))throw Error('입력 출처 불일치');validateEgressResult(d);add(`${aws?'AWS Inventory':'Terraform'} 인터넷 방향 ${++liveCount} · TCP ${d.scenario.source_port} → ${d.scenario.destination_port}`,d);select.value=String(entries.length-1);render();}else if(aws){validateAwsResult(d);freshAwsRequests.set(d,{body,revision});add(`AWS 웹 분석 ${++liveCount} · TCP ${d.scenario.source_port} → ${d.scenario.destination_port}`,d);select.value=String(entries.length-1);render();}else{add(`웹 분석 ${++liveCount} · ${d.scenario.protocol.toUpperCase()} ${d.scenario.source_port} → ${d.scenario.destination_port}`,d);select.value=String(entries.length-1);render();}liveResult=revision===inputRevision?d:null;if(!liveResult)clearOverlay();$('live-save').disabled=!liveResult;$('live-status').textContent='분석 완료 · '+(egress?d.session_status:d.predicted_connectivity);$('live-result-notice').textContent=liveResult?`새 분석 #${liveCount} · ${d.scenario.source_ip}:${d.scenario.source_port} → ${d.scenario.destination_ip}:${d.scenario.destination_port} · ${d.input_identity}`:'분석 중 입력값이 변경되었습니다. 표시된 결과는 이전 요청에 대한 결과입니다. 다시 분석하세요.';

@@ -9,6 +9,7 @@ from typing import Any, Sequence
 
 from backend.analyzer.routing_analyzer import find_route_table, get_reference
 from backend.analyzer.network_acl_analyzer import association as resolve_acl_association
+from backend.analyzer.network_acl_analyzer import association_inputs
 
 
 VISIBLE_TYPES = {
@@ -38,12 +39,32 @@ TARGET_KEYS = (
     "vpc_endpoint_id", "target",
 )
 
+SERVICE_RELATIONS = {
+    "aws_vpc_peering_connection": {
+        "vpc_id": ("peering_requester", True),
+        "peer_vpc_id": ("peering_accepter", True),
+    },
+    "aws_eks_cluster": {
+        "vpc_config.*.subnet_ids": ("eks_subnet", True),
+        "vpc_config.*.security_group_ids": ("eks_cluster_sg", False),
+    },
+    "aws_eks_node_group": {
+        "cluster_name": ("eks_cluster", True),
+        "subnet_ids": ("eks_subnet", True),
+    },
+    "aws_eks_fargate_profile": {
+        "cluster_name": ("eks_cluster", True),
+        "subnet_ids": ("eks_subnet", True),
+    },
+}
+TYPED_SERVICE_EVIDENCE = {"HCL_EXACT_DECLARATION_CANDIDATE", "PLANNED_TYPED_VALUE_CANDIDATE"}
+
 
 def _issue(code: str, reason: str, **fields) -> dict:
     return {"status": "UNKNOWN", "code": code, "reason": reason, **fields}
 
 
-def analyze_network_graph(resources: Sequence[Any]) -> dict:
+def analyze_network_graph(resources: Sequence[Any], *, managed_services: dict | None = None) -> dict:
     """배치/연결/정책 적용 관계를 생성한다. 실제 패킷 홉을 만들지 않는다."""
     index = {r.id: r for r in resources}
     nodes: dict[str, dict] = {}
@@ -54,8 +75,12 @@ def analyze_network_graph(resources: Sequence[Any]) -> dict:
     if len(index) != len(resources):
         issues.append(_issue("DUPLICATE_RESOURCE_ID", "동일한 리소스 ID가 중복되었습니다."))
 
+    service_rows = {
+        row["address"]: row for row in (managed_services or {}).get("resources", ())
+        if row["kind"] in SERVICE_RELATIONS and row["address"] in index
+    }
     for res in sorted(index.values(), key=lambda item: item.id):
-        if res.resource_type not in VISIBLE_TYPES:
+        if res.resource_type not in VISIBLE_TYPES and res.id not in service_rows:
             continue
         nodes[res.id] = {
             "id": res.id,
@@ -174,6 +199,43 @@ def analyze_network_graph(resources: Sequence[Any]) -> dict:
             continue
         add_edge(subnet.id, table_id, "uses_route_table", "routing_configuration", selection=provenance)
 
+    # Consume only typed declaration relationships. A peer side or workload
+    # location without corresponding evidence cannot create a graph edge.
+    for address, row in sorted(service_rows.items()):
+        declared = {
+            relation["path"]: relation for relation in row["relationships"]
+            if relation["path"] in SERVICE_RELATIONS[row["kind"]]
+        }
+        typed = {
+            path: set(relation["targets"]) for path, relation in declared.items()
+            if relation["evidence"] in TYPED_SERVICE_EVIDENCE
+        }
+        if row["kind"] == "aws_vpc_peering_connection" and typed.get("vpc_id", set()) & typed.get("peer_vpc_id", set()):
+            issues.append(_issue("CONFLICTING_SERVICE_TOPOLOGY_LINK", "피어링 양쪽에 같은 VPC가 지정되어 있습니다.", resource=address))
+            continue
+        for path, (relation, required) in SERVICE_RELATIONS[row["kind"]].items():
+            targets = typed.get(path, set())
+            if not targets and (required or declared.get(path, {}).get("value_status") not in (None, "NOT_PROVIDED")):
+                issues.append(_issue(
+                    "UNRESOLVED_SERVICE_TOPOLOGY_LINK", "구성의 대상 리소스를 확인하지 못했습니다.",
+                    resource=address, attribute=path,
+                ))
+            for target in sorted(targets):
+                add_edge(address, target, relation, "service_configuration")
+        if row["kind"].startswith("aws_eks_"):
+            subnet_ids = typed.get("subnet_ids", typed.get("vpc_config.*.subnet_ids", set()))
+            vpcs = set()
+            for subnet_id in sorted(subnet_ids):
+                subnet = index.get(subnet_id)
+                vpcs.add(resolve_parent(subnet, "vpc_id", {"vpc"}) if subnet else None)
+            if len(vpcs) == 1 and None not in vpcs:
+                add_edge(next(iter(vpcs)), address, "contains", "structure")
+            elif vpcs:
+                issues.append(_issue(
+                    "UNRESOLVED_SERVICE_TOPOLOGY_VPC", "Subnet 구성에서 단일 VPC 소속을 확인하지 못했습니다.",
+                    resource=address,
+                ))
+
     # 3. 보안그룹 참조는 정책 적용 관계이지 패킷 전송 홉이 아니다.
     for res in sorted(index.values(), key=lambda r: r.id):
         if res.resource_type not in {"instance", "network_interface"}:
@@ -195,11 +257,12 @@ def analyze_network_graph(resources: Sequence[Any]) -> dict:
 
     # Explicit/managed ACL assignments use the same conservative selector as
     # the static policy engine. Never synthesize an unobserved default ACL.
+    acl_inputs = association_inputs(resources)
     for subnet in sorted((r for r in index.values() if r.resource_type == "subnet"), key=lambda r: r.id):
         vpc = index.get(get_reference(subnet.attributes.get("vpc_id")))
         if not vpc or vpc.resource_type != "vpc":
             continue
-        acl, reason = resolve_acl_association(resources, subnet, vpc)
+        acl, reason = resolve_acl_association(acl_inputs, subnet, vpc)
         if acl is not None:
             add_edge(acl.id, subnet.id, "applies_to", "policy_attachment", policy_scope="subnet_boundary")
         elif reason != "implicit_default":

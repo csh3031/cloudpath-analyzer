@@ -15,17 +15,22 @@ MAX_REPLY = 256
 TIME_LIMIT = 2.0
 
 
-def _consume(conn, expected_uid, request):
-    """Single bounded exchange, no reconnect. Caller owns no retry right."""
+def _verified_peer(conn, expected_uid):
+    """Check the kernel identity of a connected local stream peer."""
     if (type(conn) is not socket.socket or conn.family != socket.AF_UNIX
             or conn.type & socket.SOCK_STREAM != socket.SOCK_STREAM):
-        return 'PEER_UNVERIFIED'
+        return False
     try:
         _, uid, _ = struct.unpack('=iII', conn.getsockopt(
             socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize('=iII')))
-        if uid != expected_uid:
-            return 'PEER_UNVERIFIED'
+        return uid == expected_uid
     except (OSError, ValueError, AttributeError, struct.error):
+        return False
+
+
+def _authority_reply(conn, expected_uid, request, expected):
+    """Single bounded, peer-checked exchange with an exact expected reply."""
+    if not _verified_peer(conn, expected_uid):
         return 'PEER_UNVERIFIED'
     # From here a failure could mean the request was committed but reply lost.
     try:
@@ -41,7 +46,7 @@ def _consume(conn, expected_uid, request):
             conn.settimeout(left)
             part = conn.recv(MAX_REPLY + 1 - len(raw))
             if not part:
-                for state in ('CONSUMED', 'DENIED'):
+                for state in (expected, 'DENIED'):
                     if raw == authority.canonical({'status': state, 'live_admission': 'DENIED'}):
                         return state
                 return 'UNCERTAIN'
@@ -50,6 +55,9 @@ def _consume(conn, expected_uid, request):
     except (OSError, ValueError):
         return 'UNCERTAIN'
 
+
+def _consume(conn, expected_uid, request):
+    return _authority_reply(conn, expected_uid, request, 'CONSUMED')
 
 def _out(status, consumption='NOT_ATTEMPTED', result=None):
     return dict(schema='cloudpath-offline-execution-v1', status=status,

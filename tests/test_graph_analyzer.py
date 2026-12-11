@@ -46,6 +46,42 @@ def test_reference_graph_direction_and_path():
     assert link["packet_traversable"] is False
 
 
+def test_network_graph_reuses_acl_candidates_for_each_subnet(monkeypatch):
+    from backend.analyzer import network_graph_analyzer
+    from backend.analyzer.network_acl_analyzer import association
+
+    vpc = r("aws_vpc.main", "vpc")
+    subnets = [r(f"aws_subnet.s{i}", "subnet", vpc_id="${aws_vpc.main.id}") for i in range(40)]
+    acl = r('module.edge["a"].aws_network_acl.boundary', "network_acl", vpc_id="${aws_vpc.main.id}")
+    link = r("aws_network_acl_association.main", "network_acl_association",
+             subnet_id="${aws_subnet.s0.id}", network_acl_id='${module.edge["a"].aws_network_acl.boundary.id}')
+    resources = [vpc, *subnets, acl, link]
+    seen = []
+
+    def resolve(candidates, subnet, owner):
+        seen.append(candidates)
+        return association(candidates, subnet, owner)
+
+    monkeypatch.setattr(network_graph_analyzer, "resolve_acl_association", resolve)
+    graph = analyze_network_graph(resources)
+    assert len(seen) == len(subnets)
+    assert seen[0] == (acl, link) and all(candidates is seen[0] for candidates in seen)
+    assert edge(graph, acl.id, subnets[0].id, "applies_to")["policy_scope"] == "subnet_boundary"
+    assert {e["target"] for e in graph["edges"] if e.get("policy_scope") == "subnet_boundary"} == {subnets[0].id}
+
+
+def test_network_graph_preserves_uncertain_acl_association():
+    resources = example() + [
+        r("aws_network_acl.main", "network_acl", vpc_id="${aws_vpc.main.id}", subnet_ids=["${aws_subnet.public.id}"]),
+        r("aws_network_acl_association.unresolved", "network_acl_association",
+          subnet_id="${var.unknown}", network_acl_id="${aws_network_acl.main.id}"),
+    ]
+    graph = analyze_network_graph(resources)
+    assert edge(graph, "aws_network_acl.main", "aws_subnet.public", "applies_to") is None
+    assert any(issue["code"] == "UNRESOLVED_NACL_ASSOCIATION"
+               and issue["detail"] == "association unresolved or conflicting" for issue in graph["issues"])
+
+
 def test_reference_graph_nested_and_repeated_reference_deduplicated():
     resources = example() + [
         r("aws_security_group.web", "security_group", vpc_id="${aws_vpc.main.id}",

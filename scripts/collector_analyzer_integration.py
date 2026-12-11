@@ -52,6 +52,14 @@ def _summary(raw):
                 packet_observation=False)
 
 
+def _summary_input(plan, started_at, inventory):
+    _require(set(inventory) == set(snapshot.SCHEMAS), 'INTEGRATION_INCOMPLETE_INVENTORY')
+    # Legacy v1 loader input, kept within the synthetic analysis process.
+    return _encode(dict(format=snapshot.FORMAT, region=plan['region'], vpc_id=plan['vpc_id'],
+                        collected_at=datetime.fromtimestamp(started_at, timezone.utc).isoformat(),
+                        inventory=inventory))
+
+
 def _prepare(scope, confirmed_scope, fixture):
     reviewed = adapter.review_result(scope, confirmed_scope, fixture)
     p = validate_plan(fixture['plan'])
@@ -62,13 +70,7 @@ def _prepare(scope, confirmed_scope, fixture):
     audit = projected['mock_audit']
     _require(audit['stop'] is None and all(v == 'MOCK_COMPLETE' for v in audit['results'].values()),
              'INTEGRATION_INCOMPLETE_RESULT')
-    inventory = projected['private_projection']
-    _require(set(inventory) == set(snapshot.SCHEMAS), 'INTEGRATION_INCOMPLETE_INVENTORY')
-    # Legacy v1 schema only; no invented v2 address evidence. This adapter
-    # constructs a loader input internally, never an uploadable snapshot.
-    raw = _encode(dict(format=snapshot.FORMAT, region=p['region'], vpc_id=p['vpc_id'],
-                       collected_at=datetime.fromtimestamp(fixture['start'], timezone.utc).isoformat(),
-                       inventory=inventory))
+    raw = _summary_input(p, fixture['start'], projected['private_projection'])
     summary = _summary(raw)
     confirmation = _digest(_encode(dict(domain='OFFLINE_ANALYZER_PREVIEW_V1',
         scope=confirmed_scope, result=reviewed['result_sha256'], snapshot=_digest(raw))))

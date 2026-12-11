@@ -41,6 +41,9 @@ register(RULE, 'ELBV2', 'priority action condition', (
 register(TG, 'ELBV2', 'port protocol target_type ip_address_type health_check', (link('vpc_id','aws_vpc'),))
 register(ATTACH, 'ELBV2', 'port availability_zone', (link('target_group_arn',TG,('arn','id')),
     link('target_id',('aws_instance','aws_lb','aws_alb'),('id','arn'))))
+register('aws_vpc_peering_connection', 'VPC_PEERING', '', (
+    link('vpc_id', 'aws_vpc'), link('peer_vpc_id', 'aws_vpc'),
+))
 register('aws_ecs_cluster','ECS','name configuration')
 register('aws_ecs_task_definition','ECS','family network_mode requires_compatibilities container_definitions cpu memory',(
     link('task_role_arn','aws_iam_role',('arn',)),link('execution_role_arn','aws_iam_role',('arn',))))

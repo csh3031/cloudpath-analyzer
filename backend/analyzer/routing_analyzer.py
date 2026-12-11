@@ -121,6 +121,10 @@ def _validate_next_hop(route, resources):
 
 def analyze_route(resources, subnet_id, destination_ip):
     """IPv4 라우팅 정적 검증. ROUTE_FOUND는 실제 통신 성공이 아니다."""
+    return _analyze_route(resources, subnet_id, destination_ip, _validate_next_hop)
+
+
+def _analyze_route(resources, subnet_id, destination_ip, validate_next_hop):
     try:
         destination = ipaddress.ip_address(destination_ip)
     except (ValueError, TypeError):
@@ -230,7 +234,7 @@ def analyze_route(resources, subnet_id, destination_ip):
     evidence.append({"check": "longest_prefix_match", "cidr": str(network), "source": source})
     if selected.get("state") not in (None, "active"):
         return _unknown(subnet_id, destination_ip, "Route 상태가 active로 확인되지 않았습니다. HCL만으로 실제 blackhole을 확정할 수 없습니다.", table_id, evidence)
-    next_hop, error = _validate_next_hop(selected, resources)
+    next_hop, error = validate_next_hop(selected, resources)
     if error:
         return _unknown(subnet_id, destination_ip, f"{source}: {error}", table_id, evidence)
 
