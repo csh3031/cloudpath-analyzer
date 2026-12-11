@@ -2,7 +2,11 @@
 import re
 
 INDEX = r'(?:\[(?:0|[1-9][0-9]{0,2}|"[A-Za-z0-9_-]{1,64}")\])?'
-ROOT_ADDRESS = r'[A-Za-z_][A-Za-z0-9_-]*\.[A-Za-z0-9_-]+' + INDEX
+_IPV4_OCTET = r'(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])'
+_IPV4_CIDR_KEY = rf'{_IPV4_OCTET}(?:\.{_IPV4_OCTET}){{3}}/(?:[0-9]|[12][0-9]|3[0-2])'
+_CIDR_SUBNET_ADDRESS = rf'aws_subnet\.[A-Za-z0-9_-]+\["{_IPV4_CIDR_KEY}"\]'
+_STANDARD_ROOT_ADDRESS = r'[A-Za-z_][A-Za-z0-9_-]*\.[A-Za-z0-9_-]+' + INDEX
+ROOT_ADDRESS = rf'(?:{_CIDR_SUBNET_ADDRESS}|{_STANDARD_ROOT_ADDRESS})'
 MODULE_PREFIX = r'(?:module\.[A-Za-z_][A-Za-z0-9_-]*' + INDEX + r'\.){0,8}'
 ADDRESS = MODULE_PREFIX + ROOT_ADDRESS
 ATTRIBUTE = r'[A-Za-z_][A-Za-z0-9_]*'
@@ -11,6 +15,13 @@ EXACT = re.compile(r'(?P<address>' + ADDRESS + r')\.(?P<attribute>' + ATTRIBUTE 
 # policy lookup requires an exact single attribute reference.
 DEPENDENCY = re.compile(r'\$\{\s*(' + ADDRESS + r')(?=\.|\s*\})[^}]*\}', re.ASCII)
 EXTERNAL = {'var', 'local', 'module', 'data', 'path', 'terraform', 'count', 'each'}
+
+
+def subnet_cidr_suffix(key):
+    """Quote an IPv4 CIDR instance key within the subnet address grammar."""
+    if type(key) is str and re.fullmatch(_IPV4_CIDR_KEY, key, re.ASCII):
+        return f'["{key}"]'
+    return None
 
 
 def resource_kind(address):

@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
-from backend.iac.resource_address import ROOT_ADDRESS
+from backend.iac.resource_address import ROOT_ADDRESS, subnet_cidr_suffix
 from backend.iac.terraform_parser import (clean_value, resolve_root_documents, resources_from_document,
     _MISSING, _var_value, _IDENT, _MAX_COLLECTION, _bounded, _Unresolved, _scalar, _allowed_value, _reference_steps, _splat_tail, _Expression, _require, _matchkey_indices)
 
@@ -12,6 +12,7 @@ _CALL_OUTPUT = re.compile(r'module\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
 _LOCAL_PATH = re.compile(r'local\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
 _VAR_PATH = re.compile(r'var\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
 _RESOURCE_ID = re.compile(r'(aws_[A-Za-z0-9_]+\.[A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
+_MODULE_ORDER_REF = re.compile(r'\$\{\s*module\.([A-Za-z_][A-Za-z0-9_-]*)\s*\}', re.ASCII)
 _LOCAL_REF = re.compile(r'\$\{\s*(' + ROOT_ADDRESS + r')\.([A-Za-z_][A-Za-z0-9_]*)\s*\}', re.ASCII)
 _UNKNOWN = '${cloudpath_unresolved.module_value}'
 _ID_FIELDS = {'vpc_id','subnet_id','route_table_id','network_acl_id','security_group_id',
@@ -263,6 +264,24 @@ def _audit_empty_tree(child, spec, directory, ancestors, get_docs, budget):
         issues.update(_audit_empty_tree(docs, call, path, (*ancestors,directory), get_docs, budget))
     return issues
 
+
+def _ordering_reference_count(value, declarations, caller):
+    """Recognize bounded references to other declared local calls for topology."""
+    if type(value) is not list or not 0 < len(value) <= 64:
+        return None
+    targets = set()
+    for reference in value:
+        match = _MODULE_ORDER_REF.fullmatch(reference) if type(reference) is str and len(reference) <= 256 else None
+        if match is None:
+            return None
+        name = match[1]
+        target = declarations.get(name)
+        if name == caller or name in targets or target is None or 'depends_on' in target:
+            return None
+        targets.add(name)
+    return len(targets)
+
+
 def expand_project_modules(root_docs, overrides, sources, root, parse, *, context_evidence=None):
     """Return candidate scoped resources and fixed-code warnings. Session qualification is performed separately.
 
@@ -304,16 +323,36 @@ def expand_project_modules(root_docs, overrides, sources, root, parse, *, contex
                       for k,v in b.items() if k != '__is_block__'}
         local_cache, local_active = {}, set()
         resource_counts = {}
+        subnet_id_maps = {}
         for doc in docs:
             for block in doc.get('resource', []):
                 for typ, instances in block.items():
                     for name, spec in instances.items():
-                        if isinstance(spec, dict) and 'count' in spec and 'for_each' not in spec:
+                        if not isinstance(spec, dict):
+                            continue
+                        resource_type = clean_value(typ)
+                        address = resource_type + '.' + clean_value(name)
+                        if 'count' in spec and 'for_each' not in spec:
                             n = evaluate(spec['count'])
                             if type(n) is int and 0 < n <= _MAX_COLLECTION:
-                                address = clean_value(typ)+'.'+clean_value(name)
                                 if address not in own_ids and all(address+f'[{i}]' in own_ids for i in range(n)):
                                     resource_counts[address] = n
+                        if resource_type != 'aws_subnet' or 'count' in spec or 'for_each' not in spec:
+                            continue
+                        mapping = evaluate(spec['for_each'])
+                        if type(mapping) is not dict or not 0 < len(mapping) <= _MAX_COLLECTION:
+                            continue
+                        suffixes = {key: subnet_cidr_suffix(key) for key in mapping}
+                        if not any(suffixes.values()):
+                            continue
+                        warnings.add('CIDR-keyed subnets are restricted to topology comparison')
+                        if address in own_ids or not all(suffix and address+suffix in own_ids for suffix in suffixes.values()):
+                            continue
+                        # Keep only opaque IDs backed by exact in-scope instance addresses.
+                        subnet_id_maps[address] = {
+                            key: {'id': _Symbol('${'+prefix+address+suffix+'.id}')}
+                            for key, suffix in suffixes.items()
+                        }
         declarations = _blocks(docs,'module')
         done, active, plans = {}, set(), {}
         if any(d.get(k) for d in docs for k in ('data','moved','removed','import','ephemeral','check','action')):
@@ -407,6 +446,8 @@ def expand_project_modules(root_docs, overrides, sources, root, parse, *, contex
                 else: return _MISSING
             return value
         def resource_value(address, steps, context):
+            if not steps:
+                return subnet_id_maps.get(address, _MISSING)
             selected = ''
             if steps and steps[0][0] in ('splat', 'legacy_splat'):
                 n = resource_counts.get(address)
@@ -416,7 +457,11 @@ def expand_project_modules(root_docs, overrides, sources, root, parse, *, contex
                 except _Unresolved: return _MISSING
                 return select(projected, remaining, context)
             if steps and steps[0][0] == 'index':
-                selected = suffix(evaluate('${'+steps[0][1]+'}',context)); steps = steps[1:]
+                key = evaluate('${'+steps[0][1]+'}',context)
+                selected = suffix(key)
+                if selected is None and type(key) is str and key in subnet_id_maps.get(address, {}):
+                    selected = subnet_cidr_suffix(key)
+                steps = steps[1:]
             if (selected is not None and address+selected in own_ids and len(steps)==1 and
                 steps[0][0]=='attr' and steps[0][1] in ('id','default_route_table_id','default_network_acl_id')):
                 return _Symbol('${'+prefix+address+selected+'.'+steps[0][1]+'}')
@@ -821,15 +866,20 @@ def expand_project_modules(root_docs, overrides, sources, root, parse, *, contex
                 if path == directory or path in chain:
                     warnings.add('Local Module source cycle')
                     return {}
-                if any(k in spec for k in ('providers','depends_on','version')):
+                ordering = _ordering_reference_count(spec['depends_on'], declarations, name) if 'depends_on' in spec else None
+                if ('providers' in spec or 'version' in spec or
+                        'depends_on' in spec and (ordering is None or 'lifecycle' in spec)):
                     warnings.add('Unsupported local Module meta-arguments')
                     return {}
+                if ordering is not None:
+                    warnings.add('Explicit local Module ordering is restricted to topology comparison')
+                    record['ordering_reference_count'] = ordering
                 child = get_docs(path)
                 if child is None:
                     warnings.add('Local Module source missing from ZIP')
                     return {}
                 defs = _blocks(child,'variable')
-                args = {k:v for k,v in spec.items() if k not in ('source','__is_block__','count','for_each')}
+                args = {k:v for k,v in spec.items() if k not in ('source','__is_block__','count','for_each','depends_on')}
                 if set(args) - set(defs):
                     warnings.add('Undeclared local Module input')
                     return {}

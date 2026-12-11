@@ -5,6 +5,7 @@ import math
 import re
 
 from backend.models.infrastructure import InfrastructureResource
+from backend.iac.resource_address import subnet_cidr_suffix
 
 RESOURCE_CATEGORIES = {
     "aws_vpc": ("network", "vpc"),
@@ -1012,6 +1013,9 @@ def _var_value(spec, raw):
         return value
     if re.fullmatch(r'set\s*\(\s*string\s*\)', name) and type(value) is list and all(type(x) is str for x in value):
         return frozenset(value)
+    if (re.fullmatch(r'map\s*\(\s*any\s*\)', name) and type(value) is dict and value
+            and all(type(item) is str for item in value.values())):
+        return value
     collection = re.fullmatch(r'(list|map)\s*\(\s*(string|number|bool)\s*\)', name)
     if collection:
         kind, primitive = collection.groups()
@@ -1187,7 +1191,7 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                     if match:
                         address, expression, attribute = match.groups()
                         key = safe_evaluate('${' + expression + '}')
-                        suffix = instance_suffix(key)
+                        suffix = instance_suffix(key, address.split('.', 1)[0])
                         # References are still symbolic; never claim runtime values.
                         if suffix is not None:
                             return '${' + address + suffix + '.' + attribute + '}'
@@ -1213,11 +1217,13 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                     count += 1
                     return candidate
         return value
-    def instance_suffix(key):
+    def instance_suffix(key, resource_type):
         if type(key) is int and 0 <= key < 300:
             return f'[{key}]'
         if type(key) is str and re.fullmatch(r'[A-Za-z0-9_-]{1,64}', key, re.ASCII):
             return '["' + key + '"]'
+        if resource_type == 'aws_subnet' and _scope_export is not None:
+            return subnet_cidr_suffix(key)
         return None
 
     # Dynamic blocks are atomic per resource: leave the original marker if any
@@ -1329,7 +1335,7 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                             mapping = safe_evaluate(attrs['for_each'])
                             if type(mapping) is frozenset:
                                 mapping = {v:v for v in mapping}
-                            if type(mapping) is dict and all(instance_suffix(k) is not None for k in mapping):
+                            if type(mapping) is dict and all(instance_suffix(k, base[0]) is not None for k in mapping):
                                 choices = [(k, {('each', 'key'): k, ('each', 'value'): mapping[k]}) for k in sorted(mapping)]
                     if choices is None:
                         blocks.append({typ: {name: expand_dynamic(attrs, base[0]) if expand_repetitions and isinstance(attrs, dict) and not any(k in attrs for k in ('count','for_each')) else walk(attrs, base[0])}})
@@ -1356,7 +1362,7 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                                 expanded_bytes += len(json.dumps(result, ensure_ascii=True))
                                 if expanded_bytes > 5 * 1024 * 1024:
                                     raise ValueError('Expanded Terraform attributes exceed 5 MiB')
-                                blocks.append({typ: {base[1]+instance_suffix(key): result}})
+                                blocks.append({typ: {base[1]+instance_suffix(key, base[0]): result}})
                             finally:
                                 iteration.clear()
                         total_instances += len(choices)

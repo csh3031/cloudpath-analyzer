@@ -8027,5 +8027,13 @@
       "S8-08"
     ],
     "python_runtime_changes": false
+  },
+  "phase8_a10_subnet_projection": {
+    "baseline": "RC91",
+    "baseline_manifest_sha256": "bf4e3929cb873e685ed5cf96d8b5249a4caddb0ac211a3386cb618d27aafa0d3",
+    "scope": "Local Terraform subnet declarations and subnet ID map relationships",
+    "requirement_ids": ["H2D-R02", "H2D-R03", "CP-DEBT-001"],
+    "analysis_mode": "RESTRICTED_TOPOLOGY",
+    "regression_test": "tests/test_a10_subnet_projection.py"
   }
 }
