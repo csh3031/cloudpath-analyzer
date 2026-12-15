@@ -1,0 +1,7 @@
+{
+  "id": "project_summary_pdf",
+  "kind": "pdf",
+  "url": "https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_Project_Summary.pdf",
+  "expected_bytes": 435077,
+  "expected_sha256": "3075f3e6092254fd15ec530087ba6ea53fa516f014c2bd6e6379b68b58686e8f"
+}

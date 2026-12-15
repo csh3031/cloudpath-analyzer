@@ -1,0 +1,265 @@
+{
+  "schema": "cloudpath-user-guide-real-ui-capture-v1",
+  "scope": "ACTUAL_LINUX_BROWSER_UI_WITH_SYNTHETIC_FILES_ONLY",
+  "started_at_utc": "2026-12-15T04:58:48.186603+00:00",
+  "source_public_commit": "e61a79082d41ea0fb0f724358963de845f252967",
+  "runtime_baseline": "78d0235496199be5922223bb3544ebe4108e1a90",
+  "source_lock_sha256": "0204348c5c6f9f6489983d37b073ae10a470aa95445e6278c254211d76928816",
+  "real_aws_used": false,
+  "actual_packet_probe_sent": false,
+  "independent_os_acceptance_completed": false,
+  "full_regression_rerun": false,
+  "product_runtime_changed": false,
+  "product_environment_keys": [
+    "LANG",
+    "LC_ALL",
+    "PATH",
+    "PYTHONDONTWRITEBYTECODE",
+    "PYTHONPATH",
+    "PYTHONUNBUFFERED"
+  ],
+  "browser_external_request_route": "abort every request outside the exact loopback origin; not OS-level egress proof",
+  "checks": [
+    {
+      "name": "initial_input_and_topology",
+      "status": "PASS",
+      "http": 200
+    },
+    {
+      "name": "document_section_6_peering",
+      "status": "PASS",
+      "http": 200,
+      "displayed_summary": "요청\nCONDITIONAL_CANDIDATE\n조건부 응답\nCONDITIONAL_CANDIDATE\n전체 세션\nUNKNOWN"
+    },
+    {
+      "name": "document_section_9_2_eks",
+      "status": "PASS",
+      "http": 200,
+      "displayed_summary": "status\n\nEKS_POD_PATH_CONSTRAINTS_CANDIDATE\n\nreason\n\nSTATIC_DIRECT_POD_ROUTE_AND_POLICY_CHECKS\n\nsession_status\n\nUNKNOWN\n\npath_kind\n\nCROSS_SUBNET_DIRECT\n\n실제 관측 여부\n\nfalse · 정적 / 과거 증거 비교"
+    },
+    {
+      "name": "synthetic_trace_5432",
+      "status": "PASS",
+      "http": 200,
+      "verdict": "BLOCKED"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "01-upload-input.png",
+      "bytes": 207887,
+      "sha256": "26ef8c2f5fc6c3a8e3a73a4145b4049650682c0a74ff83c0d365c5da465248e1",
+      "caption": "초기 인프라 구성 입력: 파일 선택·ZIP 루트 경로·선택적 tfvars·구성 분석 및 교체",
+      "page_path": "/",
+      "css_bounds": {
+        "x": 0,
+        "y": 87,
+        "width": 1000,
+        "height": 584.71875
+      },
+      "viewport": {
+        "width": 1000,
+        "height": 1000
+      },
+      "device_scale_factor": 1.5,
+      "captured_at_utc": "2026-12-15T04:58:57.551671+00:00",
+      "render_source": "unmodified product DOM; no CSS or result-text replacement"
+    },
+    {
+      "file": "02-topology-100pct.png",
+      "bytes": 70342,
+      "sha256": "86b466b300568779b7d7ba7ada20bb3edbef70049e85ad32a904ac2da3835f39",
+      "caption": "기본 session_demo.tf 구조도, 100% 확대의 실제 표시 영역",
+      "page_path": "/",
+      "css_bounds": {
+        "x": 23,
+        "y": 1277.90625,
+        "width": 1063,
+        "height": 650
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "device_scale_factor": 1.5,
+      "captured_at_utc": "2026-12-15T04:58:57.825715+00:00",
+      "render_source": "unmodified product DOM; no CSS or result-text replacement"
+    },
+    {
+      "file": "03-peering-inputs.png",
+      "bytes": 88788,
+      "sha256": "6564335f4eee60b2618e93f6543bb09543f939ca945e5687c3dccdc93da2ec94",
+      "caption": "설명서 6장: VPC Inventory 두 개와 Peering 연결 증거, 주소·포트 입력",
+      "page_path": "/peering",
+      "css_bounds": {
+        "x": 20,
+        "y": 68,
+        "width": 960,
+        "height": 418
+      },
+      "viewport": {
+        "width": 1000,
+        "height": 1000
+      },
+      "device_scale_factor": 1.5,
+      "captured_at_utc": "2026-12-15T04:58:58.971075+00:00",
+      "render_source": "unmodified product DOM; no CSS or result-text replacement"
+    },
+    {
+      "file": "04-peering-file-roles.png",
+      "bytes": 31984,
+      "sha256": "dcbb1858e9d2fd6b1e93381930b29ca8d2e6067bf9e6119506bbbef5a9e7afe2",
+      "caption": "출발지 VPC Inventory / 목적지 VPC Inventory / Peering 연결 증거의 별도 파일 칸",
+      "page_path": "/peering",
+      "css_bounds": {
+        "x": 37,
+        "y": 151,
+        "width": 926,
+        "height": 105
+      },
+      "viewport": {
+        "width": 1000,
+        "height": 1000
+      },
+      "device_scale_factor": 1.5,
+      "captured_at_utc": "2026-12-15T04:58:59.061874+00:00",
+      "render_source": "unmodified product DOM; no CSS or result-text replacement"
+    },
+    {
+      "file": "05-peering-result.png",
+      "bytes": 247501,
+      "sha256": "0d4f2a574b30fc0a63ef1d342a6a6003df2b1b286f5fc4b627f4e15369ec1e0f",
+      "caption": "Peering 분석 완료: 조건부 요청·응답 후보와 UNKNOWN 전체 세션을 원문 그대로 표시",
+      "page_path": "/peering",
+      "css_bounds": {
+        "x": 20,
+        "y": 502,
+        "width": 960,
+        "height": 1101
+      },
+      "viewport": {
+        "width": 1000,
+        "height": 1000
+      },
+      "device_scale_factor": 1.5,
+      "captured_at_utc": "2026-12-15T04:58:59.248621+00:00",
+      "render_source": "unmodified product DOM; no CSS or result-text replacement"
+    },
+    {
+      "file": "06-eks-inputs.png",
+      "bytes": 152211,
+      "sha256": "d53c916e4fa938c058b6e2115931b9f97b7b71ecde1369db459c61dab0e3099d",
+      "caption": "설명서 9.2: EKS Pod TCP 통신, 필수 JSON 3개·선택 Prefix List·namespace/Pod/포트",
+      "page_path": "/workloads",
+      "css_bounds": {
+        "x": 20,
+        "y": 87,
+        "width": 960,
+        "height": 760.28125
+      },
+      "viewport": {
+        "width": 1000,
+        "height": 1000
+      },
+      "device_scale_factor": 1.5,
+      "captured_at_utc": "2026-12-15T04:59:00.297243+00:00",
+      "render_source": "unmodified product DOM; no CSS or result-text replacement"
+    },
+    {
+      "file": "07-eks-file-roles.png",
+      "bytes": 47391,
+      "sha256": "396289a3d5aef42748920df5366e77a7059f1e7ddbbee94c50e58962e3f2409d",
+      "caption": "AWS Inventory / EKS Pod 증거 / NetworkPolicy / 선택 Prefix List 입력 칸",
+      "page_path": "/workloads",
+      "css_bounds": {
+        "x": 41,
+        "y": 317,
+        "width": 918,
+        "height": 236.5625
+      },
+      "viewport": {
+        "width": 1000,
+        "height": 1000
+      },
+      "device_scale_factor": 1.5,
+      "captured_at_utc": "2026-12-15T04:59:00.386179+00:00",
+      "render_source": "unmodified product DOM; no CSS or result-text replacement"
+    },
+    {
+      "file": "08-eks-result-summary.png",
+      "bytes": 143320,
+      "sha256": "e291c56b9c070502412a77c02d2aeb64c81a0815098d22374ff419f353fe6d0a",
+      "caption": "EKS 분석 완료 후 구성 관계와 실제 표시된 진단 요약",
+      "page_path": "/workloads",
+      "css_bounds": {
+        "x": 20,
+        "y": 863.28125,
+        "width": 960,
+        "height": 790.21875
+      },
+      "viewport": {
+        "width": 1000,
+        "height": 1000
+      },
+      "device_scale_factor": 1.5,
+      "captured_at_utc": "2026-12-15T04:59:00.525950+00:00",
+      "render_source": "unmodified product DOM; no CSS or result-text replacement"
+    },
+    {
+      "file": "09-eks-policy-path.png",
+      "bytes": 341257,
+      "sha256": "88c46a4a7f9bf7d32632b70b2802e0b7a4903d4e853bfab391bdea125ccf8512",
+      "caption": "AWS SG·NACL·라우팅과 Kubernetes NetworkPolicy의 실제 검사 경로",
+      "page_path": "/workloads",
+      "css_bounds": {
+        "x": 20,
+        "y": 1015.5,
+        "width": 960,
+        "height": 1785.3125
+      },
+      "viewport": {
+        "width": 1000,
+        "height": 1000
+      },
+      "device_scale_factor": 1.5,
+      "captured_at_utc": "2026-12-15T04:59:00.735039+00:00",
+      "render_source": "unmodified product DOM; no CSS or result-text replacement"
+    },
+    {
+      "file": "10-trace-input-1100.png",
+      "bytes": 108489,
+      "sha256": "d2ee5bdd9e496b9e936b90be1e63386e6ff5be627f02ca7a7490ac9e075f8559",
+      "caption": "1100px 실제 viewport: 출발지·목적지·포트와 명시적 가정, 5432 차단 분석 완료",
+      "page_path": "/",
+      "css_bounds": {
+        "x": 23,
+        "y": 572.71875,
+        "width": 1054,
+        "height": 414.03125
+      },
+      "viewport": {
+        "width": 1100,
+        "height": 1000
+      },
+      "device_scale_factor": 1.5,
+      "captured_at_utc": "2026-12-15T04:59:01.910478+00:00",
+      "render_source": "unmodified product DOM; no CSS or result-text replacement"
+    }
+  ],
+  "inputs": {
+    "peering_source_policy_candidate.json": "18f7a8847a0536c3ce967d7dd1335ef76e56e217f783a50a2f7fbd646fdc3272",
+    "peering_destination_policy_candidate.json": "92c3bbffc8a4188851a70c8d8ba8b498666beb7b3ea4666ce25907e8c3c78d0b",
+    "peering_connections.json": "ee062f9328ccce5f302a0a8958a6f60c9fe9c14d7d3a3b16b4d4ef74087796a2",
+    "eks_pod_inventory.json": "bb882fca6bc393e6d2c9f8f6fc27b3b49b1343e8b6d4b521fb121566112dc5e7",
+    "eks_policy_pods.json": "79ae224f9a41e83f17bb520830e0b43d051e3ccc87c3f0150f0ec83e0fa8136f",
+    "eks_network_policy_evidence.json": "c87d7911b078d05fef636c6d2cbbaa857cabd7dd63b8012a9d66aa239e44d5db"
+  },
+  "blocked_external_request_count": 0,
+  "runtime_files_verified_before": 173,
+  "browser_version": "158.0.8127.88",
+  "browser_executable_name": "chrome",
+  "runtime_files_verified_after": 173,
+  "completed_at_utc": "2026-12-15T04:59:02.238081+00:00",
+  "errors": [],
+  "status": "PASS"
+}

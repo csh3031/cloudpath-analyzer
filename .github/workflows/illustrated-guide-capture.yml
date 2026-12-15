@@ -1,0 +1,54 @@
+name: Capture actual RC6 user guide screens
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout capture tooling
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          path: qa
+          persist-credentials: false
+          sparse-checkout: tools/capture_manual_ui.py
+          sparse-checkout-cone-mode: false
+      - name: Checkout exact approved product commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: e61a79082d41ea0fb0f724358963de845f252967
+          path: product
+          persist-credentials: false
+      - name: Confirm browser and Korean font
+        shell: bash
+        run: |
+          test -x /opt/google/chrome/chrome
+          /opt/google/chrome/chrome --version
+          if ! fc-match 'sans:lang=ko' | rg -qi 'Noto.*CJK|Nanum|UnDotum'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+          fc-match 'sans:lang=ko'
+      - name: Install original hashed runtime dependencies and pinned QA tooling
+        shell: bash
+        run: |
+          python3.12 --version
+          python3.12 -m pip install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --require-hashes --no-deps --only-binary=:all: --target "$RUNNER_TEMP/cloudpath-capture-runtime" -r product/docker-requirements-runtime.lock
+          python3.12 -m pip install --disable-pip-version-check --no-cache-dir --index-url https://pypi.org/simple --no-deps --only-binary=:all: --target "$RUNNER_TEMP/cloudpath-capture-qa" playwright==1.62.0 greenlet==3.5.5 pyee==13.0.1 typing_extensions==4.16.0
+      - name: Capture documented synthetic flows without changing runtime
+        shell: bash
+        run: |
+          PYTHONPATH="$RUNNER_TEMP/cloudpath-capture-qa" python3.12 -B qa/tools/capture_manual_ui.py --source product --dependencies "$RUNNER_TEMP/cloudpath-capture-runtime" --browser-executable /opt/google/chrome/chrome --output capture-output --port 19188
+      - name: Preserve screenshots and minimal receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cloudpath-rc6-actual-ui-captures
+          path: |
+            capture-output/*.png
+            capture-output/capture-receipt.json
+          if-no-files-found: error
+          retention-days: 14

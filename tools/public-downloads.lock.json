@@ -1,7 +1,7 @@
 {
   "schema": "cloudpath-public-downloads-v1",
   "ready_for_verification": true,
-  "note": "Final public release asset URLs, byte counts and SHA-256 were confirmed against the published assets before enabling anonymous GET verification.",
+  "note": "Illustrated user guide and current public links: release asset byte counts and SHA-256 confirmed before anonymous GET verification.",
   "targets": [
     {
       "id": "portfolio_pdf",
@@ -18,9 +18,9 @@
     {
       "id": "user_guide_pdf",
       "kind": "pdf",
-      "url": "https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_User_Guide_KO.pdf",
-      "expected_bytes": 204494,
-      "expected_sha256": "977a158e128334d9842a53697b88e21266a130a7225cc15f6bd9b45eb2c1ded5"
+      "url": "https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_User_Guide_KO_Rev2.pdf",
+      "expected_bytes": 1807579,
+      "expected_sha256": "47cf53563049c160309058c265f68775ed3dfff1b19d73da886d6236b9494cd3"
     }
   ]
 }
