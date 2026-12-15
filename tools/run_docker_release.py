@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = 'cloudpath-r6-public'
@@ -15,6 +16,16 @@ REPOSITORY = 'csh3031/cloudpath-analyzer'
 
 def command(*args, **kwargs):
     return subprocess.run(list(args), check=True, cwd=ROOT, **kwargs)
+
+
+def stop_child(process):
+    if process is not None and process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
 
 
 def verify_bundle():
@@ -63,16 +74,35 @@ def main():
     if sha256(relay.read_bytes()).hexdigest() != lock['helper_files']['scripts/docker_loopback.py']:
         raise ValueError('The original R6 loopback relay was modified')
     command('docker', 'version', stdout=subprocess.DEVNULL)
+    existing = command(*base, 'ps', '-aq', capture_output=True, text=True).stdout.strip()
+    if existing:
+        raise ValueError('A CloudPath container already exists. Stop that instance with STOP_DOCKER.sh before starting another one')
     if not args.offline:
         print('[PREPARE] Downloading the fixed public Docker image...', flush=True)
         command('docker', 'pull', '--platform', 'linux/amd64', image)
-    command(*base, 'up', '-d', '--pull', 'never', '--no-build')
-    print('[START] Opening the local relay. Keep this window open. Ctrl+C stops the app.', flush=True)
+    relay_process = None
+    container_wait = None
     try:
-        command(sys.executable, '-B', str(relay), '--compose', str(compose), '--project', PROJECT)
+        command(*base, 'up', '-d', '--pull', 'never', '--no-build')
+        container = command(*base, 'ps', '-q', 'analyzer', capture_output=True, text=True).stdout.strip()
+        if not re.fullmatch(r'[0-9a-f]{12,64}', container):
+            raise ValueError('Could not identify the CloudPath container started by this launcher')
+        print('[START] Opening the local relay. Keep this window open. Ctrl+C stops the app.', flush=True)
+        relay_process = subprocess.Popen(
+            [sys.executable, '-B', str(relay), '--compose', str(compose), '--project', PROJECT], cwd=ROOT)
+        container_wait = subprocess.Popen(
+            ['docker', 'wait', container], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while relay_process.poll() is None and container_wait.poll() is None:
+            time.sleep(0.2)
+        if relay_process.poll() not in (None, 0):
+            raise subprocess.CalledProcessError(relay_process.returncode, relay_process.args)
+        if container_wait.poll() not in (None, 0):
+            raise subprocess.CalledProcessError(container_wait.returncode, container_wait.args)
     except KeyboardInterrupt:
         pass
     finally:
+        stop_child(relay_process)
+        stop_child(container_wait)
         command(*base, 'down')
 
 
