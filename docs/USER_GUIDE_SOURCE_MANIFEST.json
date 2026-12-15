@@ -322,7 +322,11 @@
     "new_execution": false
   },
   "docker_documentation": {
-    "status": "PENDING_PUBLICATION_REVIEW",
-    "note": "Publication and fresh pull status are updated separately by the release coordinator."
+    "status": "PUBLISHED_ANONYMOUS_PULL_AND_PUBLIC_LAUNCHER_VERIFIED",
+    "note": "Public image pull and actual launcher start/UI response/complete stop were verified in a GitHub Actions execution environment; independent-user-PC and OS acceptance remain open.",
+    "public_install_evidence_url": "https://github.com/csh3031/cloudpath-analyzer/actions/runs/49461866472",
+    "verification_environment": "GitHub Actions execution environment",
+    "independent_user_pc_acceptance_completed": false,
+    "independent_os_acceptance_completed": false
   }
 }

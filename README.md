@@ -1,13 +1,12 @@
 # CloudPath Analyzer
 
+[포트폴리오 다운로드](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_Portfolio_Rev2.pdf) | [GitHub 저장소](https://github.com/csh3031/cloudpath-analyzer) | [사용자 설명서 다운로드](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_User_Guide_KO.pdf)
+
 **AWS 네트워크 구성을 불러와 구조와 예상 통신 경로, 차단 근거를 함께 살펴보는 로컬 분석기입니다.**
 
 Terraform 코드에서 VPC·Subnet·Route Table·Security Group·Network ACL이 각각 올바르게 보이더라도, 하나의 요청이 어디에서 막히는지 파악하려면 리소스 사이의 관계와 정책을 함께 읽어야 합니다. CloudPath Analyzer는 이 구성을 구조도로 펼치고, 선택한 통신 시나리오의 요청·응답 경로와 판단 근거를 연결해 보여 줍니다.
 
 현재 버전은 **[v1.0.0-rc.6 사전 릴리스](https://github.com/csh3031/cloudpath-analyzer/releases/tag/v1.0.0-rc.6)**입니다.
-
-<!-- PORTFOLIO_REV2_GATE: CloudPath_Analyzer_Portfolio_Rev2.pdf와 CloudPath_Analyzer_Resume_Summary_Rev2.pdf의 공개 다운로드 확인 후 두 PDF 링크를 교체한다. 확인 전에는 기존 공개 파일 링크를 유지한다. -->
-[포트폴리오 PDF](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_Portfolio.pdf) · [이력서 첨부용 한쪽 요약](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_Resume_Summary.pdf) · [사용자 설명서](docs/USER_GUIDE_KO.md)
 
 ## 주요 기능
 
@@ -22,8 +21,7 @@ Terraform 코드에서 VPC·Subnet·Route Table·Security Group·Network ACL이 
 
 ## Docker로 시작하기
 
-<!-- PUBLICATION_GATE: Docker Hub 태그·digest의 익명 확인과 launcher ZIP 공개가 끝나면 아래 준비 중 문단을 제거한다. 아직 확인되지 않은 게시 완료를 주장하지 않는다. -->
-> **Docker 배포 준비 중입니다.** 이미지와 실행 도구의 공개 확인이 끝나면 아래 순서로 사용할 수 있습니다. 지금 실행하려면 아래의 Windows 포터블 버전을 이용할 수 있습니다.
+공개 이미지의 익명 다운로드와 실제 실행 도구의 시작·기본 화면 응답·종료를 확인했습니다. 아래 순서로 로컬에서 실행할 수 있습니다.
 
 Linux 또는 Windows의 WSL에서 **Docker, Compose v2, Python 3.10 이상**을 준비합니다. Windows에서는 Docker Desktop의 Linux 컨테이너와 WSL 연동을 사용합니다. 제공 이미지는 `linux/amd64`입니다.
 
@@ -74,7 +72,7 @@ Docker 환경을 준비하지 않고 먼저 살펴보려면 [Windows x64 포터�
 
 기본 네트워크 구조와 경로는 **Terraform HCL, 저장 Plan JSON, 정규화한 Inventory JSON**을 입력으로 사용합니다. 프로젝트 ZIP에는 분석할 구성 파일만 넣습니다.
 
-서비스별 검토에는 해당 서비스의 구성·정책·연결 관계를 설명하는 JSON이 더 필요할 수 있습니다. 예를 들어 ELB 검토에는 Listener·Target Group·규칙 자료가, ECS/EKS 검토에는 Task·Pod·Service와 네트워크 관계 자료가 사용됩니다. 필요한 파일과 입력칸은 [사용자 설명서](docs/USER_GUIDE_KO.md)에 서비스별로 정리했습니다.
+서비스별 검토에는 해당 서비스의 구성·정책·연결 관계를 설명하는 JSON이 더 필요할 수 있습니다. 예를 들어 ELB 검토에는 Listener·Target Group·규칙 자료가, ECS/EKS 검토에는 Task·Pod·Service와 네트워크 관계 자료가 사용됩니다. 필요한 파일과 입력칸은 [사용자 설명서 웹 원문](https://github.com/csh3031/cloudpath-analyzer/blob/chore/repository-cleanup-r6/docs/USER_GUIDE_KO.md)에 서비스별로 정리했습니다.
 
 분석 파일에 자격증명, Terraform state, 비밀값을 포함하지 마세요. 처음에는 설명서의 합성 예제로 입력 방식과 결과를 확인하는 것이 좋습니다.
 
@@ -102,6 +100,12 @@ CloudPath의 결과는 **구성과 가정에 대한 정적 예측**입니다. �
 
 프로젝트 라이선스는 아직 지정하지 않았습니다. 배포물에 포함된 Python과 의존성의 기존 라이선스 문서는 보존합니다.
 
+## 보조 자료
+
+- [이력서용 한쪽 요약 Rev2](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_Resume_Summary_Rev2.pdf)
+- [합성 예제 ZIP](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/cloudpath-rc6-user-guide-examples.zip)
+- [최신 배포 파일 체크섬](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/RELEASE_ASSET_SHA256SUMS_REV2.txt) · [최초 공개 파일 체크섬](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/RELEASE_ASSET_SHA256SUMS.txt)
+
 ## 개발 기술과 문서
 
 | 영역 | 구성 |
@@ -109,22 +113,24 @@ CloudPath의 결과는 **구성과 가정에 대한 정적 예측**입니다. �
 | 분석 엔진·로컬 서버 | Python |
 | Terraform 입력 해석 | python-hcl2, Lark |
 | 사용자 화면 | HTML, JavaScript, SVG |
-| 실행 환경·배포 준비 | Docker, Compose, GitHub Actions |
+| 실행 환경·배포 | Docker, Compose, GitHub Actions |
 | 검수 | Python·JavaScript 회귀, 합성 입력, 브라우저 및 실행 환경 검토 |
 
-[사용자 설명서](docs/USER_GUIDE_KO.md) · [개발자 스크립트 안내](docs/SCRIPT_INDEX.md) · [설계 비전](PROJECT_VISION.md)
+[사용자 설명서 웹 원문](https://github.com/csh3031/cloudpath-analyzer/blob/chore/repository-cleanup-r6/docs/USER_GUIDE_KO.md) · [개발자 스크립트 안내](docs/SCRIPT_INDEX.md) · [설계 비전](PROJECT_VISION.md)
 
 <details>
 <summary>검증 기록과 상세 개발 문서</summary>
 
 - [릴리스별 검증 기록](https://github.com/csh3031/cloudpath-analyzer/releases/tag/v1.0.0-rc.6)
+- [새 Docker 이미지의 공개 실행 확인](https://github.com/csh3031/cloudpath-analyzer/actions/runs/49461866472)
 - [지원 범위](docs/CLOUDPATH_V1_RELEASE_SCOPE.md)
 - [보안 구조](docs/CLOUDPATH_SECURITY_ARCHITECTURE.md)
 - [독립 환경 검수 기준](docs/CLOUDPATH_PHASE8_SECURITY_ACCEPTANCE.md)
 - [개발·검수 추적 대장](docs/CLOUDPATH_TECHNICAL_DEBT.md)
 - [과거 적용·인계 자료](archive/README.md)
 - [원본 소스 검토용 ZIP](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/cloudpath-r6-release-candidate.zip)
-- [배포 파일 무결성 목록](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/RELEASE_ASSET_SHA256SUMS.txt)
+
+새 Docker 이미지의 익명 다운로드·실행 도구 시작·기본 화면 응답·완전 종료는 GitHub Actions 실행 환경에서 확인했습니다. 새로 만든 빈 Docker 로그인 설정을 사용했으며 로컬 이미지 캐시는 재사용할 수 있었습니다. 별도 PC 설치·복구와 운영체제 격리의 전체 검증은 위의 남은 과제로 유지합니다.
 
 과거 문서는 작성 당시의 개발·검수 상태를 담고 있습니다. 현재 사용 방법은 위 실행 안내와 사용자 설명서를 기준으로 확인합니다.
 
