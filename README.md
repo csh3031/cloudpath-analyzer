@@ -1,6 +1,6 @@
 # CloudPath Analyzer
 
-[포트폴리오 다운로드](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_Portfolio_Rev2.pdf) | [GitHub 저장소](https://github.com/csh3031/cloudpath-analyzer) | [사용자 설명서 다운로드](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_User_Guide_KO.pdf)
+[포트폴리오 다운로드](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_Portfolio_Rev2.pdf) | [GitHub 저장소](https://github.com/csh3031/cloudpath-analyzer) | [사용자 설명서 다운로드](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_User_Guide_KO_Rev2.pdf)
 
 **AWS 네트워크 구성을 불러와 구조와 예상 통신 경로, 차단 근거를 함께 살펴보는 로컬 분석기입니다.**
 
@@ -72,7 +72,7 @@ Docker 환경을 준비하지 않고 먼저 살펴보려면 [Windows x64 포터�
 
 기본 네트워크 구조와 경로는 **Terraform HCL, 저장 Plan JSON, 정규화한 Inventory JSON**을 입력으로 사용합니다. 프로젝트 ZIP에는 분석할 구성 파일만 넣습니다.
 
-서비스별 검토에는 해당 서비스의 구성·정책·연결 관계를 설명하는 JSON이 더 필요할 수 있습니다. 예를 들어 ELB 검토에는 Listener·Target Group·규칙 자료가, ECS/EKS 검토에는 Task·Pod·Service와 네트워크 관계 자료가 사용됩니다. 필요한 파일과 입력칸은 [사용자 설명서 웹 원문](https://github.com/csh3031/cloudpath-analyzer/blob/chore/repository-cleanup-r6/docs/USER_GUIDE_KO.md)에 서비스별로 정리했습니다.
+서비스별 검토에는 해당 서비스의 구성·정책·연결 관계를 설명하는 JSON이 더 필요할 수 있습니다. 예를 들어 ELB 검토에는 Listener·Target Group·규칙 자료가, ECS/EKS 검토에는 Task·Pod·Service와 네트워크 관계 자료가 사용됩니다. 필요한 파일과 입력칸은 [사용자 설명서 웹 원문](https://github.com/csh3031/cloudpath-analyzer/blob/docs/illustrated-guide-rc6/docs/USER_GUIDE_KO.md)에 서비스별로 정리했습니다.
 
 분석 파일에 자격증명, Terraform state, 비밀값을 포함하지 마세요. 처음에는 설명서의 합성 예제로 입력 방식과 결과를 확인하는 것이 좋습니다.
 
@@ -102,9 +102,9 @@ CloudPath의 결과는 **구성과 가정에 대한 정적 예측**입니다. �
 
 ## 보조 자료
 
-- [이력서용 한쪽 요약 Rev2](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_Resume_Summary_Rev2.pdf)
+- [프로젝트 한쪽 요약](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/CloudPath_Analyzer_Project_Summary.pdf)
 - [합성 예제 ZIP](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/cloudpath-rc6-user-guide-examples.zip)
-- [최신 배포 파일 체크섬](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/RELEASE_ASSET_SHA256SUMS_REV2.txt) · [최초 공개 파일 체크섬](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/RELEASE_ASSET_SHA256SUMS.txt)
+- [최신 배포 파일 체크섬](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/RELEASE_ASSET_SHA256SUMS_REV3.txt) · [최초 공개 파일 체크섬](https://github.com/csh3031/cloudpath-analyzer/releases/download/v1.0.0-rc.6/RELEASE_ASSET_SHA256SUMS.txt)
 
 ## 개발 기술과 문서
 
@@ -116,7 +116,7 @@ CloudPath의 결과는 **구성과 가정에 대한 정적 예측**입니다. �
 | 실행 환경·배포 | Docker, Compose, GitHub Actions |
 | 검수 | Python·JavaScript 회귀, 합성 입력, 브라우저 및 실행 환경 검토 |
 
-[사용자 설명서 웹 원문](https://github.com/csh3031/cloudpath-analyzer/blob/chore/repository-cleanup-r6/docs/USER_GUIDE_KO.md) · [개발자 스크립트 안내](docs/SCRIPT_INDEX.md) · [설계 비전](PROJECT_VISION.md)
+[사용자 설명서 웹 원문](https://github.com/csh3031/cloudpath-analyzer/blob/docs/illustrated-guide-rc6/docs/USER_GUIDE_KO.md) · [개발자 스크립트 안내](docs/SCRIPT_INDEX.md) · [설계 비전](PROJECT_VISION.md)
 
 <details>
 <summary>검증 기록과 상세 개발 문서</summary>

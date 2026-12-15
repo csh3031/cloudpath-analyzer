@@ -1,10 +1,11 @@
-name: Verify the three final public download links
+name: Verify current public project downloads
 
 on:
   push:
-    branches: [chore/repository-cleanup-r6]
+    branches: [chore/repository-cleanup-r6, docs/illustrated-guide-rc6]
     paths:
       - tools/public-downloads.lock.json
+      - tools/project-summary-download.lock.json
 
 permissions:
   contents: read
@@ -15,7 +16,7 @@ concurrency:
 
 jobs:
   verify-public-links:
-    if: github.repository == 'csh3031/cloudpath-analyzer' && github.ref == 'refs/heads/chore/repository-cleanup-r6'
+    if: github.repository == 'csh3031/cloudpath-analyzer' && (github.ref == 'refs/heads/chore/repository-cleanup-r6' || github.ref == 'refs/heads/docs/illustrated-guide-rc6')
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -35,5 +36,27 @@ jobs:
         with:
           name: cloudpath-public-downloads-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/public-link-verification-receipt.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Verify the renamed project summary without login
+        run: |
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          from tools.verify_public_links import verify_target
+          target = json.loads(Path('tools/project-summary-download.lock.json').read_text())
+          result = verify_target(target)
+          Path('dist/project-summary-public-receipt.json').write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n')
+          print(json.dumps(result, ensure_ascii=False, indent=2))
+          raise SystemExit(0 if result['status'] == 'PASS' else 1)
+          PY
+
+      - name: Preserve the project summary verification receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cloudpath-project-summary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/project-summary-public-receipt.json
           if-no-files-found: error
           retention-days: 30
