@@ -541,8 +541,8 @@
       "unified_external_evidence_web_panel",
       "file_drop_zones"
     ],
-    "verified_tests": 8306,
-    "verification_basis": "user_h2g1af_report_and_reconstructed_snapshot",
+    "verified_tests": 9252,
+    "verification_basis": "user_h2g1ao_report_and_reconstructed_snapshot",
     "next": [
       "7-G5-S0_design_only",
       "7-G5c",
@@ -559,9 +559,9 @@
       "verified_final_ui_theme",
       "broader_aws_inventory_integrated_analysis_and_live_validation"
     ],
-    "verified_phase": "7-H2g.1af",
-    "latest_script_provided_phase": "7-H2g.1ag",
-    "latest_full_test_target": 8390,
+    "verified_phase": "7-H2g.1av",
+    "latest_script_provided_phase": "7-H2g.1aw",
+    "latest_full_test_target": 9284,
     "latest_full_test_target_verified": false,
     "verification_notes": [
       "Historical: Phase 6-1-3 initial and first fix rolled back after 283 PASS / 1 FAIL; later visual output reported.",
@@ -641,7 +641,22 @@
       "H2g.1x user report 7723 Python / 237 JS / 14 fixed expressions / 923 reconstructed hashes, prior IDs retained, 23169 passed phase records. H2g.1y local 41 new PASS, selected 294 PASS (1 existing actual HCL test deselected after confirmed missing hcl2 failure), JS237 PASS, local collection 7723→7764, no ID loss. Full user gate pending. No debt closed.",
       "H2g.1y user report 7764 Python / 237 JS / 14 fixed expressions / 925 reconstructed hashes; prior IDs retained, 23292 passed phase records. H2g.1z candidate: 49 new, focused 347 PASS after 2 existing HCL exclusions, JS237, collection 7813, prior local IDs retained; full user gate pending.",
       "H2g.1z user evidence 7813 Python / 237 JS / 14 fixed expressions / 926 reconstructed hashes; prior IDs retained, 23439 passed phase records. H2g.1aa candidate: 56 new, focused 383 PASS after exact 8 existing HCL dependency exclusions, JS237, collection 7869, prior local IDs retained; full user gate pending.",
-      "H2g.1af user evidence 8306 Python / 237 JS / 14 fixed expressions / 933 reconstructed hashes; H2g.1ag candidate 8390 Python collection; new 84/84 PASS, existing local phase outcomes unchanged; existing environment failures remain. User full gate pending."
+      "H2g.1af user evidence 8306 Python / 237 JS / 14 fixed expressions / 933 reconstructed hashes; H2g.1ag candidate 8390 Python collection; new 84/84 PASS, existing local phase outcomes unchanged; existing environment failures remain. User full gate pending.",
+      "H2g.1ag user evidence 8390 Python / 237 JS / 14 fixed expressions / 934 reconstructed hashes; push log 68d8c40 main=origin/main. H2g.1ah integrated B candidate: 8445 collection, new 55/55 PASS, existing local phase outcomes unchanged; user full gate pending. No actual AWS or release approval.",
+      "H2g.1ah user evidence 8445 Python / 237 JS / 14 fixed expressions / 935 reconstructed hashes; H2g.1ai integrated C candidate: 8501 collection, new 56/56 PASS, existing local phase outcomes unchanged; user full gate pending. No actual AWS or release approval.",
+      "H2g.1ai user evidence 8501 Python / JS237 / 14 fixed expressions / 937 reconstructed hashes; H2g.1aj corrected D candidate 8542 collection; new 41/41 PASS; previous candidate 5 conflicts resolved without changing existing tests; sharded ordinary-user local 8385 PASS/157 FAIL, no prior PASS to FAIL, 12 earlier FAIL to PASS confirmed on prior baseline rerun. Full user gate pending.",
+      "H2g.1aj user evidence 8542 Python / JS237 / 14 fixed expressions / 938 reconstructed hashes; H2g.1ak integrated E candidate 8579 collection, new 37/37 PASS, prior local phase outcomes unchanged in same-condition sharded comparison. User full gate pending; no live AWS or release approval.",
+      "H2g.1ak user evidence 8579 Python / JS237 / 14 fixed expressions / 939 reconstructed hashes; H2g.1al integrated F candidate 8675 collection, new 96/96 PASS, existing phase outcomes unchanged in sharded comparison. New explicit single-provider/data/policy static profiles require additional complete evidence; no live AWS or release approval.",
+      "H2g.1al user evidence 8675 Python / JS237 / 14 fixed expressions / 942 reconstructed hashes; H2g.1am candidate 8745 collection, new 70/70 PASS, existing phase outcomes unchanged in sharded comparison. Exact repeated Plan and single declared HCL alias profiles; no live AWS or release approval.",
+      "H2g.1am user evidence 8745 Python / JS237 / 14 fixed expressions / 945 reconstructed hashes; H2g.1an candidate 8797 collection, new 52/52 PASS; existing phase outcomes unchanged in full same-condition comparison. Explicit local module provider remaps only; no live AWS or release approval.",
+      "H2g.1an user evidence 8797 Python / JS237 / 14 fixed expressions using accepted replacement Plan / 946 reconstructed hashes; H2g.1ao candidate 8881 collection, new 84/84 PASS, no existing phase changes in same-condition full comparison; user apply pending. No live AWS or release approval.",
+      "H2g.1ao user 8881/JS237/14 fixed expressions/948 reconstructed hashes verified. H2g.1ap user apply pending; local new 70 pass, candidate full vs archived exact-source baseline no prior outcome change.",
+      "H2g.1ap user 8951 Python/JS237/14 fixed expressions/949 reconstructed hashes verified. H2g.1aq candidate 9031 collection, new 80/80 PASS; same-condition full ordinary-user comparison retains every prior ID/phase outcome. User apply pending. No actual AWS or release approval.",
+      "1aq 사용자 보고서 9031 Python/237 JS/951 복원 SHA/14 고정식 MATCH, 27093 phase PASS 및 기존 8951 ID 보존. 1ar 후보: 명시 문자열 Data Source selector 변수의 선언·기본값 또는 선택 tfvars·Plan 변수값·참조를 대조. root 및 선택 ZIP, single/count/map, 기존 임시 투영에 한정. 원본·admission 불변. 신규 41 PASS, 집중 301 PASS, JS237 PASS. 제작 환경 전체 회귀는 시간 제한으로 미완료; 사용자 전후 전체 무실패와 exact ID/target SHA/14식 비교 필수. 신규 공식 Terraform 및 실제 HCL 파서, AWS, Native 브라우저 미수행. 중첩 HCL data·복합 및 미확정 표현식·비활성 선언·잔여 정책 입력 및 예측 제약조건 잔여. H2 EXIT NOT_READY, live DENIED, release PENDING.",
+      "1ar 사용자 9072 Python/237 JS/952 복원 SHA/14 고정식 MATCH, 27216 phase PASS 및 기존 9031 ID 보존. 1as 통합 M 후보: HCL Data Source와 일반 명시 변수(기존 bounded literal type evaluator), literal count/map 관리 인스턴스 및 동일 scope Data Source, local nested Module과 literal count/map Module instance, 기존 단일 root Provider default/alias remap을 통합. 각 scope의 정확한 선언·Plan instance·schema·source·typed consumer field를 대조하고, 복사된 선언만 치환하여 기존 Module 확장기/정적 세션 비교를 재사용. 동일 source 재사용 시 치환 결과 모순 제한. 외부 data lookup, 새 native identity, 원본/admission 변경 없음. 신규 89/89 PASS; 집중 전 720 PASS/10 FAIL, 후 809 PASS/10 FAIL(같은 10개 hcl2 부재), JS237 PASS. 제작 환경 전체 회귀 및 실제 HCL parser/공식 Terraform 신규 검증 미수행. 사용자 전후 전체 회귀·exact prior IDs·목표 해시·기존 14식 비교 필수. 동일 scope managed ID 대응과 직접 typed field에 한정; child variable selector, cross-module data 참조, 외부 data identity, 복수 실제 Provider 문맥 및 미확정/비활성 선언은 완료 아님. 반복 Module count/map 검수는 단일 instance, 중첩 1~2단 synthetic parser shape 기준. H2 EXIT NOT_READY, live DENIED, release PENDING. M~O 3회 종료 목표 및 부채 17개 전량 청산 유지; 필수 결함은 다음 통합 N 범위에서 보완, H3/H4/8 책임 중복 구현 금지.",
+      "1as 사용자 9161 Python/237 JS/953 복원 SHA/14 고정식 MATCH, 27483 phase PASS, 기존 9072 ID exact 보존. 1at 통합 N 후보: HCL 로컬 자식 Module의 Data Source ID selector를 명시 문자열 기본값/직접 literal 호출 인수/검증된 부모 변수 전달로 한정하고, 제공된 configuration variable 및 argument expression과 값·타입·민감도·동일 scope Plan 관리 ID를 대조. 1~2계층 테스트 및 기존 원본/admission 불변. HCL 정책 선언에 기존 bounded evaluator를 재사용하여 IPv6 CIDR/ICMP type·code/관리 Prefix List 주소군·용량·CIDR의 명시 표현식 입력 보완. IPv6 endpoint/실효 통신 및 prefix membership 조회를 추가하지 않음. 비활성 root/Module resource 및 data declaration에서 정확한 whole var/local 참조의 미선언 여부 및 literal null 반복 조건을 값 평가 없이 탐지. 비활성 인스턴스 생성 없음; schema/복합 표현식 전체 유효성 추정 금지. 신규 66/66 PASS (198/198 phase); 집중 전 2595 PASS/38 FAIL, 후 2661 PASS/38 FAIL, 2633 기존 ID/phase 결과 완전 동일; JS237 PASS. 제작 환경 전체 회귀 미수행, 실제 HCL parser 미설치로 38개 실패. 신규 테스트는 synthetic parser shape 기반. 사용자 전후 전체 PASS/9161 exact prior IDs/954 target hashes/기존 14식 비교 필수; 실패 롤백. H2 EXIT NOT_READY; live DENIED, release PENDING. 다음 O에서 대표 복합 입력, 기존 복합/null 및 CP-PRED-01 입력부, 비활성 참조·미확정·외부 ID·교차 scope·복수 Provider·다중 HCL 반복 Module의 제한과 필수 요구사항을 대조하며 종료 판정. 기존 지원되지 않은 optional(T) 무기본값 null, 복수 Provider 문맥 및 cross-scope/외부 data ID는 구현 완료 아님. 필수 요구사항이면 해결 전 승격/종료 금지; H3/H4/8 기존 책임은 유지. 모든 부채 17개 유지.",
+      "H2 종료 O 실제 HCL 9 probe 중 정상 3개 실패, 부정 6개 PASS; 기존 9227 Python/237 JS/954 SHA 및 14 고정식 PASS, 원본 불변. 진단 추적 재현: DECLARED_PROVIDER_AND_ADDRESSES, provider 요구 객체 키 `\"source\"` (따옴표 포함)와 기존 `source` 기대 차이로 정상 선언이 NOT_COMPARABLE. 1av O 복구 후보: Terraform required_providers 내부의 정확한 literal source/version/configuration_aliases 키만 정규화하고 충돌 시 차단. 업로드 root/child 및 통합 선언 비교 파싱 경계에서 동일 helper 사용, 일반 맵/값/외부 조회/미확정 처리 및 보안 계약 불변. 신규 25/25 PASS (75 phase): 진단 형태 재구성 9개 포함. 집중 1529 PASS/25 FAIL -> 1554 PASS/25 FAIL, 기존 1554 ID/실행 단계 결과 동일; JS 237 PASS. 제작 환경 승인 hcl2 미설치; 실제 O 9개 재실행 미수행, 전체 회귀 미수행. 사용자 전후 전체 PASS 및 동일 기존 JS 결과, 14 고정식, 변경하지 않은 실제 O 9/9 PASS 필수; 실패 시 롤백. H2 EXIT PENDING_REQUIREMENT_REVIEW, AWS DENIED, 출시 PENDING; 공식 Terraform 신규 생성·실제 AWS 실측 아님. CP-DEBT 17개 유지; H2 종료 후 GitHub 동기화와 Codex H3/H4 이관.",
+      "1av 사용자 전체 9252 Python / JS237, 27756 phase, O 실제 HCL 9/9, 955 해시 복원, 기존 고정 14식 MATCH. 1aw 후보: object optional(T) 및 optional(T,null)의 미입력/명시 null을 typed null로 보존하고 확정된 sibling 선택 허용. 미확정·민감 값의 null 치환 금지, 필수 필드 null/정책 필드 미확정 제한 유지. 기존 historical 4 case는 동일 ID와 새 정확값 단언으로 갱신. 기존 inactive syntax audit를 공급 schema 비교에 재사용하여 literal zero Module/Resource의 미선언 var/local과 필수 필드 gap 함께 표기; 비활성 인스턴스 생성/Provider 실행 없음. 기존 alias/partition 선언 비교와 원본 불변성 유지. 신규 32개(합성30 PASS, 실제 HCL2 미실행: hcl2 부재 실패), 집중 기존 605 PASS/10 FAIL -> 전체 635 PASS/12 FAIL, 기존 615 ID/phase 결과 동일. JS237 PASS, 전체 수집9284, 전체 실행 미수행. 사용자 전체 전후 회귀 및 실제 O 9개, 신규 실제 HCL2 필수. R01/R03 대표 범위 보강이며 전 언어/Provider validate 재현 아님. R04 다중 provider 및 외부·교차 scope 공급 관계 실효 분석은 현재 제한; 필수 여부/연계 책임 최종 심사 전 H2 종료 미승인. 기존 H3/H4 책임, SEC/S8 및 모든 17 부채 전량 청산 유지. 상세 운영 로깅 CP-ENH-OBS-001은 V1 이후 별도 과제이며 필수 오류 진단 및 보안 증거 의무 유지. AWS DENIED, 출시 PENDING."
     ],
     "baseline_commit": "09f1184118232c44b7cb469439f08f379b8a55be",
     "baseline_archive_sha256": "83eba76197df0525df524bf72b8239e5af3cebd2192920924f0a3aea3c639644",
@@ -671,12 +686,12 @@
       "guide": "docs/PHASE_6_3_ACCEPTANCE.md"
     },
     "current_verified_baseline": {
-      "phase": "7-H2g.1af",
-      "python_pass": 8306,
+      "phase": "7-H2g.1am",
+      "python_pass": 8745,
       "javascript_pass": 237,
       "topology_pass": 5,
       "topology_included_in_python": true,
-      "source_files": "RECONSTRUCTED_933_SHA_MATCH_NOT_NEW_USER_EXPORT",
+      "source_files": "RECONSTRUCTED_945_SHA_MATCH_NOT_NEW_USER_EXPORT",
       "browser_core_pass": 19,
       "browser_core_total": 19,
       "browser_full_verified": false,
@@ -695,14 +710,16 @@
       "collector_counter_calibration": "ISOLATED_COUNTER_CALIBRATION_PASS",
       "collector_final_security_verified": false,
       "collector_syscall_observation": "SYSCALL_OBSERVATION_PARTIAL_PASS",
-      "snapshot_files": 933,
-      "source_files_last_reported": 724,
-      "source_files_last_reported_phase": "7-H2f.5al",
+      "snapshot_files": 945,
+      "source_files_last_reported": 945,
+      "source_files_last_reported_phase": "7-H2g.1am",
       "collector_offline_os_pilot": "OFFLINE_OS_BOUNDARY_PARTIAL_PASS",
       "focused_pass_evidence_phase": "7-H2f.5al",
       "iam_s3_pass_evidence_phase": "7-H2f.5al",
       "topology_pass_evidence_phase": "7-H2f.5al",
-      "collector_offline_identity_pilot": "OFFLINE_ANALYZER_IDENTITY_PARTIAL_PASS"
+      "collector_offline_identity_pilot": "OFFLINE_ANALYZER_IDENTITY_PARTIAL_PASS",
+      "last_reported_git_commit": "68d8c40",
+      "last_reported_git_phase": "7-H2g.1ag"
     },
     "g5e4_integration": {
       "status": "USER_REGRESSION_VERIFIED",
@@ -5683,7 +5700,7 @@
       "phase_records": 24918
     },
     "h2g_1ag": {
-      "status": "PENDING_USER_APPLY",
+      "status": "USER_APPLY_VERIFIED",
       "scope": "Integrated A: exact structural conditions, scoped opaque references, composite constructors and traversal, known loop predicate/index and explicit non-nullable default fallback; static policy linkage",
       "baseline_python": 8306,
       "target_python": 8390,
@@ -5709,7 +5726,7 @@
       "javascript": 237,
       "snapshot_files_before": 933,
       "snapshot_files_after": 934,
-      "official_expression_comparison": "PENDING_USER_FIXED_FIXTURE",
+      "official_expression_comparison": "USER_FIXED_FIXTURE_14_MATCH",
       "new_expression_official_execution": "NOT_PERFORMED",
       "h2_exit_status": "NOT_READY",
       "debt_changed": [
@@ -5724,7 +5741,725 @@
       "debt_deferred": 0,
       "actual_aws": "NOT_PERFORMED",
       "live_admission": "DENIED",
-      "release_approval": "PENDING"
+      "release_approval": "PENDING",
+      "user_report_sha256": "ad1859717c8a09b592dee540a9a5251c9afbc0b408cb92b5305928f1f3083500",
+      "user_git_push_log": "68d8c40 main=origin/main"
+    },
+    "h2g_1ah": {
+      "status": "USER_REGRESSION_VERIFIED",
+      "scope": "Integrated B: inactive declaration and provider/data template evidence, exact visible managed address comparison, conservative policy projection",
+      "baseline_python": 8390,
+      "target_python": 8445,
+      "new_python_tests": 55,
+      "local_new_pass": 55,
+      "local_before": {
+        "passed": 7851,
+        "failed": 474,
+        "skipped": 17,
+        "errors": 48
+      },
+      "local_after": {
+        "passed": 7906,
+        "failed": 474,
+        "skipped": 17,
+        "errors": 48
+      },
+      "local_existing_id_loss": 0,
+      "local_existing_phase_outcome_change": 0,
+      "local_user_hashed_id_difference_each_direction": 53,
+      "local_user_id_difference_cause": "NOT_DETERMINED",
+      "changed_prior_test_fixtures": 1,
+      "javascript": 237,
+      "snapshot_files_before": 934,
+      "snapshot_files_after": 935,
+      "official_expression_comparison": "USER_FIXED_FIXTURE_14_MATCH",
+      "new_provider_official_execution": "NOT_PERFORMED",
+      "h2_exit_status": "NOT_READY",
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_supporting_evidence": [
+        "CP-DEBT-002",
+        "CP-DEBT-007"
+      ],
+      "debt_verified": 0,
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_deferred": 0,
+      "actual_aws": "NOT_PERFORMED",
+      "live_admission": "DENIED",
+      "release_approval": "PENDING",
+      "user_report_sha256": "fe2f61fe60746c84535c8f79631831c553213abed02410a2faef936fb0786f91"
+    },
+    "h2g_1ai": {
+      "status": "USER_REGRESSION_VERIFIED",
+      "scope": "Integrated C: provider partition and scope restrictions, supplied Plan data field status evidence, H2 readiness recheck",
+      "baseline_python": 8445,
+      "target_python": 8501,
+      "new_python_tests": 56,
+      "local_new_pass": 56,
+      "local_before": {
+        "passed": 7906,
+        "failed": 474,
+        "skipped": 17,
+        "errors": 48
+      },
+      "local_after": {
+        "passed": 7962,
+        "failed": 474,
+        "skipped": 17,
+        "errors": 48
+      },
+      "local_existing_id_loss": 0,
+      "local_existing_phase_outcome_change": 0,
+      "local_user_hashed_id_difference_each_direction": 53,
+      "local_user_id_difference_cause": "NOT_DETERMINED",
+      "changed_prior_test_fixtures": 0,
+      "javascript": 237,
+      "snapshot_files_before": 935,
+      "snapshot_files_after": 937,
+      "official_expression_comparison": "USER_FIXED_FIXTURE_14_MATCH",
+      "new_provider_official_execution": "NOT_PERFORMED",
+      "h2_exit_status": "NOT_READY",
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_supporting_evidence": [
+        "CP-DEBT-007"
+      ],
+      "debt_verified": 0,
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_deferred": 0,
+      "actual_aws": "NOT_PERFORMED",
+      "live_admission": "DENIED",
+      "release_approval": "PENDING",
+      "user_report_sha256": "15dad725697f92dedef65cf7cb354c32435cc6363c879f2b93162e08ac7bffd9"
+    },
+    "h2g_1aj": {
+      "status": "USER_REGRESSION_VERIFIED",
+      "source_baseline_verified": 937,
+      "user_baseline_python": 8501,
+      "target_python": 8542,
+      "new_tests": 41,
+      "new_phase_pass": 123,
+      "focused_pass": 50,
+      "previous_candidate_regression_conflicts_resolved": 5,
+      "previous_candidate_broad_implicit_coercion_reverted": true,
+      "existing_test_files_changed": 0,
+      "local_baseline_record": {
+        "collected": 8501,
+        "passed": 8332,
+        "failed": 169,
+        "shards": false
+      },
+      "local_candidate": {
+        "collected": 8542,
+        "passed": 8385,
+        "failed": 157,
+        "shards": 12,
+        "ordinary_user": true,
+        "skipped": 0,
+        "errors": 0
+      },
+      "existing_id_loss": 0,
+      "existing_pass_to_failure": 0,
+      "old_failure_to_pass": 12,
+      "old_failure_to_pass_baseline_rerun": 12,
+      "local_user_hashed_id_difference_each_direction": 53,
+      "local_user_id_difference_cause": "NOT_DETERMINED",
+      "javascript_pass": 237,
+      "actual_hcl_parser": "NOT_AVAILABLE_LOCALLY",
+      "new_official_terraform_execution": "NOT_PERFORMED",
+      "actual_aws": "NOT_PERFORMED",
+      "live_admission": "DENIED",
+      "release_approval": "PENDING",
+      "h2_exit": "NOT_READY",
+      "scope": "Integrated D corrected: bounded explicit null in typed child Module inputs with existing explicit conversions; no implicit widening",
+      "baseline_python": 8501,
+      "snapshot_files_before": 937,
+      "snapshot_files_after": 938,
+      "official_expression_comparison": "USER_FIXED_FIXTURE_14_MATCH",
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_supporting_evidence": [
+        "CP-DEBT-002",
+        "CP-DEBT-007",
+        "CP-DEBT-013"
+      ],
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "user_report_sha256": "dc72ccf57db79704b5ca23e9372b27493f65582da3cb427d8c58c32808a6f7e4"
+    },
+    "h2g_1ak": {
+      "status": "USER_REGRESSION_VERIFIED",
+      "source_baseline_verified": 938,
+      "user_baseline_python": 8542,
+      "target_python": 8579,
+      "new_tests": 37,
+      "new_phase_pass": 111,
+      "focused_comparison": {
+        "before": {
+          "collected": 3590,
+          "passed": 3515,
+          "failed": 75
+        },
+        "after": {
+          "collected": 3627,
+          "passed": 3552,
+          "failed": 75
+        },
+        "failure_id_change": 0
+      },
+      "local_baseline": {
+        "collection": 8542,
+        "passed": 8385,
+        "failed": 157
+      },
+      "local_candidate": {
+        "collection": 8579,
+        "passed": 8422,
+        "failed": 157
+      },
+      "shards_each": 12,
+      "ordinary_user": true,
+      "existing_id_loss": 0,
+      "existing_phase_outcome_change": 0,
+      "local_user_hashed_id_difference": {
+        "user_only": 53,
+        "local_only": 53
+      },
+      "local_user_difference_cause": "NOT_DETERMINED",
+      "javascript_pass": 237,
+      "javascript_names_unchanged": true,
+      "actual_hcl_parser": "NOT_AVAILABLE_LOCALLY",
+      "approved_yaml_version": "NOT_AVAILABLE_LOCALLY",
+      "new_official_terraform_execution": "NOT_PERFORMED",
+      "actual_aws": "NOT_PERFORMED",
+      "live_admission": "DENIED",
+      "release_approval": "PENDING",
+      "h2_exit": "NOT_READY",
+      "scope": "Integrated E: explicit Plan after consistency and typed network reference projection; no new session admission",
+      "snapshot_files_before": 938,
+      "snapshot_files_after": 939,
+      "official_expression_comparison": "USER_FIXED_FIXTURE_14_MATCH",
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_supporting_evidence": [
+        "CP-DEBT-002",
+        "CP-DEBT-007"
+      ],
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "existing_test_files_changed": 0,
+      "user_report_sha256": "2c6e6437de7f7ce07d72087352c483563b4d43bd301c8f563db895512c0a9c81"
+    },
+    "h2g_1al": {
+      "status": "USER_REGRESSION_VERIFIED",
+      "source_baseline_verified": 939,
+      "user_baseline_python": 8579,
+      "target_python": 8675,
+      "new_tests": 96,
+      "new_phase_pass": 288,
+      "local_baseline": {
+        "collection": 8579,
+        "passed": 8422,
+        "failed": 157
+      },
+      "local_candidate": {
+        "collection": 8675,
+        "passed": 8518,
+        "failed": 157
+      },
+      "shards_each": 12,
+      "ordinary_user": true,
+      "earlier_candidate_shards_rerun_on_final_code": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "existing_id_loss": 0,
+      "existing_phase_outcome_change": 0,
+      "local_user_hashed_id_difference": {
+        "user_only": 53,
+        "local_only": 53
+      },
+      "local_user_difference_cause": "NOT_DETERMINED",
+      "javascript_pass": 237,
+      "javascript_names_unchanged": true,
+      "actual_hcl_parser": "NOT_AVAILABLE_LOCALLY",
+      "approved_yaml_version": "NOT_AVAILABLE_LOCALLY",
+      "new_official_terraform_execution": "NOT_PERFORMED",
+      "actual_aws": "NOT_PERFORMED",
+      "live_admission": "DENIED",
+      "release_approval": "PENDING",
+      "h2_exit": "NOT_READY",
+      "scope": "Integrated F: direct explicit SG/NACL, typed single-provider and corroborated data context, Plan order/metadata consistency",
+      "snapshot_files_before": 939,
+      "snapshot_files_after": 942,
+      "official_expression_comparison": "USER_FIXED_FIXTURE_14_MATCH",
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_supporting_evidence": [
+        "CP-DEBT-002",
+        "CP-DEBT-007"
+      ],
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "existing_test_files_changed": 0,
+      "user_report_sha256": "a5e3fe7ce479a22338527fccd2dc5a7f02c77dd19511d5e4799e9e6bcc2b1788"
+    },
+    "h2g_1am": {
+      "status": "USER_APPLY_VERIFIED",
+      "source_baseline_verified": 942,
+      "user_baseline_python": 8675,
+      "target_python": 8745,
+      "new_tests": 70,
+      "new_phase_pass": 210,
+      "local_baseline": {
+        "collection": 8675,
+        "passed": 8518,
+        "failed": 157
+      },
+      "local_candidate": {
+        "collection": 8745,
+        "passed": 8588,
+        "failed": 157
+      },
+      "shards_each": 12,
+      "ordinary_user": true,
+      "existing_id_loss": 0,
+      "existing_phase_outcome_change": 0,
+      "local_user_hashed_id_difference": {
+        "user_only": 53,
+        "local_only": 53
+      },
+      "local_user_difference_cause": "NOT_DETERMINED",
+      "javascript_pass": 237,
+      "javascript_names_unchanged": true,
+      "actual_hcl_parser": "NOT_AVAILABLE_LOCALLY",
+      "approved_yaml_version": "NOT_AVAILABLE_LOCALLY",
+      "new_official_terraform_execution": "NOT_PERFORMED",
+      "actual_aws": "NOT_PERFORMED",
+      "live_admission": "DENIED",
+      "release_approval": "PENDING",
+      "h2_exit": "NOT_READY",
+      "scope": "Integrated G: exact repeated root Plan and explicit HCL root alias projected into existing direct session analysis",
+      "snapshot_files_before": 942,
+      "snapshot_files_after": 945,
+      "official_expression_comparison": "USER_FIXED_FIXTURE_14_MATCH",
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_supporting_evidence": [
+        "CP-DEBT-002",
+        "CP-DEBT-007"
+      ],
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "existing_test_files_changed": 0,
+      "user_report_sha256": "a7cc4aeba2f18794080e9da6bf7c316c9bb9a6d73c19293f6faec53456f06cc1"
+    },
+    "h2g_1an": {
+      "status": "USER_APPLY_VERIFIED",
+      "source_baseline_verified": 945,
+      "user_baseline_python": 8745,
+      "target_python": 8797,
+      "new_tests": 52,
+      "new_phase_pass": 156,
+      "local_baseline": {
+        "collection": 8745,
+        "passed": 8588,
+        "failed": 157,
+        "skipped": 0,
+        "errors": 0
+      },
+      "local_candidate": {
+        "collection": 8797,
+        "passed": 8640,
+        "failed": 157,
+        "skipped": 0,
+        "errors": 0
+      },
+      "full_runs_each": 1,
+      "ordinary_user": true,
+      "existing_id_loss": 0,
+      "existing_phase_outcome_change": 0,
+      "existing_test_files_changed": 0,
+      "local_user_hashed_id_difference": {
+        "user_only": 53,
+        "local_only": 53
+      },
+      "local_user_difference_cause": "NOT_DETERMINED",
+      "javascript_pass": 237,
+      "javascript_names_unchanged": true,
+      "actual_hcl_parser": "NOT_AVAILABLE_LOCALLY",
+      "approved_yaml_version": "NOT_AVAILABLE_LOCALLY",
+      "new_official_terraform_execution": "NOT_PERFORMED",
+      "actual_aws": "NOT_PERFORMED",
+      "live_admission": "DENIED",
+      "release_approval": "PENDING",
+      "h2_exit": "NOT_READY",
+      "scope": "Integrated H: single declared local module provider context including explicit nested remaps and configuration aliases, repeated module policy paths",
+      "snapshot_files_before": 945,
+      "snapshot_files_after": 946,
+      "official_expression_comparison": "USER_14_MATCH_REPLACEMENT_EVIDENCE",
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_supporting_evidence": [
+        "CP-DEBT-002",
+        "CP-DEBT-007"
+      ],
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "phase8_validation_only_debt": [
+        "CP-DEBT-014"
+      ],
+      "user_report_sha256": "1fe0383b91c4211fc3fc85a31597d9584312b7eebeef4f377eb2db35ee8fc08b"
+    },
+    "h2g_1ao": {
+      "status": "USER_APPLY_VERIFIED",
+      "source_baseline_verified": 946,
+      "user_baseline_python": 8797,
+      "target_python": 8881,
+      "new_tests": 84,
+      "new_phase_pass": 252,
+      "focused_regression_pass": 277,
+      "local_baseline": {
+        "collection": 8797,
+        "passed": 8640,
+        "failed": 157,
+        "skipped": 0,
+        "errors": 0
+      },
+      "local_candidate": {
+        "collection": 8881,
+        "passed": 8724,
+        "failed": 157,
+        "skipped": 0,
+        "errors": 0
+      },
+      "full_runs_each": 1,
+      "ordinary_user": true,
+      "existing_id_loss": 0,
+      "existing_phase_outcome_change": 0,
+      "existing_test_files_changed": 0,
+      "local_user_hashed_id_difference": {
+        "user_only": 53,
+        "local_only": 53
+      },
+      "local_user_difference_cause": "NOT_DETERMINED",
+      "javascript_pass": 237,
+      "javascript_names_unchanged": true,
+      "actual_hcl_parser": "NOT_AVAILABLE_LOCALLY",
+      "approved_yaml_version": "NOT_AVAILABLE_LOCALLY",
+      "new_official_terraform_execution": "NOT_PERFORMED",
+      "actual_aws": "NOT_PERFORMED",
+      "live_admission": "DENIED",
+      "release_approval": "PENDING",
+      "h2_exit": "NOT_READY",
+      "scope": "Integrated I: bounded local nested and literal repeated Plan modules/resources, single explicit Provider region, same-scope corroborated supplied data and existing static policies",
+      "snapshot_files_before": 946,
+      "snapshot_files_after": 948,
+      "official_expression_comparison": "USER_14_MATCH_REPLACEMENT_EVIDENCE",
+      "evidence_plan_sha256": "1d5dd64f57c4a434b7fa16083503840ef4ca7fb1ee5aaee73eea1f8cffc8fab2",
+      "accepted_h_comparison_sha256": "396c556d3f595da4226bbfafb23d63bfb603de97036c8e14fb91f12a9be7c14d",
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_supporting_evidence": [
+        "CP-DEBT-002",
+        "CP-DEBT-007"
+      ],
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "phase8_validation_only_debt": [
+        "CP-DEBT-014"
+      ],
+      "user_report_sha256": "97c4156d5e46f103e8c47c872a0f71be5400dddb398f697fbbfe78aa6b77dca3"
+    },
+    "h2g_1ap": {
+      "status": "USER_APPLY_VERIFIED",
+      "user_baseline_python": 8881,
+      "target_python": 8951,
+      "source_baseline_verified": 948,
+      "snapshot_files_after": 949,
+      "new_tests": 70,
+      "new_phase_pass": 210,
+      "focused_regression_pass": 372,
+      "local_baseline": {
+        "collection": 8881,
+        "passed": 8724,
+        "failed": 157
+      },
+      "local_candidate": {
+        "collection": 8951,
+        "passed": 8794,
+        "failed": 157
+      },
+      "baseline_comparison": "REUSED_1ao_PACKAGE_LOCAL_FULL_REGRESSION_EXACT_SOURCE_MANIFEST_NOT_RERUN_THIS_TURN",
+      "existing_id_loss": 0,
+      "existing_phase_outcome_change": 0,
+      "existing_test_files_changed": 0,
+      "javascript_pass": 237,
+      "javascript_names_unchanged": true,
+      "actual_hcl_parser": "NOT_AVAILABLE_LOCALLY",
+      "new_official_terraform_execution": "NOT_PERFORMED",
+      "actual_aws": "NOT_PERFORMED",
+      "live_admission": "DENIED",
+      "release_approval": "PENDING",
+      "h2_exit": "NOT_READY",
+      "user_report_sha256": "c981a4415c60f0f51cea53ce4ca53a0e590a5aa3a7b4b182f4d070b9b0421c00",
+      "local_user_hashed_id_difference": {
+        "user_only": 53,
+        "local_only": 53
+      },
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "phase8_validation_only_debt": [
+        "CP-DEBT-014"
+      ],
+      "scope": "Literal repeated root/nested Plan data source instances with exact typed indexed reference corroboration; VPC/Subnet/SG only.",
+      "official_expression_comparison": "USER_14_MATCH_REPLACEMENT_EVIDENCE",
+      "user_python_pass": 8951,
+      "user_javascript_pass": 237,
+      "user_raw_phase_pass": 26853,
+      "user_prior_ids_preserved": 8881,
+      "report_internal_sha_match": 10,
+      "reconstructed_target_sha_match": 949
+    },
+    "h2g_1aq": {
+      "status": "USER_APPLY_VERIFIED",
+      "user_baseline_python": 8951,
+      "target_python": 9031,
+      "source_baseline_verified": 949,
+      "snapshot_files_after": 951,
+      "new_tests": 80,
+      "new_phase_pass": 240,
+      "local_baseline": {
+        "collection": 8951,
+        "passed": 8794,
+        "failed": 157,
+        "skipped": 0,
+        "errors": 0
+      },
+      "local_candidate": {
+        "collection": 9031,
+        "passed": 8874,
+        "failed": 157,
+        "skipped": 0,
+        "errors": 0
+      },
+      "baseline_comparison": "FULL_BEFORE_AND_AFTER_SAME_ENVIRONMENT_ORDINARY_USER",
+      "full_runs_each": 1,
+      "ordinary_user": true,
+      "existing_id_loss": 0,
+      "existing_phase_outcome_change": 0,
+      "existing_test_files_changed": 0,
+      "javascript_pass": 237,
+      "javascript_names_unchanged": true,
+      "actual_hcl_parser": "NOT_AVAILABLE_LOCALLY",
+      "approved_yaml_version": "NOT_AVAILABLE_LOCALLY",
+      "new_official_terraform_execution": "NOT_PERFORMED",
+      "actual_aws": "NOT_PERFORMED",
+      "live_admission": "DENIED",
+      "release_approval": "PENDING",
+      "h2_exit": "NOT_READY",
+      "user_report_sha256": "97a0573f0e4c3b996e77b24255d92b84ced2abc517bfebd63d799f47c5b8f3a6",
+      "local_user_hashed_id_difference": {
+        "user_only": 53,
+        "local_only": 53
+      },
+      "local_user_difference_cause": "NOT_DETERMINED",
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "phase8_validation_only_debt": [
+        "CP-DEBT-014"
+      ],
+      "scope": "Integrated K: transient root HCL and selected ZIP root data selectors, exact supplied Plan/schema evidence, single/repeated count/map IDs including literal each.value, typed relations and separate conditional static comparison. Standalone admission unchanged; nested module HCL data, tfvars and broader expressions remain open.",
+      "snapshot_files_before": 949,
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_supporting_evidence": [
+        "CP-DEBT-002",
+        "CP-DEBT-007"
+      ],
+      "official_expression_comparison": "USER_14_MATCH_REPLACEMENT_EVIDENCE",
+      "evidence_plan_sha256": "1d5dd64f57c4a434b7fa16083503840ef4ca7fb1ee5aaee73eea1f8cffc8fab2",
+      "user_python_pass": 9031,
+      "user_javascript_pass": 237,
+      "user_raw_phase_pass": 27093,
+      "user_prior_ids_preserved": 8951,
+      "report_internal_sha_match": 10,
+      "reconstructed_target_sha_match": 951
+    },
+    "h2g_1ar": {
+      "status": "USER_APPLY_VERIFIED",
+      "user_baseline_python": 9031,
+      "target_python": 9072,
+      "new_tests": 41,
+      "focused_pass": 301,
+      "javascript_pass": 237,
+      "local_full_regression": "TIME_LIMIT_INCOMPLETE",
+      "snapshot_files_before": 951,
+      "snapshot_files_after": 952,
+      "user_baseline_report_sha256": "97a0573f0e4c3b996e77b24255d92b84ced2abc517bfebd63d799f47c5b8f3a6",
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "scope": "1aq 사용자 보고서 9031 Python/237 JS/951 복원 SHA/14 고정식 MATCH, 27093 phase PASS 및 기존 8951 ID 보존. 1ar 후보: 명시 문자열 Data Source selector 변수의 선언·기본값 또는 선택 tfvars·Plan 변수값·참조를 대조. root 및 선택 ZIP, single/count/map, 기존 임시 투영에 한정. 원본·admission 불변. 신규 41 PASS, 집중 301 PASS, JS237 PASS. 제작 환경 전체 회귀는 시간 제한으로 미완료; 사용자 전후 전체 무실패와 exact ID/target SHA/14식 비교 필수. 신규 공식 Terraform 및 실제 HCL 파서, AWS, Native 브라우저 미수행. 중첩 HCL data·복합 및 미확정 표현식·비활성 선언·잔여 정책 입력 및 예측 제약조건 잔여. H2 EXIT NOT_READY, live DENIED, release PENDING.",
+      "user_python_pass": 9072,
+      "user_javascript_pass": 237,
+      "user_raw_phase_pass": 27216,
+      "user_prior_ids_preserved": 9031,
+      "report_internal_sha_match": 10,
+      "reconstructed_target_sha_match": 952,
+      "user_report_sha256": "9bb3d6b8a129392c4b6cc476743774c8ba39faec51a3706434b43e7d3e6c107f",
+      "official_expression_comparison": "USER_14_MATCH_REPLACEMENT_EVIDENCE"
+    },
+    "h2g_1as": {
+      "status": "USER_APPLY_VERIFIED",
+      "user_baseline_python": 9072,
+      "target_python": 9161,
+      "new_tests": 89,
+      "focused_before_pass": 720,
+      "focused_after_pass": 809,
+      "focused_before_fail": 10,
+      "focused_after_fail": 10,
+      "focused_failure_ids_unchanged": true,
+      "javascript_pass": 237,
+      "local_full_regression": "NOT_PERFORMED",
+      "snapshot_files_before": 952,
+      "snapshot_files_after": 953,
+      "user_baseline_report_sha256": "9bb3d6b8a129392c4b6cc476743774c8ba39faec51a3706434b43e7d3e6c107f",
+      "debt_changed": [
+        "CP-DEBT-001"
+      ],
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "scope": "1ar 사용자 9072 Python/237 JS/952 복원 SHA/14 고정식 MATCH, 27216 phase PASS 및 기존 9031 ID 보존. 1as 통합 M 후보: HCL Data Source와 일반 명시 변수(기존 bounded literal type evaluator), literal count/map 관리 인스턴스 및 동일 scope Data Source, local nested Module과 literal count/map Module instance, 기존 단일 root Provider default/alias remap을 통합. 각 scope의 정확한 선언·Plan instance·schema·source·typed consumer field를 대조하고, 복사된 선언만 치환하여 기존 Module 확장기/정적 세션 비교를 재사용. 동일 source 재사용 시 치환 결과 모순 제한. 외부 data lookup, 새 native identity, 원본/admission 변경 없음. 신규 89/89 PASS; 집중 전 720 PASS/10 FAIL, 후 809 PASS/10 FAIL(같은 10개 hcl2 부재), JS237 PASS. 제작 환경 전체 회귀 및 실제 HCL parser/공식 Terraform 신규 검증 미수행. 사용자 전후 전체 회귀·exact prior IDs·목표 해시·기존 14식 비교 필수. 동일 scope managed ID 대응과 직접 typed field에 한정; child variable selector, cross-module data 참조, 외부 data identity, 복수 실제 Provider 문맥 및 미확정/비활성 선언은 완료 아님. 반복 Module count/map 검수는 단일 instance, 중첩 1~2단 synthetic parser shape 기준. H2 EXIT NOT_READY, live DENIED, release PENDING. M~O 3회 종료 목표 및 부채 17개 전량 청산 유지; 필수 결함은 다음 통합 N 범위에서 보완, H3/H4/8 책임 중복 구현 금지.",
+      "user_python_pass": 9161,
+      "user_javascript_pass": 237,
+      "user_raw_phase_pass": 27483,
+      "user_prior_ids_preserved": 9072,
+      "report_internal_sha_match": 10,
+      "reconstructed_target_sha_match": 953,
+      "user_report_sha256": "80957c3807e0351b9dde6b7998aeb4f3a811b96307ce830c0ca8bda006449eb9",
+      "official_expression_comparison": "USER_14_MATCH_REPLACEMENT_EVIDENCE"
+    },
+    "h2g_1at": {
+      "status": "USER_APPLY_VERIFIED",
+      "user_baseline_python": 9161,
+      "target_python": 9227,
+      "new_tests": 66,
+      "focused_before_pass": 2595,
+      "focused_after_pass": 2661,
+      "focused_before_fail": 38,
+      "focused_after_fail": 38,
+      "focused_failure_ids_unchanged": true,
+      "focused_existing_phase_results_identical": true,
+      "javascript_pass": 237,
+      "local_full_regression": "NOT_PERFORMED",
+      "snapshot_files_before": 953,
+      "snapshot_files_after": 954,
+      "user_baseline_report_sha256": "80957c3807e0351b9dde6b7998aeb4f3a811b96307ce830c0ca8bda006449eb9",
+      "debt_changed": [
+        "CP-DEBT-001",
+        "CP-DEBT-002"
+      ],
+      "debt_open": 10,
+      "debt_partial": 7,
+      "debt_verified": 0,
+      "debt_deferred": 0,
+      "scope": "1as 사용자 9161 Python/237 JS/953 복원 SHA/14 고정식 MATCH, 27483 phase PASS, 기존 9072 ID exact 보존. 1at 통합 N 후보: HCL 로컬 자식 Module의 Data Source ID selector를 명시 문자열 기본값/직접 literal 호출 인수/검증된 부모 변수 전달로 한정하고, 제공된 configuration variable 및 argument expression과 값·타입·민감도·동일 scope Plan 관리 ID를 대조. 1~2계층 테스트 및 기존 원본/admission 불변. HCL 정책 선언에 기존 bounded evaluator를 재사용하여 IPv6 CIDR/ICMP type·code/관리 Prefix List 주소군·용량·CIDR의 명시 표현식 입력 보완. IPv6 endpoint/실효 통신 및 prefix membership 조회를 추가하지 않음. 비활성 root/Module resource 및 data declaration에서 정확한 whole var/local 참조의 미선언 여부 및 literal null 반복 조건을 값 평가 없이 탐지. 비활성 인스턴스 생성 없음; schema/복합 표현식 전체 유효성 추정 금지. 신규 66/66 PASS (198/198 phase); 집중 전 2595 PASS/38 FAIL, 후 2661 PASS/38 FAIL, 2633 기존 ID/phase 결과 완전 동일; JS237 PASS. 제작 환경 전체 회귀 미수행, 실제 HCL parser 미설치로 38개 실패. 신규 테스트는 synthetic parser shape 기반. 사용자 전후 전체 PASS/9161 exact prior IDs/954 target hashes/기존 14식 비교 필수; 실패 롤백. H2 EXIT NOT_READY; live DENIED, release PENDING. 다음 O에서 대표 복합 입력, 기존 복합/null 및 CP-PRED-01 입력부, 비활성 참조·미확정·외부 ID·교차 scope·복수 Provider·다중 HCL 반복 Module의 제한과 필수 요구사항을 대조하며 종료 판정. 기존 지원되지 않은 optional(T) 무기본값 null, 복수 Provider 문맥 및 cross-scope/외부 data ID는 구현 완료 아님. 필수 요구사항이면 해결 전 승격/종료 금지; H3/H4/8 기존 책임은 유지. 모든 부채 17개 유지.",
+      "user_python_pass": 9227,
+      "user_javascript_pass": 237,
+      "user_raw_phase_pass": 27681,
+      "user_prior_ids_preserved": 9161,
+      "report_internal_sha_match": 10,
+      "reconstructed_target_sha_match": 954,
+      "user_report_sha256": "506c35e1919bf1a32254326aacf817b484ea3f3e5a4070c707bd02e91b2b805f"
+    },
+    "h2g_1au": {
+      "status": "NOT_VERIFIED",
+      "o_probe_pass": 6,
+      "o_probe_fail": 3,
+      "report_sha256": "dafe9c70af700212b57a9e00abe71c652c786f608d78f1a1e97f121ad62b8bc1",
+      "diagnostic_sha256": "e523e9a6f51a9bce3beacb9994847f5ab26bf11b308231e40d866dd8e6a4a52b",
+      "h2_exit": "PENDING_REQUIREMENT_REVIEW"
+    },
+    "h2g_1av": {
+      "status": "USER_APPLY_VERIFIED",
+      "target_python": 9252,
+      "new_tests": 25,
+      "target_snapshot_files": 955,
+      "actual_o_probes_required": 9,
+      "focused_before_pass": 1529,
+      "focused_after_pass": 1554,
+      "focused_before_fail": 25,
+      "focused_after_fail": 25,
+      "existing_phase_results_identical": true,
+      "javascript_pass": 237,
+      "scope": "H2 종료 O 실제 HCL 9 probe 중 정상 3개 실패, 부정 6개 PASS; 기존 9227 Python/237 JS/954 SHA 및 14 고정식 PASS, 원본 불변. 진단 추적 재현: DECLARED_PROVIDER_AND_ADDRESSES, provider 요구 객체 키 `\"source\"` (따옴표 포함)와 기존 `source` 기대 차이로 정상 선언이 NOT_COMPARABLE. 1av O 복구 후보: Terraform required_providers 내부의 정확한 literal source/version/configuration_aliases 키만 정규화하고 충돌 시 차단. 업로드 root/child 및 통합 선언 비교 파싱 경계에서 동일 helper 사용, 일반 맵/값/외부 조회/미확정 처리 및 보안 계약 불변. 신규 25/25 PASS (75 phase): 진단 형태 재구성 9개 포함. 집중 1529 PASS/25 FAIL -> 1554 PASS/25 FAIL, 기존 1554 ID/실행 단계 결과 동일; JS 237 PASS. 제작 환경 승인 hcl2 미설치; 실제 O 9개 재실행 미수행, 전체 회귀 미수행. 사용자 전후 전체 PASS 및 동일 기존 JS 결과, 14 고정식, 변경하지 않은 실제 O 9/9 PASS 필수; 실패 시 롤백. H2 EXIT PENDING_REQUIREMENT_REVIEW, AWS DENIED, 출시 PENDING; 공식 Terraform 신규 생성·실제 AWS 실측 아님. CP-DEBT 17개 유지; H2 종료 후 GitHub 동기화와 Codex H3/H4 이관.",
+      "user_python_pass": 9252,
+      "user_javascript_pass": 237,
+      "user_raw_phase_pass": 27756,
+      "user_prior_ids_preserved": 9227,
+      "report_internal_sha_match": 12,
+      "reconstructed_target_sha_match": 955,
+      "user_report_sha256": "2eb188aeb0d06ffba48c266b86464b9504e11ffe3e5fdecd50620e11abb4acd2",
+      "user_actual_o_probes": 9
+    },
+    "h2g_1aw": {
+      "status": "PENDING_USER_APPLY_FULL_REGRESSION_AND_O_REQUIRED",
+      "target_python": 9284,
+      "new_tests": 32,
+      "target_snapshot_files": 956,
+      "actual_o_probes_required": 9,
+      "new_actual_hcl_tests": 2,
+      "focused_before_pass": 605,
+      "focused_after_pass": 635,
+      "focused_before_fail": 10,
+      "focused_after_fail": 12,
+      "existing_phase_results_identical": true,
+      "javascript_pass": 237,
+      "scope": "1av 사용자 전체 9252 Python / JS237, 27756 phase, O 실제 HCL 9/9, 955 해시 복원, 기존 고정 14식 MATCH. 1aw 후보: object optional(T) 및 optional(T,null)의 미입력/명시 null을 typed null로 보존하고 확정된 sibling 선택 허용. 미확정·민감 값의 null 치환 금지, 필수 필드 null/정책 필드 미확정 제한 유지. 기존 historical 4 case는 동일 ID와 새 정확값 단언으로 갱신. 기존 inactive syntax audit를 공급 schema 비교에 재사용하여 literal zero Module/Resource의 미선언 var/local과 필수 필드 gap 함께 표기; 비활성 인스턴스 생성/Provider 실행 없음. 기존 alias/partition 선언 비교와 원본 불변성 유지. 신규 32개(합성30 PASS, 실제 HCL2 미실행: hcl2 부재 실패), 집중 기존 605 PASS/10 FAIL -> 전체 635 PASS/12 FAIL, 기존 615 ID/phase 결과 동일. JS237 PASS, 전체 수집9284, 전체 실행 미수행. 사용자 전체 전후 회귀 및 실제 O 9개, 신규 실제 HCL2 필수. R01/R03 대표 범위 보강이며 전 언어/Provider validate 재현 아님. R04 다중 provider 및 외부·교차 scope 공급 관계 실효 분석은 현재 제한; 필수 여부/연계 책임 최종 심사 전 H2 종료 미승인. 기존 H3/H4 책임, SEC/S8 및 모든 17 부채 전량 청산 유지. 상세 운영 로깅 CP-ENH-OBS-001은 V1 이후 별도 과제이며 필수 오류 진단 및 보안 증거 의무 유지. AWS DENIED, 출시 PENDING."
     }
   },
   "roadmap": [
@@ -6317,5 +7052,1038 @@
       "evidence_report": "docs/CLOUDPATH_SECURITY_EVIDENCE_REPORT.md",
       "third_party_certification": false
     }
+  },
+  "h2_requirement_review_candidate": {
+    "baseline": "7-H2g.1aw",
+    "candidate": "7-H2g.1ax",
+    "requirements": [
+      "H2D-R01",
+      "H2D-R03",
+      "H2D-R04",
+      "H2D-R05",
+      "H2E-R02",
+      "CP-PRED-01"
+    ],
+    "regression": "tests/test_h2g_exit_ax.py",
+    "h2_exit": "PENDING_USER_VERIFICATION_AND_APPROVAL",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_candidate": {
+    "baseline": "7-H2g.1ax",
+    "verified_wsl_commit": "0d5bfe474a1f822089f8f9b4b3f4d8a92c84c247",
+    "candidate": "7-H3/H4 통합 1차",
+    "regression": "tests/test_h3_h4_workspace.py",
+    "requirements": "docs/PHASE_7_H3_H4_INTEGRATION.md",
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_correlated_policy_candidate": {
+    "baseline": "7-H3/H4 통합 1차 사용자 검수 PASS",
+    "candidate": "7-H3/H4 통합 2차",
+    "requirements": [
+      "CP-PRED-02",
+      "CP-PRED-04",
+      "H2E-R04",
+      "H2E-R05"
+    ],
+    "design": "docs/PHASE_7_H3_H4_CORRELATED_POLICY.md",
+    "regression": "tests/test_h3_h4_joint_policy.py",
+    "cross_vpc_regression": "tests/test_h3_h4_cross_vpc_evidence.py",
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_plan_hypothesis_candidate": {
+    "baseline": "7-H3/H4 통합 2차 사용자 WSL 검수 PASS",
+    "candidate": "7-H3/H4 통합 3차",
+    "requirements": [
+      "CP-PRED-03",
+      "CP-PRED-04",
+      "H2E-R04",
+      "H2E-R05"
+    ],
+    "design": "docs/PHASE_7_H3_H4_PLAN_HYPOTHESIS.md",
+    "regression": "tests/test_h3_h4_plan_hypothesis.py",
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_plan_attached_policy_candidate": {
+    "baseline": "7-H3/H4 통합 3차 사용자 WSL 검수 PASS",
+    "candidate": "7-H3/H4 통합 4차",
+    "requirements": [
+      "CP-PRED-02",
+      "CP-PRED-04",
+      "H2E-R04",
+      "H2E-R05"
+    ],
+    "design": "docs/PHASE_7_H3_H4_DECLARED_POLICY.md",
+    "regression": "tests/test_h3_h4_plan_joint_policy.py",
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_hcl_attached_policy_candidate": {
+    "baseline": "7-H3/H4 통합 4차 사용자 WSL 검수 PASS",
+    "candidate": "7-H3/H4 통합 5차",
+    "requirements": [
+      "CP-PRED-02",
+      "CP-PRED-04",
+      "H2E-R04",
+      "H2E-R05"
+    ],
+    "design": "docs/PHASE_7_H3_H4_HCL_JOINT_POLICY.md",
+    "regression": "tests/test_h3_h4_hcl_joint_policy.py",
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_plan_explicit_policy_candidate": {
+    "baseline": "7-H3/H4 통합 5차 사용자 WSL 검수 PASS",
+    "candidate": "7-H3/H4 통합 6차",
+    "requirements": [
+      "CP-PRED-02",
+      "CP-PRED-04",
+      "H2E-R04",
+      "H2E-R05"
+    ],
+    "design": "docs/PHASE_7_H3_H4_REMAINING_IMPLEMENTATION.md",
+    "regression": "tests/test_h3_h4_plan_explicit_joint_policy.py",
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_continuous_paths_candidate": {
+    "baseline": "7-H3/H4 통합 6차 사용자 WSL 검수 PASS",
+    "candidate": "7-H3/H4 통합 7차",
+    "requirements": [
+      "CP-PRED-02",
+      "CP-PRED-03",
+      "CP-PRED-04",
+      "H2E-R04",
+      "H2E-R05"
+    ],
+    "design": "docs/PHASE_7_H3_H4_CONTINUOUS_PATHS.md",
+    "areas": [
+      "TGW_PEERING",
+      "PLAN_PROFILES",
+      "EKS_SERVICE",
+      "ALB_BACKENDS",
+      "TOPOLOGY_LAYOUT"
+    ],
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_translation_evidence_candidate": {
+    "baseline": "7-H3/H4 통합 7차 사용자 WSL 검수 PASS",
+    "candidate": "7-H3/H4 통합 8차",
+    "requirements": [
+      "CP-PRED-02",
+      "CP-PRED-04",
+      "H2E-R04",
+      "H2E-R05"
+    ],
+    "design": "docs/PHASE_7_H3_H4_TRANSLATION_AND_EVIDENCE.md",
+    "areas": [
+      "NAT_RETURN",
+      "EKS_HAIRPIN",
+      "PREFIX_LIST",
+      "S3_POLICY_PAIR",
+      "PACKET_TRACE_DIAGNOSTICS"
+    ],
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_composed_paths_candidate": {
+    "baseline": "7-H3/H4 통합 8차 사용자 WSL 검수 PASS",
+    "candidate": "7-H3/H4 통합 9차",
+    "requirements": [
+      "CP-PRED-04",
+      "H2E-R05",
+      "SEC-UV-01",
+      "SEC-UV-04"
+    ],
+    "design": "docs/PHASE_7_H3_H4_COMPOSED_PATHS.md",
+    "areas": [
+      "PRIVATE_NAT_TGW",
+      "S3_REQUEST_AUTHORIZATION",
+      "COLLECTOR_MOCK_PREFLIGHT",
+      "PHASE8_HANDOFF_PREFLIGHT"
+    ],
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_service_runtime_candidate": {
+    "baseline": "7-H3/H4 통합 9차 사용자 WSL 검수 PASS",
+    "candidate": "7-H3/H4 통합 10차",
+    "requirements": [
+      "CP-PRED-01",
+      "CP-PRED-04",
+      "H2E-R05"
+    ],
+    "design": "docs/PHASE_7_H3_H4_SERVICE_AND_RUNTIME.md",
+    "areas": [
+      "ECS_RDS_TARGETS",
+      "RUNTIME_PATH_EVIDENCE",
+      "INVENTORY_RELATIONSHIP_COMPARISON",
+      "WORKLOAD_TRANSLATION_VIEW"
+    ],
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc11_candidate": {
+    "baseline": "7-H3/H4 통합 10차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "339facb2fc5477abd47184fe3851f17b2ee5c827a52ac20241886e2a95394969",
+    "candidate": "7-H3/H4 통합 11차",
+    "design": "docs/PHASE_7_H3_H4_GPT_HANDOFF.md",
+    "areas": [
+      "TGW_TABLE_PREFIX_LIST",
+      "EKS_SERVICE_CNI_HISTORICAL_HOOKS",
+      "S3_INTERFACE_ENDPOINT_BUCKET_DNS_BINDING",
+      "WORKSPACE_INPUT_LIFECYCLE"
+    ],
+    "requirements": [
+      "CP-PRED-02",
+      "CP-PRED-04",
+      "H2E-R05"
+    ],
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc12_candidate": {
+    "baseline": "7-H3/H4 통합 11차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "a375e7e1c3465b6b0e2bad809b33484623407e088268294216f3db17cf05ae62",
+    "baseline_report_sha256": "774413e810533dac616fe24c381548055a00fe68fd69fd4527f88a97c8cb9a61",
+    "candidate": "7-H3/H4 통합 12차",
+    "design": "docs/PHASE_7_H3_H4_RC12_DIRECTIONAL_GUARDS_AND_WORKSPACE.md",
+    "areas": [
+      "DIRECTIONAL_LOCAL_DELIVERY_GUARDS",
+      "WORKSPACE_CANCEL_WAIT",
+      "WORKSPACE_INPUT_BOUNDS",
+      "INDEPENDENT_KOREAN_DIAGNOSTICS"
+    ],
+    "expected_python": 9965,
+    "expected_python_phases": 29895,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc13_candidate": {
+    "baseline": "7-H3/H4 통합 12차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "f8da77608a0ec4a2929ba39f9bd3810de3369c102e9d73f4997e421b35018a68",
+    "baseline_report_sha256": "057fb9c115e2672e7ff886653bf0f62f31324e3b7c5dfbb10cd4e0f71930c8c8",
+    "candidate": "7-H3/H4 통합 13차",
+    "design": "docs/PHASE_7_H3_H4_RC13_TGW_INDEPENDENT_LAYERS.md",
+    "areas": [
+      "TGW_INDEPENDENT_ROUTE_LAYERS",
+      "TGW_SAME_SUBNET_NACL_SCOPE",
+      "WORKSPACE_TGW_KOREAN_DIAGNOSTICS"
+    ],
+    "expected_python": 10004,
+    "expected_python_phases": 30012,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc14_candidate": {
+    "baseline": "7-H3/H4 통합 13차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "3734cb9d827b3928faaa9751037e232fe93687c4db71952d1905c08e6c907212",
+    "candidate": "7-H3/H4 통합 14차 중간장비 근거 적용 후보",
+    "design": "docs/PHASE_7_H3_H4_RC14_MIDDLEBOX_EVIDENCE.md",
+    "areas": [
+      "TGW_MIDDLEBOX_SUCCESSOR_ROUTE",
+      "BOUND_DIRECTIONAL_MIDDLEBOX_ASSERTIONS",
+      "WORKSPACE_MIDDLEBOX_KOREAN_DIAGNOSTICS"
+    ],
+    "expected_python": 10054,
+    "expected_python_phases": 30162,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc15_candidate": {
+    "baseline": "7-H3/H4 통합 14차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "e22f1dd3d46a19ac6690adf4e71e377dd02f7bbc2c80eee8f4fe3c446e94d260",
+    "candidate": "7-H3/H4 RC15 Workspace 서버 계산 취소",
+    "design": "docs/PHASE_7_H3_H4_RC15_WORKSPACE_JOBS.md",
+    "expected_python": 10062,
+    "expected_python_phases": 30186,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc16_candidate": {
+    "baseline": "7-H3/H4 통합 15차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "a7c9554461eea5e89d9707fbbcfe34cb1d0ca1a3dd7a06ee364ef9c0c9e98685",
+    "candidate": "7-H3/H4 RC16 Workspace 독립 만료 및 종료 심사",
+    "design": "docs/PHASE_7_H3_H4_RC16_EXIT_REVIEW.md",
+    "expected_python": 10064,
+    "expected_python_phases": 30192,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc17_candidate": {
+    "baseline": "7-H3/H4 통합 16차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "c3917fa45739a39d2371fd296c79b4ddf1a098d2d90d5c18b99692e8ece74259",
+    "candidate": "7-H3/H4 RC17 TGW 중간장비 정책 근거",
+    "design": "docs/PHASE_7_H3_H4_RC17_MIDDLEBOX_POLICY.md",
+    "expected_python": 10072,
+    "expected_python_phases": 30216,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc18_candidate": {
+    "baseline": "7-H3/H4 통합 17차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "fca3dddc3bff56369610beca1a10c41bb6500e46279f983beec7c6a850c1c539",
+    "candidate": "7-H3/H4 RC18 다중 중간장비 독립 라우팅",
+    "design": "docs/PHASE_7_H3_H4_RC18_MIDDLEBOX_CHAIN.md",
+    "expected_python": 10078,
+    "expected_python_phases": 30234,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc19_candidate": {
+    "baseline": "7-H3/H4 통합 18차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "dc3bd9d6c3202d008a645a4818db023c9b5c322e62f8ac505be49dfe2e1a578a",
+    "candidate": "7-H3/H4 RC19 후속 장비 SG/NACL",
+    "design": "docs/PHASE_7_H3_H4_RC19_CHAIN_POLICY.md",
+    "expected_python": 10086,
+    "expected_python_phases": 30258,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc20_candidate": {
+    "baseline": "7-H3/H4 통합 19차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "23a0af643908f6efc7778bfbff8676b02e226b6b9a329d2ee585d1b5ce7ee50b",
+    "candidate": "7-H3/H4 RC20 중간장비 TCP 포트 변환 근거",
+    "design": "docs/PHASE_7_H3_H4_RC20_MIDDLEBOX_PORTS.md",
+    "expected_python": 10090,
+    "expected_python_phases": 30270,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc21_candidate": {
+    "baseline": "7-H3/H4 통합 20차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "47acc203cdb46cb6be30e713791828e113ad35996945a9e9680802c62f97bc1d",
+    "candidate": "7-H3/H4 RC21 후속 장비 포트 변환",
+    "design": "docs/PHASE_7_H3_H4_RC21_CHAIN_PORTS.md",
+    "expected_python": 10094,
+    "expected_python_phases": 30282,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc22_candidate": {
+    "baseline": "7-H3/H4 통합 21차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "6826eae1bf45df8337f7d87259de470160d8a3487ae863c52fcf4d345fd6934a",
+    "candidate": "7-H3/H4 RC22 TGW 전후 장비 포트 근거",
+    "design": "docs/PHASE_7_H3_H4_RC22_TGW_PORT_BRIDGE.md",
+    "expected_python": 10098,
+    "expected_python_phases": 30294,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc23_candidate": {
+    "baseline": "7-H3/H4 통합 22차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "d2b4692122200044f622ffff91e2eef91d36ee9ed6ad48694648dc73b116086a",
+    "candidate": "7-H3/H4 RC23 워크로드·부착 정책 변환 포트",
+    "design": "docs/PHASE_7_H3_H4_RC23_WORKLOAD_PORTS.md",
+    "expected_python": 10102,
+    "expected_python_phases": 30306,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc24_candidate": {
+    "baseline": "7-H3/H4 통합 23차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "7d322582fed1ef233751b85a06e97e7cf69d41fe68cc09cb9dddb087612aa4f4",
+    "candidate": "7-H3/H4 RC24 연속 장비 포트 변환",
+    "design": "docs/PHASE_7_H3_H4_RC24_ORDERED_PORTS.md",
+    "expected_python": 10107,
+    "expected_python_phases": 30321,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc25_candidate": {
+    "baseline": "7-H3/H4 통합 24차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "810760a83f7f4f7bbe3ff350d65b8d979a787ddb3259b3eabfb3f8daf0d3661b",
+    "candidate": "7-H3/H4 RC25 VPC 단계 간 포트 변환",
+    "design": "docs/PHASE_7_H3_H4_RC25_CROSS_VPC_PORTS.md",
+    "expected_python": 10112,
+    "expected_python_phases": 30336,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc26_candidate": {
+    "baseline": "7-H3/H4 통합 25차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "510bfd69dc1e0a8b9211d9143f1166c6f9aa3bebf1bb934ed45b95534ab6faef",
+    "candidate": "7-H3/H4 RC26 응답 연결 추적 가정",
+    "design": "docs/PHASE_7_H3_H4_RC26_TRACKED_RETURN.md",
+    "expected_python": 10117,
+    "expected_python_phases": 30351,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc27_candidate": {
+    "baseline": "7-H3/H4 통합 26차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "7d81fc4c7cfe91fc3f4c91b5a46c81415e79ab741b28683c71936122b234aec9",
+    "candidate": "7-H3/H4 RC27 장비 출발지 주소 변환 응답 라우트",
+    "design": "docs/PHASE_7_H3_H4_RC27_SOURCE_TRANSLATION.md",
+    "expected_python": 10122,
+    "expected_python_phases": 30366,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc28_candidate": {
+    "baseline": "7-H3/H4 통합 27차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "de82c76371cbd689e981560bd34fc56bc25511e9041236cfa32f96dfaec676cc",
+    "candidate": "7-H3/H4 RC28 주소 변환 응답 정책",
+    "design": "docs/PHASE_7_H3_H4_RC28_SOURCE_TRANSLATION_POLICY.md",
+    "expected_python": 10127,
+    "expected_python_phases": 30381,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc29_candidate": {
+    "baseline": "7-H3/H4 통합 28차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "abf70e53c2393e2c17d26146866053f363af422677cbb4e49178329a30feb0ab",
+    "candidate": "7-H3/H4 RC29 인계 검증 및 기술부채 표시",
+    "design": "docs/PHASE_7_H3_H4_RC29_HANDOFF_DELTA.md",
+    "expected_python": 10132,
+    "expected_python_phases": 30396,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc30_candidate": {
+    "baseline": "7-H3/H4 통합 29차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "481cc012ff0c457ed0976891fed3ec7ca6c27d50c9647b1ef2378905f14fc5d6",
+    "candidate": "7-H3/H4 RC30 주소 변환 요청 정책과 구조도 입력 지문",
+    "design": "docs/PHASE_7_H3_H4_RC30_POLICY_NAVIGATION.md",
+    "expected_python": 10138,
+    "expected_python_phases": 30414,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc31_candidate": {
+    "baseline": "7-H3/H4 통합 30차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "c2764935fe44230665aeefebe1eff2faee1bf8c162bf0ea2fa4b87fb327dadb4",
+    "candidate": "7-H3/H4 RC31 모의 Collector 감사 ZIP 대조 및 Phase 8 인계 경로",
+    "design": "docs/PHASE_7_H3_H4_RC31_COLLECTOR_WORKSPACE.md",
+    "expected_python": 10146,
+    "expected_python_phases": 30438,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc32_candidate": {
+    "baseline": "7-H3/H4 통합 31차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "01cab67b79dd18cca2dcebab2ea1d8c650840f3dc864268fc3c004533297497d",
+    "candidate": "7-H3/H4 RC32 순서형 중간장비 주소·포트 변환 및 왕복 정책",
+    "design": "docs/PHASE_7_H3_H4_RC32_MIDDLEBOX_TUPLE.md",
+    "expected_python": 10167,
+    "expected_python_phases": 30501,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc33_candidate": {
+    "baseline": "7-H3/H4 통합 32차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "24cdcf94e67d7c0b3e091367771df16a96c00850226d3c4e01df6b71f3ff1e2e",
+    "candidate": "7-H3/H4 RC33 구조도 리소스 선택·통합 경로·원본 근거 연결",
+    "design": "docs/PHASE_7_H3_H4_RC33_TOPOLOGY_WORKSPACE.md",
+    "expected_python": 10178,
+    "expected_python_phases": 30534,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc34_candidate": {
+    "baseline": "7-H3/H4 통합 33차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "d651f0f110080f6ad38c210d91a9a0c8cd44acc6112a87733d1b5887c2d5c4b5",
+    "candidate": "7-H3/H4 RC34 독립 모의 Collector 관리 사본 보관·만료·폐기",
+    "design": "docs/PHASE_7_H3_H4_RC34_COLLECTOR_RETENTION.md",
+    "expected_python": 10195,
+    "expected_python_phases": 30585,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc35_candidate": {
+    "baseline": "7-H3/H4 통합 34차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "13231a9e310801788eee83274b94fe0042edd067244dedf78c732c791ce71bd2",
+    "candidate": "7-H3/H4 RC35 HCL·Plan·제공 Inventory 대표 TCP 경로 비교",
+    "design": "docs/PHASE_7_H3_H4_RC35_SOURCE_SESSION_COMPARISON.md",
+    "expected_python": 10208,
+    "expected_python_phases": 30624,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc36_candidate": {
+    "baseline": "7-H3/H4 통합 35차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "9242e6163cf168bd6ffaae0f0f546ec6d179740b29bb95f939f827ec5769fc1a",
+    "candidate": "7-H3/H4 RC36 양쪽 VPC의 EC2 주소·포트 변환과 역순 반환",
+    "design": "docs/PHASE_7_H3_H4_RC36_DUAL_TRANSLATION.md",
+    "expected_python": 10219,
+    "expected_python_phases": 30657,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc37_candidate": {
+    "baseline": "7-H3/H4 통합 36차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "12c8c1a3ee6112455c12232c91a8093144cfa5524e2e061ba5be5cbd6b43ccde",
+    "candidate": "7-H3/H4 RC37 관리형 서비스 경로의 RDS DNS 시간 경계와 지원표",
+    "design": "docs/PHASE_7_H3_H4_RC37_MANAGED_SERVICE_PATHS.md",
+    "expected_python": 10229,
+    "expected_python_phases": 30687,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc38_candidate": {
+    "baseline": "7-H3/H4 통합 37차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "bb9d0b93b83669f544dabeea29e4c578647c3cabeb34eebfdf40e0beea6f3b9d",
+    "candidate": "7-H3/H4 RC38 구조도 입력 교체와 Workspace 계산·진단 보완",
+    "design": "docs/PHASE_7_H3_H4_RC38_H_REMAINING.md",
+    "expected_python": 10238,
+    "expected_python_phases": 30714,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc39_candidate": {
+    "baseline": "7-H3/H4 통합 38차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "75f2f8a71336792935abab1866f399c6a196219b3d2a0a74bd8b40175f434081",
+    "candidate": "7-H3/H4 RC39 사설 NAT와 EC2 장비의 연속 변환",
+    "design": "docs/PHASE_7_H3_H4_RC39_NAT_MIDDLEBOX.md",
+    "expected_python": 10248,
+    "expected_python_phases": 30744,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc40_candidate": {
+    "baseline": "7-H3/H4 통합 39차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "5feb94afc94103ce36a4b701f972081d202f742c65aae94dce7207e6d4a1c760",
+    "candidate": "7-H3/H4 RC40 ALB/NLB 구간별 첫 차단과 미확정 진단",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10254,
+    "expected_python_phases": 30762,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc41_candidate": {
+    "baseline": "7-H3/H4 통합 40차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "f61ef35ade017e82df936795205da7353d403eca26a380353d459aacda15f7c5",
+    "candidate": "7-H3/H4 RC41 기존 동기 분석 API 계산 시간 상한",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10259,
+    "expected_python_phases": 30777,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc42_candidate": {
+    "baseline": "7-H3/H4 통합 41차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "097199c2bef9b4577b65819cea3d247de86c393bfaf42b4a873a95333e24afc2",
+    "candidate": "7-H3/H4 RC42 구성 업로드와 구조도 생성 시간 제한",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10264,
+    "expected_python_phases": 30792,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc43_candidate": {
+    "baseline": "7-H3/H4 통합 42차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "2b056be235151d2bbb9bc275bb7735fef4ddca598a9fed1f980266b32ca74657",
+    "candidate": "7-H3/H4 RC43 구조도 구성 준비 취소와 명시 적용",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10271,
+    "expected_python_phases": 30813,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc44_candidate": {
+    "baseline": "7-H3/H4 통합 43차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "39358f8afc8b0b758f5f1361a2e2dd30a5fa9e952a07dfc95edecadd393b285d",
+    "candidate": "7-H3/H4 RC44 구조도 입력 교체 응답 중단 복구",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10276,
+    "expected_python_phases": 30828,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc45_candidate": {
+    "baseline": "7-H3/H4 통합 44차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "763c5577bf5741528b8085545d5a481d64cca854042be174f27f1baad496b4be",
+    "candidate": "7-H3/H4 RC45 사설 NAT 선행·후행 장비 경로",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10286,
+    "expected_python_phases": 30858,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc46_candidate": {
+    "baseline": "7-H3/H4 통합 45차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "fda6f58e1023349459090fc5b8b92debafd2a5a019d3ed5f4508f8eba1f5c545",
+    "candidate": "7-H3/H4 RC46 VPC 라우트 근거 기반 TGW 부착 선택",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10295,
+    "expected_python_phases": 30885,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc47_candidate": {
+    "baseline": "7-H3/H4 통합 46차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "04cc963cb1336037147394208ef5864b200ce26e285530ffc3b924b303db5d9c",
+    "candidate": "7-H3/H4 RC47 대형 구조도 조회와 첫 차단 진단 개선",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10299,
+    "expected_python_phases": 30897,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc48_candidate": {
+    "baseline": "7-H3/H4 통합 47차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "d88c1f4469b949f38b85a1767d56a9fd181e8bc00fcef7ee440febe344c8c16a",
+    "candidate": "7-H3/H4 RC48 TGW 전용 화면 최초 중단 진단",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10305,
+    "expected_python_phases": 30915,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc49_candidate": {
+    "baseline": "7-H3/H4 통합 48차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "fbc0c598990659f82e084210de3edcd00e8f15ae92d2af7cce54c085b3c659c3",
+    "candidate": "7-H3/H4 RC49 복합 TGW 경로, 출처별 진단, 구조도 분석 결과의 구성 일치",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10323,
+    "expected_python_phases": 30969,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "h3_h4_integration_rc50_candidate": {
+    "baseline": "7-H3/H4 통합 49차 사용자 WSL 검수 PASS",
+    "baseline_manifest_sha256": "8092ae12a4aadf26de0f9557057ccae049811cff32b3d0c751756342fd5412ac",
+    "candidate": "7-H3/H4 RC50 정책 진단 근거와 구성 교체 작업 복구",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10333,
+    "expected_python_phases": 30999,
+    "h3_h4_exit": "REMAINING_IMPLEMENTATION_AND_USER_VERIFICATION",
+    "phase8_admission": "PENDING",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_topology_rc51_candidate": {
+    "baseline": "RC50 사용자 WSL 검수 통과",
+    "baseline_manifest_sha256": "2936ad3e323c59528785476001e0edc2f666efde3d4999225d51c59fb70c74e7",
+    "candidate": "8-B ZIP 및 변수 루트 HCL의 구조도 지문 연결",
+    "design": "docs/CLOUDPATH_TECHNICAL_DEBT.md",
+    "expected_python": 10337,
+    "expected_python_phases": 31011,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_navigation_rc52_candidate": {
+    "baseline": "RC51 적용·Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "695616bd829eb1f6808f267f8e7a684aa4eb1763183ab595ab41a1eb0de2d9b2",
+    "candidate": "8-B 네 가지 주 메뉴와 서비스 분석 진입 통합",
+    "expected_python": 10340,
+    "expected_python_phases": 31020,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_workspace_rc53_candidate": {
+    "baseline": "RC52 WSL 적용·Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "af658666ada00539ef783099523f93296386c591792cea062891b3f0a2c739f3",
+    "candidate": "8-B 통합 경로 시나리오 분류와 브라우저 재현 회귀",
+    "expected_python": 10343,
+    "expected_python_phases": 31029,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_policy_diagnostics_rc54_candidate": {
+    "baseline": "RC53 적용 및 Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "ad6f939bf87811ca4541503b95a823f05d0c35aa057e34e0c1b077cacc7198c1",
+    "candidate": "8-B Workspace 정책 진단 근거",
+    "expected_python": 10346,
+    "expected_python_phases": 31038,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_s3_diagnostics_rc55_candidate": {
+    "baseline": "RC54 적용 및 Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "39378de198f6d578e750d0f1e628d9b4515bce90ae83ad0c09aed09322c11d23",
+    "candidate": "8-B Workspace S3 진단",
+    "expected_python": 10349,
+    "expected_python_phases": 31047,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_iam_flow_rc56_candidate": {
+    "baseline": "RC55 적용 및 Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "24675b1946a0b5de1a574c09c998aac4292373b61b3fc9388db3ce848fbd2243",
+    "candidate": "8-B Workspace Terraform IAM",
+    "expected_python": 10351,
+    "expected_python_phases": 31053,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_transport_rc57_candidate": {
+    "baseline": "RC56 적용 및 Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "2e71793f8f37ab3dfbde52bf427b8d155ad227c6fb5e0434607bec5830a7f1b5",
+    "candidate": "8-B Endpoint 및 transport-v3",
+    "expected_python": 10352,
+    "expected_python_phases": 31056,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_service_matrix_rc58_candidate": {
+    "baseline": "RC57 적용 및 Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "1f830f96eb7e1edf36330d8edc9e1b2a421a40c0c74e48aa530eefb093fdcfb7",
+    "candidate": "8-B V1 서비스 화면 통합 검수",
+    "expected_python": 10360,
+    "expected_python_phases": 31080,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_focus_evidence_rc59_candidate": {
+    "baseline": "RC58 적용 및 Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "dc64a83e2237c6145f68f6ebdebb33586bd18451557d7efebd0d2b03cc45e6c2",
+    "candidate": "8-B Workspace 복귀 및 부문별 검수 증적",
+    "expected_python": 10364,
+    "expected_python_phases": 31092,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_runtime_rc60_candidate": {
+    "baseline": "RC59 적용 및 Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "55c5e204db28830539850994fa9f1b33f721923865c4959412431cd519a2c8e1",
+    "candidate": "8-C 로컬 종료 및 재시작 검수",
+    "expected_python": 10366,
+    "expected_python_phases": 31098,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_docker_rc61_candidate": {
+    "baseline": "RC60 적용 및 Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "2bdebe9bd0ad914c7cc7c273314418077869ad46adc82fd6ca343518d1c00959",
+    "candidate": "8-D 오프라인 Docker 후보 및 회귀",
+    "expected_python": 10371,
+    "expected_python_phases": 31113,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_docker_browser_rc62_candidate": {
+    "baseline": "RC61 적용 및 Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "924e03fdc3318ff7fa688c7ff059db76ff7b926f805fff6cc811df2d94cab67d",
+    "candidate": "8-D Docker 호스트 브라우저 및 격리",
+    "expected_python": 10378,
+    "expected_python_phases": 31134,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_terraform_egress_rc63_candidate": {
+    "baseline": "RC62 적용 및 Windows Native 자동 검수 통과",
+    "baseline_manifest_sha256": "1fe4f02563a2073c2ab2fb05e6b81a1f635c2dd2b9704241aecacb59f7ff533f",
+    "candidate": "같은 Terraform ZIP에서 구조도와 내부·인터넷 방향 Packet Trace",
+    "checklist": [
+      "A-04",
+      "B-01",
+      "B-04",
+      "B-06",
+      "C-01"
+    ],
+    "expected_python": 10392,
+    "expected_python_phases": 31176,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_iac_egress_workspace_rc64_candidate": {
+    "baseline": "RC63 WSL 적용 및 Windows 자동 검수 통과",
+    "baseline_manifest_sha256": "9ae2d6a07418a9d558933d942b891e3774999744722ff2e8144f32eae9a31c6e",
+    "candidate": "Terraform 인터넷 방향 통합 경로 및 같은 입력 시나리오 재현",
+    "checklist": [
+      "B-01",
+      "B-03",
+      "B-04",
+      "B-06"
+    ],
+    "expected_python": 10401,
+    "expected_python_phases": 31203,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_local_performance_rc65_candidate": {
+    "baseline": "RC64 WSL 적용 및 Windows 자동 검수 통과",
+    "baseline_manifest_sha256": "9c7ac0eb6748e585392a45b2f170c3620af541817db6546a8a5cc86b279cd109",
+    "candidate": "Terraform ZIP 규모별 로컬 성능 계측 및 원시 보고",
+    "checklist": [
+      "C-01",
+      "C-02",
+      "C-03",
+      "D-03"
+    ],
+    "expected_python": 10409,
+    "expected_python_phases": 31227,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_docker_performance_rc66_candidate": {
+    "baseline": "RC65 WSL 성능 계측·적용 및 Windows 자동 검수 통과",
+    "baseline_manifest_sha256": "d75d7d587c210898455fc23bb9931823fab72d754ae653743a85273fe6ed464e",
+    "candidate": "격리 Docker와 WSL의 동일 입력 성능 계측 및 실행 소스 확인",
+    "checklist": [
+      "C-01",
+      "C-02",
+      "C-03",
+      "D-03"
+    ],
+    "expected_python": 10417,
+    "expected_python_phases": 31251,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_browser_render_rc67_candidate": {
+    "baseline": "RC66 WSL 성능 계측·적용 및 Windows 자동 검수 통과",
+    "baseline_manifest_sha256": "55231d7e6e0b555faab76fc60fc4d063aba4f7bf1d84ce9abb9294e438c16b75",
+    "candidate": "동일 Terraform ZIP의 구조도 브라우저 배치 및 표시 계측",
+    "checklist": [
+      "B-01",
+      "C-02",
+      "C-03"
+    ],
+    "expected_python": 10425,
+    "expected_python_phases": 31275,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_input_lifecycle_rc68_candidate": {
+    "baseline": "RC67 WSL 적용 및 Windows 구조도 계측 통과",
+    "baseline_manifest_sha256": "134f3765bec926ee2f69ffae6e4adb2d4c0dee5dbeee9643598ab5caff512394",
+    "candidate": "반복 구성 교체 및 오래된 Packet Trace 저장 차단",
+    "checklist": [
+      "B-03",
+      "B-06",
+      "C-01",
+      "C-03"
+    ],
+    "expected_python": 10431,
+    "expected_python_phases": 31293,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_mixed_load_rc69_candidate": {
+    "baseline": "RC68 WSL 적용 및 Windows 구성 교체 검수 통과",
+    "baseline_manifest_sha256": "7d1ab6d6e87174b81576beca15161c36eec3de0bedd8f2cbac553d1fab121158",
+    "candidate": "구성 교체, 취소 및 통합 경로 혼합 부하 검수",
+    "checklist": [
+      "C-01",
+      "C-03"
+    ],
+    "expected_python": 10437,
+    "expected_python_phases": 31311,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_engine_scope_rc70_candidate": {
+    "baseline": "RC69 WSL 적용·혼합 부하 및 Windows 자동 검수 통과",
+    "baseline_manifest_sha256": "b3f0f4ee90aa079ce83d6ad6492d9379c52bbee5faa420c335579956f4bea516",
+    "candidate": "엔진 필수 검수 및 Prefix List 수집 시각·RDS DNS 결합",
+    "checklist": [
+      "A-01",
+      "A-02",
+      "A-03",
+      "A-04",
+      "A-05",
+      "A-06",
+      "A-07"
+    ],
+    "expected_python": 10445,
+    "expected_python_phases": 31335,
+    "h3_h4_exit": "USER_APPROVED",
+    "phase8_admission": "USER_APPROVED",
+    "live_admission": "DENIED",
+    "release_approval": "PENDING"
+  },
+  "phase8_rc72_candidate": {
+    "baseline": "RC70",
+    "baseline_manifest_sha256": "489d46ad3fcc44bb6020e0c6fbd975cd933e840e258190685cc3eda2a311cf9f",
+    "candidate": "Debian 13 기반 오프라인 Docker 보안 갱신",
+    "approval": "PENDING",
+    "lifecycle": "CANDIDATE",
+    "checklist": [
+      "D-01",
+      "D-02",
+      "D-03",
+      "S8-08"
+    ],
+    "python_runtime_changes": false
+  },
+  "phase8_a10_subnet_projection": {
+    "baseline": "RC91",
+    "baseline_manifest_sha256": "bf4e3929cb873e685ed5cf96d8b5249a4caddb0ac211a3386cb618d27aafa0d3",
+    "scope": "Local Terraform subnet declarations and subnet ID map relationships",
+    "requirement_ids": ["H2D-R02", "H2D-R03", "CP-DEBT-001"],
+    "analysis_mode": "RESTRICTED_TOPOLOGY",
+    "regression_test": "tests/test_a10_subnet_projection.py"
+  },
+  "phase8_a10_route_associations": {
+    "baseline_commit": "34ba05768964535c2c74a41d0333fa4136ac58b5",
+    "scope": "Exact Terraform subnet route table associations and static route selection",
+    "requirement_ids": ["H2D-R02", "H2D-R03", "CP-PRED-01", "CP-DEBT-001"],
+    "regression_test": "tests/test_a10_route_associations.py"
+  },
+  "phase8_a10_engine_module_audit": {
+    "baseline_commit": "71d80fb7d02319c123f69bf52fd2814447d03f47",
+    "scope": "Cross-module typed HCL relationships, repeated modules, and conditional path selection",
+    "requirement_ids": ["H2D-R02", "H2D-R03", "CP-PRED-01", "CP-DEBT-001"],
+    "audited_hcl_cases": 181,
+    "audited_network_and_service_plan_cases": 158,
+    "regression_test": "tests/test_a10_composite_module_references.py"
+  },
+  "phase8_a10_module_service_segments": {
+    "baseline_commit": "669aa91bf1e0aee3d11ae2617763b1316ea44f28",
+    "scope": "Conditional ALB and RDS bidirectional policy segments in validated local Terraform projects",
+    "requirement_ids": ["H2D-R02", "H2D-R03", "CP-PRED-01", "CP-PRED-02", "CP-PRED-04"],
+    "debt_ids": ["CP-DEBT-001", "CP-DEBT-005", "CP-DEBT-007", "CP-DEBT-013", "CP-DEBT-016"],
+    "regression_test": "tests/test_a10_module_service_segments.py"
+  },
+  "phase8_a10_module_service_policies": {
+    "baseline_commit": "322279ea44456241abdc20700665351742c5b076",
+    "scope": "EKS policy hypotheses and S3 policy document evaluation in validated local Terraform module projects",
+    "requirement_ids": ["H2D-R02", "H2D-R03", "CP-PRED-01", "CP-PRED-04"],
+    "debt_ids": ["CP-DEBT-001", "CP-DEBT-007", "CP-DEBT-013", "CP-DEBT-016"],
+    "regression_test": "tests/test_a10_module_service_policies.py"
+  },
+  "phase8_a10_dynamic_provider": {
+    "baseline_commit": "d03572b3c7503c92da359e0cfa50ba96bd478ca1",
+    "baseline_wsl_report_sha256": "9a4eef114bc34005e0aac70f16c28a4dc7846c4c0ac1252b867d4a019306ea9f",
+    "scope": "Singleton EKS, ECS and ALB dynamic service blocks and one declared AWS region evaluated from root inputs",
+    "requirement_ids": ["H2D-R01", "H2D-R02", "H2D-R04", "H2E-R02", "CP-PRED-01", "CP-PRED-04"],
+    "debt_ids": ["CP-DEBT-001", "CP-DEBT-007", "CP-DEBT-013", "CP-DEBT-016"],
+    "regression_test": "tests/test_a10_dynamic_provider.py"
+  },
+  "phase8_a10_nested_service_and_provider_evidence": {
+    "baseline_commit": "71526bf954b91bc1feeb186bb91d8658640f1c54",
+    "baseline_wsl_report_sha256": "cb894dacf99a1c5aed7fe22a2ec1e14b908f4baaf46688c3f7137e113ad6042d",
+    "scope": "Nested ALB forwarding, multiple ECS target declarations and explicit HCL/Plan provider-region comparison",
+    "requirement_ids": ["H2D-R02", "H2D-R04", "H2D-R05", "H2E-R02", "CP-PRED-01", "CP-PRED-04"],
+    "debt_ids": ["CP-DEBT-001", "CP-DEBT-005", "CP-DEBT-007", "CP-DEBT-013", "CP-DEBT-016"],
+    "regression_tests": ["tests/test_a10_nested_service_blocks.py", "tests/test_a10_provider_input_evidence.py"]
+  },
+  "phase8_integrated_local_installation": {
+    "scope": "Compose fixed port, locally validated container arguments, explicit port collision errors, and numeric loopback binding without name service lookup",
+    "requirement_ids": ["D-01", "D-03", "E-01", "SEC-011", "SEC-016", "S8-01", "S8-08"],
+    "debt_ids": ["CP-DEBT-008", "CP-DEBT-015", "CP-DEBT-017"],
+    "acceptance": ["Cloud Linux and Docker", "Windows Native and independent host"]
   }
 }

@@ -1,13 +1,14 @@
 """Bounded offline, explicitly hypothetical direct-session projection.
 
-Use the existing session engine for attachment and policy evaluation. Never
-admit a restricted input, overwrite a declared address, or expose a mutated
-model to the ordinary analysis path. A prediction is not address availability.
+Use the existing session engine for attachment and policy evaluation. Revalidate
+any Plan copy under the ordinary direct-session gate. Keep the original model
+and eligibility independent of the hypothetical result.
 """
 import copy
 import hashlib
 import json
 from dataclasses import replace
+from backend.iac.plan_hypothesis import project_plan_addresses
 from backend.iac.prediction_domain import _evaluate_domain, MAX_ITEMS
 from backend.iac.session_projection import (SESSION_FIELDS, FLAGS, _selected, _summary,
                                             evaluate_projected_session)
@@ -15,7 +16,7 @@ from backend.models.diagnostics import CommunicationScenario
 from backend.iac.resource_address import resource_kind
 
 
-def evaluate_hypothetical_session(loaded, request):
+def evaluate_hypothetical_session(loaded, request, *, plan_raw=None):
     if not isinstance(request, dict) or set(request) not in ({'domain', 'session'}, {'domains', 'session'}):
         raise ValueError('Invalid hypothetical session request')
     q = request['session']
@@ -35,6 +36,9 @@ def evaluate_hypothetical_session(loaded, request):
     if dual and {d['resource'] for d in domains} != {sa, da}:
         raise ValueError('Hypotheses must name distinct session endpoints')
     domain = domains[0]
+    plan_overlay = plan_raw is not None
+    if plan_overlay and domain['source'] != 'TERRAFORM_PLAN_JSON':
+        raise ValueError('Explicit Plan hypothesis requires Plan source')
     out = {'schema': 'cloudpath-hypothetical-session-v2' if dual else 'cloudpath-hypothetical-session-v1', 'base_identity': identity,
            'request_sha256': hashlib.sha256(json.dumps(request, sort_keys=True, separators=(',', ':')).encode()).hexdigest(),
            **({'domains': domains} if dual else {'domain': domain}), 'status': 'NOT_EVALUATED', 'reason': None,
@@ -44,9 +48,11 @@ def evaluate_hypothetical_session(loaded, request):
            'policy_source': 'EXISTING_STATIC_SESSION_ENGINE', 'assumptions': {k:q[k] for k in FLAGS}}
     def stop(reason):
         return {**out, 'reason': reason}
-    if snapshot.get('analysis_restricted') is not False:
+    if plan_overlay:
+        out['hypothesis_source'] = 'TERRAFORM_PLAN_JSON'
+    if not plan_overlay and snapshot.get('analysis_restricted') is not False:
         return stop('INPUT_RESTRICTED')
-    if domain['source'] != 'TERRAFORM_HCL':
+    if not plan_overlay and domain['source'] != 'TERRAFORM_HCL':
         return stop('UNSUPPORTED_HYPOTHESIS_SOURCE')
     if len(rs) > MAX_ITEMS or len({r.id for r in rs}) != len(rs):
         raise ValueError('Resource identity or limit')
@@ -60,7 +66,12 @@ def evaluate_hypothetical_session(loaded, request):
         return stop('VISIBLE_ADDRESS_CONFLICT')
     for rid in choices:
         selected = original[rid]
-        if selected.provider != 'aws' or resource_kind(rid) != 'aws_instance' or any(k in selected.attributes for k in ('private_ip','private_ips','secondary_private_ips','secondary_private_ip_address_count','network_interface','primary_network_interface','network_interface_id','security_groups','provider','region','count','for_each','dynamic')):
+        unsupported = ('private_ips','secondary_private_ips','secondary_private_ip_address_count','network_interface',
+                       'primary_network_interface','network_interface_id','security_groups','provider','region','count',
+                       'for_each','dynamic')
+        if (selected.provider != 'aws' or resource_kind(rid) != 'aws_instance'
+                or any(k in selected.attributes for k in unsupported)
+                or (not plan_overlay and 'private_ip' in selected.attributes)):
             return stop('ENDPOINT_OVERRIDE_NOT_SUPPORTED')
     # A jointly hypothesized address pair must share a known VPC, not merely
     # have individually plausible addresses in unrelated subnets.
@@ -86,8 +97,15 @@ def evaluate_hypothetical_session(loaded, request):
         values = a.get('private_ips', [])
         if (isinstance(values, list) and any(isinstance(v, str) and v in chosen_values for v in values)) or (isinstance(a.get('private_ip'), str) and a['private_ip'] in chosen_values):
             return stop('VISIBLE_ADDRESS_CONFLICT')
-    projected = copy.deepcopy(rs)
-    projected = [replace(r, attributes={**r.attributes, 'private_ip':choices[r.id]}) if r.id in choices else r for r in projected]
+    if plan_overlay:
+        validated = project_plan_addresses(plan_raw, identity, choices)
+        if validated is None:
+            return stop('PLAN_HYPOTHESIS_NOT_CERTIFIED')
+        projected, projected_snapshot = validated
+    else:
+        projected = [replace(r, attributes={**r.attributes, 'private_ip':choices[r.id]}) if r.id in choices else r
+                     for r in copy.deepcopy(rs)]
+        projected_snapshot = copy.deepcopy(snapshot)
     index = {r.id:r for r in projected}
     src, dst = _selected(index, sa), _selected(index, da)
     if src is None or dst is None or src[0] == dst[0] or src[2] != dst[2]:
@@ -101,7 +119,7 @@ def evaluate_hypothetical_session(loaded, request):
                 destination_resource=da, destination_ip=dst[0], protocol=q['protocol'],
                 source_port=q['source_port'], destination_port=q['destination_port'],
                 **{k:q[k] for k in FLAGS if k not in ('complete_routing_config','assume_tracked_response')})
-    result = evaluate_projected_session(projected, copy.deepcopy(snapshot), scenario,
+    result = evaluate_projected_session(projected, projected_snapshot, scenario,
                  complete_routing_config=q['complete_routing_config'], assume_tracked_response=q['assume_tracked_response'])
     summary = _summary(result)
     # Keep a hypothetical prediction separate from the ordinary result field.

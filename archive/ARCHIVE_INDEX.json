@@ -1,0 +1,1426 @@
+{
+  "scope": "Historical artifacts moved out of the active source tree; original bytes and modes preserved.",
+  "public_r6_commit": "cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3",
+  "original_verified_r6_commit": "78d0235496199be5922223bb3544ebe4108e1a90",
+  "original_r6_tree": "3bfd8bad08b09b6bdfd8e98e85f23f067b95d699",
+  "immutable_reference_tag": "v1.0.0-rc.6",
+  "runtime_173_changed": false,
+  "original_tests_402_changed": false,
+  "technical_debt": {
+    "006": "OPEN",
+    "017": "OPEN"
+  },
+  "entries": [
+    {
+      "action": "MOVE",
+      "old_path": "SHA256SUMS",
+      "new_path": "archive/legacy-patches/SHA256SUMS",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 473,
+      "sha256": "a3411944659237256a18377f17c62376ebef1e5722e5809e654b204a10f1495b",
+      "git_blob_sha": "fb17de8b2d84b459c06d568019f7a2686346f1a6",
+      "git_mode": "100644"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "backend/analyzer/routing_analyzer.py.bak_20261117_130058",
+      "new_path": "archive/legacy-source/backend/analyzer/routing_analyzer.py.bak_20261117_130058",
+      "reason": "unreferenced_legacy_source_or_backup",
+      "bytes": 8726,
+      "sha256": "e1a6fcf2b9bd594464d7fc7ac02473627fb2db3d29b5491cc67f0311d86a5f53",
+      "git_blob_sha": "ad2a18f36cd701ebc740bbf832fd1eb51ce8787a",
+      "git_mode": "100644"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath-g5e4-README.txt",
+      "new_path": "archive/legacy-patches/cloudpath-g5e4-README.txt",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 1251,
+      "sha256": "cc1839603972502c424346a9ffa3cbda02d5a3ac41351ba66b8656ab9a917e0e",
+      "git_blob_sha": "92631f2d515cc96c9e39e058e2812b26d2dc388f",
+      "git_mode": "100644"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath-g5e4-source-manifest.json",
+      "new_path": "archive/legacy-patches/cloudpath-g5e4-source-manifest.json",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 60459,
+      "sha256": "06a971cebd12f946b06f32494e41984bc0f888d99e794967e4b9896b803f6a8e",
+      "git_blob_sha": "027dc4679cee0b212baed31f311b1f1c34656eda",
+      "git_mode": "100644"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_design_v1_2_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_design_v1_2_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 46579,
+      "sha256": "b4c2488f3009ce9a6a17f52e8c1fef11861ca55b5685b40920c540771a93c223",
+      "git_blob_sha": "c401cfc92ea14157be36eff9d52a9db5a5d408cc",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_g3e5_handoff.sh",
+      "new_path": "archive/legacy-patches/cloudpath_g3e5_handoff.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 61171,
+      "sha256": "d24cc8f06ad22740fb5f9febcbbc8e46d8037cdcbf9cf753d3b86a9aafd0f755",
+      "git_blob_sha": "1cafd6aa55fa395a51b7cd7642a0910f5bd00a34",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_g4_handoff_collect.sh",
+      "new_path": "archive/legacy-patches/cloudpath_g4_handoff_collect.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 88706,
+      "sha256": "d48e0e496036a9e05f90684c94b3a87cd63b3a96b17dcc7e6b9ec91f3a296e52",
+      "git_blob_sha": "89977645cdca6ce89b61b8d52cfc9520bfbf012b",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_g5d2b_handoff_export.sh",
+      "new_path": "archive/legacy-patches/cloudpath_g5d2b_handoff_export.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 128322,
+      "sha256": "b4b37034b2f38a7c2eade490bb96ab462957885fc1e99c00f48697bd852d44b7",
+      "git_blob_sha": "a689741102eff9a4785803606cf114131f7fd99d",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_g5e2_closeout.sh",
+      "new_path": "archive/legacy-patches/cloudpath_g5e2_closeout.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 85140,
+      "sha256": "191228cc5bcf71eea90a28973dbba0a858faa77f5b36ee34efa216a048fd64fe",
+      "git_blob_sha": "7a456326dd151a916e24c33d3ffef0bf8d4939c8",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_g5e4_closeout.sh",
+      "new_path": "archive/legacy-patches/cloudpath_g5e4_closeout.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 85230,
+      "sha256": "1aa0676fb1e04408b457ed95700388816791e066e95c5583ea9f249dd1917432",
+      "git_blob_sha": "40b5a94d140131203ee6d5b657cbf465aacd6ba9",
+      "git_mode": "100644"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase23_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase23_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 16635,
+      "sha256": "76b7e09decb292a5c7d322f5c9f7438a12d4b03e638b45dd1b6e767ef4cd2b1c",
+      "git_blob_sha": "53f44ea5c60d1a7cad90a4f50b09550236cb5ecd",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase24_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase24_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 24963,
+      "sha256": "ba680da4e5fedea39405a7e2b095d8247a0f38ab7c34355944947c811cffff7c",
+      "git_blob_sha": "129a2a81ecfddd3951f984baddec091a4ddb33e5",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase25_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase25_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 34085,
+      "sha256": "657a18374ccfc5a7da2d4daedd76b7d3b4711a3267206a195f08437c5f1b0d0d",
+      "git_blob_sha": "b75f6aa54c1682f86da92b9ef89467ff450081c2",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase31_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase31_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 28589,
+      "sha256": "5f290de263dbcb62c9ed2275039b31600672a3ee8b2486a957fa324b9d483507",
+      "git_blob_sha": "65483762c7fea71dc8ae3cc5f54c6494cf35ab80",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase32_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase32_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 44617,
+      "sha256": "664473f641ed012cb88cb336ec58443ea9714440efe0566f5fb21fc94e6a57ca",
+      "git_blob_sha": "2469188a3c9a3ce8f847580a95b380d8ef45f368",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase33_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase33_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 45240,
+      "sha256": "82bd8a8486fbbc7c75d9affb75673d12057d14021da84fe2b1635dfc23c7c952",
+      "git_blob_sha": "8b3233ab8381bfb583151aaa83d2d849d5d99f0b",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase34_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase34_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 51869,
+      "sha256": "605943fc66f13816ba5e813683e3dee835049958ef188306fd6f56154f0c67a1",
+      "git_blob_sha": "acd667decdc078e6671f81015f2040da0d7c44ee",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase41_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase41_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 47804,
+      "sha256": "cadc95762ec76dce6a1f06b016c2d67bb6b73c9ac79fb509a2c387bbb3211bcd",
+      "git_blob_sha": "ac7ba4f396db66efa509f0fcb59cccb49e883daf",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase42_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase42_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 35655,
+      "sha256": "bea6aafc57cb1036c9330bd760ce8f43eaf44883bc993da70016a89b77d2a024",
+      "git_blob_sha": "1bab035e44b31bce1ed4d0d884841b682839544d",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase43_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase43_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 42484,
+      "sha256": "b04bf5434ffc4bc5bcf7c008f52dd2d66982c2ccfc4c7f0af2680a4ddebc94c0",
+      "git_blob_sha": "4510837a9ed3b899f715ed8ff9a6eca253d46279",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase44_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase44_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 36363,
+      "sha256": "d51c3b40f4f91936e8ed15c17b14f2e0817a9265caffb4cdd6920102d160b82c",
+      "git_blob_sha": "03aa39926304a8f0f4d11391096cff2d5dc5efda",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase51_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase51_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 87496,
+      "sha256": "2c2ad05b2da13ba9ae3259dca16c02986f5466b212c1613b7f4b92a53d221286",
+      "git_blob_sha": "d1120b55f0d7ae718465658adcb60ae988df2348",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase52_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase52_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 105813,
+      "sha256": "94d7c11620aa3fde447df0705e801f3c138a8094f8eec6d099aa75a12572be18",
+      "git_blob_sha": "206e785ad08f27b5117b049e141aff47c4e3d01d",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase53_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase53_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 108667,
+      "sha256": "23984493397c379fb6dee59f892c0e9c50302973062932c52fe144040246298d",
+      "git_blob_sha": "430710d75f1f86bd00bbf25c79cc2f5676b8815f",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase54_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase54_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 128113,
+      "sha256": "b0472adb19a3fccb128c2092e4ab16dd391e677f35dac790da3be29b9a09f64b",
+      "git_blob_sha": "0de731e060a83f2b519336c3f429de6bd14f20f5",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase55_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase55_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 148224,
+      "sha256": "6c905a62192268cbcb630cfa7ca9302eaf6ca2a80bebf530ffb2f936a3417775",
+      "git_blob_sha": "134284b7e1efa3e9cd6bb6db3fb185b3c4efc170",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase56_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase56_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 184213,
+      "sha256": "5114992e54c6fd669f97c6c8cb6d270d846c95271b8e14596ea89f1c0cec3844",
+      "git_blob_sha": "e6e80646ac5987cea5b37856050b70ede5393fcc",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase571_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase571_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 114768,
+      "sha256": "3fb58e715024f67183e3a8ac5bdafc9ee0ffd537e17c8266dfa4e3a902d0d695",
+      "git_blob_sha": "646b648374c56b392855cc121f0618e6977c405f",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase57_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase57_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 105050,
+      "sha256": "f73cc8ada20ed6ef44327c9412148b16d9d08b39b400e13e6f1438bf78467ec9",
+      "git_blob_sha": "543ed204e31a9615aa0c1357caece3aa2a3c91df",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase611_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase611_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 130839,
+      "sha256": "23c63014aa77c4ff7f10aa2362bd66b8bf35425a89fe15736d559b80c837e3ff",
+      "git_blob_sha": "74600fbff854728db39bed4c5be38c43701eb7c3",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase612_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase612_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 127592,
+      "sha256": "e084b5498ddaa5a4264c8f530f4ff572eb39a6a60ca77738e727918a7ff3b167",
+      "git_blob_sha": "b7a7d5225c9d398d3f515937d407162121124f42",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase613_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase613_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 176876,
+      "sha256": "222bc74671d58e2900ef4ec58c17be75fff27f1b00d914bb76a97c99e3c6017e",
+      "git_blob_sha": "57f5cc78b6604e361b07323225c93254944b516b",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase613_fix2_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase613_fix2_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 177119,
+      "sha256": "18c7b8d0c44f47c80d2b476bd60481d4ef1a9dccb7a83ff6a79f4864f488004c",
+      "git_blob_sha": "261faa5a66596affb74c9df8e5188db4b23d0b34",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase613_fix_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase613_fix_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 177103,
+      "sha256": "f2166a5a9b08ac98b2e239d9948192560f47e40895700d12f6eae2c2771d0b88",
+      "git_blob_sha": "6e6ccb66f85aaab435a11cb61548596ea1419c8f",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase614_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase614_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 143156,
+      "sha256": "56c6daeff1e733f8b408afd24eb0f15e75e86a7e9d4417c9ccf06050700c0df5",
+      "git_blob_sha": "69f400f3fc0aa16242fc366f0cf0e3132ad34886",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase61_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase61_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 178203,
+      "sha256": "c16f6534047fef88568eca6a61461afeb26139a1d2238cf0958e9e3dc647b963",
+      "git_blob_sha": "b77982271b1c7fcb41b77c872c624dd3ea9b7dec",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase621_fold_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase621_fold_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 227772,
+      "sha256": "eba8f521502713c0a95a029186facf1a14018a91d7368411358f5b6ece379f9d",
+      "git_blob_sha": "bde3fe9cabfb90a77b8482893cc5a1100745b954",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase622_drag_policy_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase622_drag_policy_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 250061,
+      "sha256": "0276bdd9acc080fcf55fb730a87a33aa58c2d416a22056504d1d7c1b9f490b34",
+      "git_blob_sha": "ed92ef95affb977aa2d5eccecbdb16b5ba2a860d",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase623_layout_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase623_layout_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 240863,
+      "sha256": "1a5e9d01f3a98c83e2aff69fc0065b824cf97fce2304b048066c3c46210cd7f8",
+      "git_blob_sha": "f606e73d842302ed95dc89c2388845925c1c62ea",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_acceptance_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_acceptance_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 168619,
+      "sha256": "5c4e631a6b4b9fc5e874e74d877e363880fc3567f8ca14c2a7706c1f52562e0e",
+      "git_blob_sha": "54ed724939fb534a34c421162ce234f043169e0d",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_endpoint_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_endpoint_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 32564,
+      "sha256": "1afa8b72301e005788658d167481db27274b9fa0fc7dc42334d28a732a2ef144",
+      "git_blob_sha": "668f71c7bf58d1ecb98b78360167b9349775263b",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_feedback_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_feedback_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 198321,
+      "sha256": "e0fa958ce5b9c2c33856d8034383f2e891635f37f41aa5d5113aa17b0f6c295f",
+      "git_blob_sha": "03d1fcc929db61edebc16e0642f938b5fe7481ed",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_forwarding_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_forwarding_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 37473,
+      "sha256": "1487b2ef99ae0d92692ab682021bb695c9ae065d090da7e78de3f330488212ab",
+      "git_blob_sha": "bb4f42ce97a7a1bacaf552bf1fe14672f9322aa7",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_initial_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_initial_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 124045,
+      "sha256": "52ded2dc2fb3d039188a99b1ace4813187cd74bf9536135f557baceae17b2c54",
+      "git_blob_sha": "d6898ada27a50fc15e849c343435eb534892f12c",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_input_switch_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_input_switch_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 210435,
+      "sha256": "da7f9108e990f9294baa13e3d19a6c326055e1817219a184611fe720cbe6f3bf",
+      "git_blob_sha": "4337e0ec13293a18e24326c7e2ec7b1319fc51fe",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_policy_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_policy_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 38592,
+      "sha256": "9cd7b28b67902dc97f1a56bc70f6084b88c363649522eb0418ef0a1ffb64f0ef",
+      "git_blob_sha": "a5494e002e1c92ea42d5a2c7683fd20c4ebfcfe9",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_session_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_session_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 45738,
+      "sha256": "46e028fc80eb7b04fcae3147330962709fa95ff281eff20f6cc0fb01a33eca4d",
+      "git_blob_sha": "8b37fcb0e133e32dd75e0578c7c78f7ae98bbc5a",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_upload_error_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_upload_error_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 212088,
+      "sha256": "313eeb21f7eab76391469fbbc2eea39c8c5acc8772518746a49c732d9c36a8b5",
+      "git_blob_sha": "6cb086f193524effed5299ec0cdc007476c9ed7c",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_web_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_web_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 214922,
+      "sha256": "aa7cdced926138564d7ce2fbfbb3475055ee7a3aea9bf31376face6f223f1f39",
+      "git_blob_sha": "86b596ed8bcb3ff36076b07b52f70451ebb0746b",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase62_web_review_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase62_web_review_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 207339,
+      "sha256": "583a7b6d5216126b8ca44f0cf2d855f25b5fc2b2acc31d607b19c595ac876e0d",
+      "git_blob_sha": "3d297a0ea2334c89bfaa6a30599ea84e0c1a938d",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase63a_reachability_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase63a_reachability_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 36842,
+      "sha256": "c5c515ee8d7457bc082f0b930b2ece5bdbf22610cd9787ae1a53ebd83ab3f848",
+      "git_blob_sha": "90884e34daa838f6584953fa8d4a467e1e7e06d2",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase63b_flowlogs_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase63b_flowlogs_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 39739,
+      "sha256": "bf20750566b24b89a46bb0a60800d7f82d694791da58e0c6c6bc5957b3a43c36",
+      "git_blob_sha": "73c3a6f3ecda37c573ee195dec8b47fb666ef6a2",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase63c_file_drop_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase63c_file_drop_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 240065,
+      "sha256": "6cfceb233c5059ec60cc75be5ced13c1fe6b2887c539b5782c589e7f2791dc11",
+      "git_blob_sha": "8d309aa6b6aaee7707d0f1e99a7f39018c668da9",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase63c_web_evidence_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase63c_web_evidence_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 255368,
+      "sha256": "948f6a9274954fa2b448ade09f51257796caeed72db2ebcecc21fe17702c64a6",
+      "git_blob_sha": "6023f5a1109bc2a0b28ee097c02ca8cfbdb51581",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase63d_acceptance_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase63d_acceptance_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 137970,
+      "sha256": "1db752a007d347b1a8c1b639af50418b195b1da05bec6034e21edc0220f913f5",
+      "git_blob_sha": "7539d46e86c3ca09b7b37edd2de0ed3d04095ba9",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a1_egress_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a1_egress_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 57845,
+      "sha256": "8f15ef94ddd3603372155d4cddcceb9c2235a31239c1c02a82db158e5df3f5d5",
+      "git_blob_sha": "729abdbdbe04429bafb9aeddc902a3f5c76b6e95",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a2_translation_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a2_translation_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 309173,
+      "sha256": "440ad74f4bffc016c1a0128ecaea262b3bcd559082b8f4586ce0aab71b313a2f",
+      "git_blob_sha": "0e61e695e05cea5f9d1c81d9d574c405b6c72065",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a3_session_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a3_session_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 56978,
+      "sha256": "3dc6096825af2d9f1c93b1e7643ed997a345934b77f8d995860022d02c36d7f7",
+      "git_blob_sha": "99b88d348464a392f5697b5ebc5d3d824657a269",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a4_policy_gates_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a4_policy_gates_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 288577,
+      "sha256": "93e696337b7932a02e112073f8d786f09357d92955dbb998ec54e2d24d0211da",
+      "git_blob_sha": "81bbd54f398b9ec9b22720f2d9da543527d50c77",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a4_policy_plane_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a4_policy_plane_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 269657,
+      "sha256": "c3b58c1e3504189da3e3d57b1e1da954474755935747b842af2cbc3bbed075ad",
+      "git_blob_sha": "4086c6ba47aff987a1d2fba2b9919f3edaba02b1",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a4_web_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a4_web_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 281774,
+      "sha256": "c19a96c7672367c13798f3bc39fbb48e88bb627ac53b70d8aa7c98ab4d499ef6",
+      "git_blob_sha": "663ae3c2b2da1cd1b7655c0adeac533125aa895c",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a4b_attachment_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a4b_attachment_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 335327,
+      "sha256": "72e35b750e322121863be88eccfbc5339bfb7a37d23f7e9fb5159916dfe9e671",
+      "git_blob_sha": "5d3aa125e13232d0aec28055b5ce91e0ab4ece7d",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a4b_attachment_fix_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a4b_attachment_fix_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 347512,
+      "sha256": "30a82a940c4614c8a1c6dacd02ada3192950ddf6f7297445951ab21ed120e4d5",
+      "git_blob_sha": "33435cd1a8d65f31b2a6915ea979369db5b10fdf",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a4c_edge_service_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a4c_edge_service_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 298905,
+      "sha256": "16ed620a43053ff2ff27b643e84a7cb726464f9778b8e844fbb48adae5fe2803",
+      "git_blob_sha": "05da7850f0b0691e779d5317bb74232fcfbe46ae",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a4d_local_path_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a4d_local_path_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 312929,
+      "sha256": "eb2bf0124dcf5ff1cd283ca3014588d9ae6d35fdb95a1b38a4c290d831a74544",
+      "git_blob_sha": "55d84fac468602a81268e2a3c7b08a442726b2f7",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7a4e_egress_optin_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7a4e_egress_optin_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 313848,
+      "sha256": "27b0fccfb5ab8259c5ff76cd8ca26374b3b9b1549c75a9910fc566eb7dce23df",
+      "git_blob_sha": "729bcc581e99ef74f91b55a70c4ccaa9950521a0",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7b1_peering_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7b1_peering_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 75077,
+      "sha256": "edb68b123cc287386548dee2c6ad7467418ea0d29349dee9b1510f1615f2d7d6",
+      "git_blob_sha": "641a46b2d2dbbf791d9092d49bf8e75f6f425829",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7b2_peering_session_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7b2_peering_session_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 79218,
+      "sha256": "b164361576520d91a17f7b2d1763ed81552468a152cebe686d8b90cf695bf6c9",
+      "git_blob_sha": "938441496012bc86b138291b4c699edc645fd30f",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7b3_peering_web_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7b3_peering_web_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 371008,
+      "sha256": "5fedcfd074bdecda4966c467b35ae1f0b358a65f9fc5c7cf4a9003523859cfde",
+      "git_blob_sha": "da4abf3dca1cac070715731d08fd6292b640f600",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7b4_tgw_route_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7b4_tgw_route_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 91121,
+      "sha256": "a93b2ae53c02b5a9b75666cefdb137cd65bec123f794c9ef26a1b9ac07485a1f",
+      "git_blob_sha": "f05184938f44136cd30723efaf66ef428d3fedb9",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7b5_tgw_session_web_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7b5_tgw_session_web_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 415299,
+      "sha256": "11b95e1bc2ab7c48666e6135d6807e902b31acf4102a46b7df548c9977a84fd4",
+      "git_blob_sha": "7e51a906495162104068e667f6b8f53ffc4a9e7d",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7c1_elbv2_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7c1_elbv2_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 92525,
+      "sha256": "ce0960b6cac2592f219aea22eff9f27dd855886558addd04b02bb1dbada02abc",
+      "git_blob_sha": "1750e7f9163e29e3adf287e34999f1179ac527ae",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7c2_alb_rules_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7c2_alb_rules_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 88129,
+      "sha256": "6cd3137c06c5fd228953f4a044089a0bf4e856c89c16ba8996dacfef36b0731f",
+      "git_blob_sha": "055b91d49655ce669ab2b59ea7abc8db04401795",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7c3_nlb_forwarding_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7c3_nlb_forwarding_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 84075,
+      "sha256": "908203808df69a00ab95665ee19b6c7f90c403a8c6d7cda3e62da046ee0afd7c",
+      "git_blob_sha": "22b7cc4c81178769923494742a23f89c9e20b50a",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7c3_nlb_forwarding_fix_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7c3_nlb_forwarding_fix_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 85457,
+      "sha256": "10b755d1b09d891f225c66d6ba9bc98190dec693ed6ab1a77c5e1590a4e84f60",
+      "git_blob_sha": "54741df7d7c92378f4f97f8ee3a66624b3252fb2",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7c4a_elb_targets_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7c4a_elb_targets_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 96528,
+      "sha256": "de4dd4a80b232b55018dd621322ec7e24fe3b539b287ab035d98cc04999eddcc",
+      "git_blob_sha": "e088578ccde6bc0166e4149b6d1870701ef65ff1",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7c4b_elb_paths_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7c4b_elb_paths_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 97610,
+      "sha256": "063f137cb9c3a3b986a0677739ab9cdb4644506e75ea875dfb323b481f6114ba",
+      "git_blob_sha": "c7e359914f0127249d4156f6c1185658ec1482a1",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7c5_elb_web_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7c5_elb_web_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 402335,
+      "sha256": "8462bcca2309524c0e80c1fdb76525b61819d684232d52ca374ed0fd5c63234a",
+      "git_blob_sha": "91bfa0368f23e4ecd1640171765b6f0cb528c23f",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d1_ecs_endpoint_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d1_ecs_endpoint_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 110607,
+      "sha256": "d5837e6e604e125af3e908e618165ececa3498910b8a3cd2fd19ffde37f26230",
+      "git_blob_sha": "b0643c1ad7f96adaee6b2ee46385d1edbb087787",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d2_ecs_session_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d2_ecs_session_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 96748,
+      "sha256": "86ae4ad374902a1a76cb1f77153fa98eab9ed9ec2458dd4ae4de47b167dd9734",
+      "git_blob_sha": "6b9ea070d900975d5b42a531cb749aa2df1126b1",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d3_ecs_service_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d3_ecs_service_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 116901,
+      "sha256": "e3c34cb3b88e694bc7965a06490257ad7020029b97b8a648aa8f352cb9e0c801",
+      "git_blob_sha": "2ac94e0abd0199ef388bcbc1ebe0c1993969f450",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d4_eks_pod_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d4_eks_pod_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 123690,
+      "sha256": "69dc6602646c31b01a24f0065ce3d507b454b9469212958be70d691c761a4806",
+      "git_blob_sha": "710340cef14c8b414d25ab25c685a8fcf735476f",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d5a_eks_service_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d5a_eks_service_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 121611,
+      "sha256": "2b482d2e038f81b4889ebd22c844534bd0b38340b1c556d9454781f6beb0f3d4",
+      "git_blob_sha": "796600f7a3df23960bc0c9907f36b77e6ccf343f",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d5b_eks_session_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d5b_eks_session_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 130692,
+      "sha256": "7419f16e41bf6e6cfa761da0fcbcda401fa24336c4819a0ae0d6d91ade797333",
+      "git_blob_sha": "37451f3c10d2f8f4e81fdf693100abb746982cc3",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d5c_eks_service_session_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d5c_eks_service_session_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 158218,
+      "sha256": "a3e311499563567e3572b438ab03442ef3f1faa6364fc15aedbf1961d18de190",
+      "git_blob_sha": "20baf1803c3d4f917dd7408b5b58a49c42d083d5",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d5d_eks_cni_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d5d_eks_cni_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 122540,
+      "sha256": "ca5435cfc286b79da15a6cee0c74e10406dfd368b8fbea340d4c15d2c23a3f53",
+      "git_blob_sha": "797584d24ce74018005c47681d69b98ea59606cd",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d5d_prefix_list_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d5d_prefix_list_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 219781,
+      "sha256": "187b929ad989efbc6aea57a3800e650df73ed5d87d26e0e67249f441a443293a",
+      "git_blob_sha": "cc117203174af8ccc66376c5c8bf6251f8ae2e75",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d5d_sg_debt_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d5d_sg_debt_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 200519,
+      "sha256": "d2bd0611b62f919567593a5fe1f44a481c57cf508c50e47ff8b752f070e2f09a",
+      "git_blob_sha": "7ae2317c8d509288bc76ff5ba9eca0c096a040e7",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d5e_ecs_elb_paths_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d5e_ecs_elb_paths_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 176481,
+      "sha256": "501193ab302cd57fc2d8dba4fc953c2f84fa09f0869d23ab961886880822a688",
+      "git_blob_sha": "ec8405f9b20fc0af232eb0966a9d3c21f5ea63d2",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d5f_local_delivery_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d5f_local_delivery_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 600649,
+      "sha256": "c69ea33b8f065dd6e28bc4a8453e6ef7cf405f7f97ee92ada3efb6540ee0ae7b",
+      "git_blob_sha": "81897770b9fa520f2d3c1e676db54ad7b5af2b86",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d6_workload_web_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d6_workload_web_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 472338,
+      "sha256": "c6f5636de38ca598efce9e933b4d67b6f209b2d8eac247fdd7a0ee0a3110bafe",
+      "git_blob_sha": "dd5c52fd0ccc839ee55223e44261f331ed7dddbd",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7d6r_diagnostics_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7d6r_diagnostics_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 197891,
+      "sha256": "83a7876238266b8d9fd7784c8d0465ba9994db15c07864a63e2f0b130dc567c3",
+      "git_blob_sha": "7fc18ec52dbeeb60923d36b401b4585004c0b095",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7e1_rds_configuration_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7e1_rds_configuration_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 162364,
+      "sha256": "050757a25d94337bf19da18b1d10146611b4536b543214534dea18b0ad62e9b1",
+      "git_blob_sha": "5ef1387af63043a9f5c8e806aae58369a33c97dc",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7e2_rds_session_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7e2_rds_session_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 247571,
+      "sha256": "35d2f7ab128eaaae31bc91e0eb188d97fc607071ace98ffea305e872c5549a45",
+      "git_blob_sha": "42a21547adaee043fe098f7b111525b0c9950ab0",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7e3_rds_cluster_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7e3_rds_cluster_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 262329,
+      "sha256": "a94544246f224c34227ec9718ee75edd6f16d7b9454df53cda41a7e3e2fe5a9a",
+      "git_blob_sha": "26a93aaafdbb32e923f2ec41f4baf29fe84d08a1",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7e4_rds_web_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7e4_rds_web_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 507778,
+      "sha256": "f06be60cdb9b86e0f8681790e652aa32e9911d00b45a2e58928aed5f59827fb4",
+      "git_blob_sha": "d34f6e861f7ed2777bcf2fe6b9e3332b850b26a8",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7f1_vpc_endpoint_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7f1_vpc_endpoint_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 187782,
+      "sha256": "d3a90aef99e9bdb4d5d7ed3391ae66c030ceeacdd3ec42f6b86f04b8c0863dda",
+      "git_blob_sha": "cfdde274d01d504ddf18b06eb51dff3333ccc56d",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7f2_interface_session_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7f2_interface_session_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 251578,
+      "sha256": "dfdc1a925e8fabfae0b4a8896ebf573a5cfbac34a4e02490f33a3093935598c1",
+      "git_blob_sha": "a34a5fe973d52f87e68ec550399817c3092851db",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7f3_gateway_session_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7f3_gateway_session_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 265502,
+      "sha256": "07e6cb12adc4a0e7beded3caf8c3ed2dc41a0f524c46d81c3012e160285f2c5a",
+      "git_blob_sha": "a3221be1eb5044361822ef70e563c457ef7e7153",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7f4_endpoint_web_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7f4_endpoint_web_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 546909,
+      "sha256": "d06a1bc15a42cf6aaca3185f53159d554776c8c0f5a0ed3a1728baef6348a88a",
+      "git_blob_sha": "8eb2d5941d7d28afdd15f22beb43ff4f8f3bd952",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g1_s3_authz_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g1_s3_authz_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 213190,
+      "sha256": "def5ac62374820efc50202437bba632d5ec159713efa158550920cce243613fb",
+      "git_blob_sha": "0ad1fc9d4009ca47bdc4dd05cbf2906a60ee7f09",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g1_s3_authz_apply_v2.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g1_s3_authz_apply_v2.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 213190,
+      "sha256": "97bbbc508350746c2b7cc86938f59bf6b566ec8ad7abe736b9c46b93b06c501b",
+      "git_blob_sha": "848f5aeef057074a2d531d889b5e738ff8f989be",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g2_s3_access_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g2_s3_access_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 218703,
+      "sha256": "65ebf7c18d944f31512500c84102140170e147cd16bada82723cf0469219cd61",
+      "git_blob_sha": "7359882aee80e30429be52c3584c6216a716a8fa",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3a1_iam_inventory_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3a1_iam_inventory_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 234185,
+      "sha256": "7fc99f10d9e9ddea378b2acbb1273e66e93fdb659af92a8432915396da441993",
+      "git_blob_sha": "971dde2da1006c5a06cfc7a5d7b82edd35c0d7cd",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3a2_iam_relationships_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3a2_iam_relationships_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 205002,
+      "sha256": "d6d6ebb75b71ca883c901b3a72bfcc337ccade1d6ccc28c7c0ad13f5b9d10d79",
+      "git_blob_sha": "7b29af95317516f5cc3ca19a4012a246b2e612f0",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3a_s3_identity_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3a_s3_identity_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 202389,
+      "sha256": "60e46a1c9769c2a01343071b11318ef25f700b3a6380c12b7f71edb89db6e173",
+      "git_blob_sha": "574b86a5dd848c2c2ef1de2b54b90a0f0e4ef5c1",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3b_iam_limits_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3b_iam_limits_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 220561,
+      "sha256": "445096ac4d5616335772f4389ff4f2c9ff558d44d11b0232e0219a45d26e5230",
+      "git_blob_sha": "3f1760eb6fe8e2e51b55fbac425056092ece1371",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3c_iam_org_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3c_iam_org_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 246812,
+      "sha256": "a8e7f8cf32d180bc86b2847d7b35a5d48b1f7aea5c23a6177e1fac26eb168c92",
+      "git_blob_sha": "20f83d8dd905e47b67c73f623c0cdba5c9621aee",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3d1_s3_cross_account_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3d1_s3_cross_account_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 232237,
+      "sha256": "b2a8b1b30ac1679fe1584b8a94121d2f0cf52f51822e14eda93576ee5b87538c",
+      "git_blob_sha": "6e7abd8d51bf0d935d23d65a4b8c36aa2909aad9",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3d2_s3_kms_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3d2_s3_kms_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 240410,
+      "sha256": "74ed078387152e9e24eeeddfa2b2259fccd5ce8c1c60820656c303ed2814fc95",
+      "git_blob_sha": "3bf3a74056e9bbbe425230ebf90529a6e1f2795f",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3d3_s3_acl_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3d3_s3_acl_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 249444,
+      "sha256": "7d25fd40380969badec57dd010d8b2c195e2e20afa25546feebf59a696d54efa",
+      "git_blob_sha": "db8a38de95de4cdcfef243c6493e924ea0dd0f3e",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3e1_s3_unified_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3e1_s3_unified_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 242650,
+      "sha256": "0472a47b3322c690fb279c0849a090a210bd3544190b17959305eb66168edf7a",
+      "git_blob_sha": "da3f78ee8bca7fee6709b107053b76385d0ccf87",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3e2_s3_resource_grants_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3e2_s3_resource_grants_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 253972,
+      "sha256": "fc6fd15701b0b93088c5e050d8e6c48e78218faa84a8fe4cfca6ba85cd595d3c",
+      "git_blob_sha": "e9d76c3df454091bf6be6dfeb941dea8024306d0",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3e3_s3_cross_org_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3e3_s3_cross_org_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 295759,
+      "sha256": "0fa365b7f2eb5edfcd0bff338af86f0f759abe1a5e13d8579677e81d67d5da17",
+      "git_blob_sha": "ad4591dea71f7f239e68e2a78f27dbe43590e59d",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3e4_s3_kms_acl_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3e4_s3_kms_acl_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 289242,
+      "sha256": "69ad7f18c4e74dcb911dfb289279c51c1c3a2314a8aed5bd162afb0b0578a80f",
+      "git_blob_sha": "967ef8eab099d927b1c0128c525d3d58c64d73a0",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g3e5_s3_inventory_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g3e5_s3_inventory_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 301114,
+      "sha256": "d02f614ecb5d713fbea124351ef6d4536b3b300cf54adbd0f721c62dd8d1c0ef",
+      "git_blob_sha": "4dbb78f40af3693373e5cd83b76dd3800969e3ac",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g4a_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g4a_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 243492,
+      "sha256": "a6e03a08db674ed200f7679b98ac8815d8fb40b659c088e2ddcb9045e062262e",
+      "git_blob_sha": "40ba008dcfaf973eab75596b92a9811ee0b8479a",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g4b_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g4b_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 549861,
+      "sha256": "e2c440489f34bd11369b512eb71c5f1dcc0bd275d0e45aa78bdbb351dd235eb8",
+      "git_blob_sha": "701ddbc77506bd5d2eb979320f6fb84f21776b5a",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g4c1_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g4c1_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 265762,
+      "sha256": "e38df4c232b49c772f744fd4fe5a2c619ec5184ed7c1dfbfc8dc795201a31edd",
+      "git_blob_sha": "8e2708f89f6d1e788f74b50874ae98f17cee6e13",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g4c2_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g4c2_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 285115,
+      "sha256": "3b88e684c28868721b2c9ecb5d52ac2c3e6160e08ddbf1bded342722a97af1a4",
+      "git_blob_sha": "9d1a8bffeb4c0fd1997ac2e2e328459e7db1fac2",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g4c3_visual_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g4c3_visual_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 269519,
+      "sha256": "edd25dd9d3af3702f016a47ab479d0528bf326ec587334149640719a0e17b8f6",
+      "git_blob_sha": "92c4deadd158ba9956ef73e6baa72af855577b45",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5a_iam_workspace_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5a_iam_workspace_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 320543,
+      "sha256": "199223fc98fffda4a831e909f38b2266cb158efbe8015b09a8b443bdd96bc17f",
+      "git_blob_sha": "006ff33641b36050edc931f310e7220ebc63e653",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5a_iam_workspace_apply_v2.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5a_iam_workspace_apply_v2.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 320811,
+      "sha256": "e417cd20d250f4b602920f7e8fa5f4da70bc42f64d0cfa2a60e024dc6fd9e2e8",
+      "git_blob_sha": "aa8e7cb00c45674f892e69ddcd92b12d53bf0b15",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5b_iam_http_ui_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5b_iam_http_ui_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 633009,
+      "sha256": "5823652c2ca2a85234c204ee37111d155cc9dcd68ba965a1ce1f8a45f9346cd4",
+      "git_blob_sha": "353316864592a6f6ac5ff927e97dcf5470c1984c",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5c_iam_editor_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5c_iam_editor_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 421254,
+      "sha256": "7c7674cec5004cc072ff0414bebe99044d18505df0113e135071d38c67e94dce",
+      "git_blob_sha": "a7cc827b07a37a32b324cfc60b0024b06650d2fe",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5d1_iam_diff_export_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5d1_iam_diff_export_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 363848,
+      "sha256": "451dfee9fe57c11b219f611dc29d7259ce9cbcbb95b6e8d4ce5cf46bfc0b917b",
+      "git_blob_sha": "bbe3630edc787586e9043a7abff0774a6413edfd",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5d2a_s3_iam_what_if_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5d2a_s3_iam_what_if_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 376406,
+      "sha256": "d8596a1596390c3211f186c7adeb69115234f8528c87f986f90db2e5ca6675b1",
+      "git_blob_sha": "4f5eb8c76e23702e2b089a82333044672ddbb9ce",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5d2b_s3_integrated_what_if_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5d2b_s3_integrated_what_if_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 416290,
+      "sha256": "bee9b9fe0c5b4cec30fca9b407a5df8be21f3b9e4955cfa4ee98ac0a1dade551",
+      "git_blob_sha": "ed31969cb74ef88c414c7242441540e68abdb4f3",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5e1_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5e1_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 395121,
+      "sha256": "b10ef57e54d4e017501b4322d5e2e800efe3e43b4f8c601231047416dc780350",
+      "git_blob_sha": "1d127509cec753f294b7f6183d0c37d91de60e63",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5e2_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5e2_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 453382,
+      "sha256": "5aeb77972544ba9d9e854bb39f9cfd3b3eb383117fbb7f3cb4bb3c1bc5a7d9ab",
+      "git_blob_sha": "5eaf7d2c271587de87b7e4db90b342c874b81dc1",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5e2p1_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5e2p1_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 868059,
+      "sha256": "496ef1ee23a15531d550b97dd120200872dccb11c7f1c51344b6084dea9c2215",
+      "git_blob_sha": "0f182c89bf770063dfb66ddec661e8585109a1dc",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5e3_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5e3_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 645830,
+      "sha256": "066f377a626c3594678deaf6372e1426b7c6c07eb457f82895b20dcb4dbd5d7d",
+      "git_blob_sha": "a6b789a804c5d7945ca59b3933ca2a84cdc861e6",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5e4_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5e4_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 457468,
+      "sha256": "0bb17e6a6cecffddb78c9230cc59d10b62ba99670944749130d15863111b45c0",
+      "git_blob_sha": "72d267028b9121757466ec25e1d441bbcea9caf5",
+      "git_mode": "100644"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_phase7g5s0_security_design_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_phase7g5s0_security_design_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 444752,
+      "sha256": "1feb0ccbcbc21b27b752e6a9fee1799696c4ef4dc14c1eb5c3194f32952a9c4c",
+      "git_blob_sha": "c42f590d6cd6e1e842050ace7ae3c4d0f8c06099",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_run_logged.py",
+      "new_path": "archive/legacy-patches/cloudpath_run_logged.py",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 4503,
+      "sha256": "27292acacfd4858f55577908d2584e67941200e9c7f6eff127ba9d71b18291b9",
+      "git_blob_sha": "ee59eb1f555d9f92188408b153daca1d17b16b3b",
+      "git_mode": "100644"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_v1_scope_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_v1_scope_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 17024,
+      "sha256": "cc9c777ae20060871c245f483dfcefb6967fe8497c67933eabda1fcc3bd0bab0",
+      "git_blob_sha": "d97e9355f506738f96efd2373659fafcf1ed722c",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_vision13_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_vision13_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 88609,
+      "sha256": "9ed729d39c746c9caace532161794161ca4cf1c284979897f739c8978381b5d6",
+      "git_blob_sha": "f1075390a0cdaf2a910c9a924858c361997b98e1",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "cloudpath_vision13_fix_apply.sh",
+      "new_path": "archive/legacy-patches/cloudpath_vision13_fix_apply.sh",
+      "reason": "historical_self_contained_patch_or_handoff_bundle",
+      "bytes": 88742,
+      "sha256": "0c29d54f37f5e8c67bda86503542bf86f9e8b2547c9b2a30e444e9119212d59d",
+      "git_blob_sha": "462959b03e193f2bce7d4a1901266c245d1bc438",
+      "git_mode": "100755"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "routing_analyzer.py",
+      "new_path": "archive/legacy-source/routing_analyzer.py",
+      "reason": "unreferenced_legacy_source_or_backup",
+      "bytes": 11033,
+      "sha256": "187a4c04c4e00926f2f57083977c189c72fb7960b58f9c1a7892b27e050ea176",
+      "git_blob_sha": "8600125859c112bd2500147a5df0b5d77df5a886",
+      "git_mode": "100644"
+    },
+    {
+      "action": "MOVE",
+      "old_path": "topology_analyzer.py",
+      "new_path": "archive/legacy-source/topology_analyzer.py",
+      "reason": "unreferenced_legacy_source_or_backup",
+      "bytes": 3325,
+      "sha256": "d867557621d504b00cb52528109c7a110d7d5dd62931ec4e6b15c0a5f63c34f8",
+      "git_blob_sha": "29e0d1acb4f88abd8dd4f5e33029419f28abd1fe",
+      "git_mode": "100644"
+    },
+    {
+      "action": "DELETE_FROM_WORKTREE_KEEP_GIT_HISTORY",
+      "old_path": "is and ALB rule selection through phase 7-C2\"",
+      "reason": "accidentally_saved_ANSI_git_diff_stat_not_source_or_acceptance_report",
+      "bytes": 8186,
+      "sha256": "608935adfb4e8c66fafdd8134477d0e43dbe185ad019c581d05180d7ded4ec56",
+      "git_blob_sha": "7ad2e48d371c4e1a8b299b74487907bcb6d15c75",
+      "git_mode": "100644",
+      "recoverable_at_commit": "cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3",
+      "recoverable_at_tag": "v1.0.0-rc.6"
+    }
+  ]
+}

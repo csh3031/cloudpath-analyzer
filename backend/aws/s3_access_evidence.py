@@ -19,6 +19,15 @@ def network_result_identity(result):
     return 'sha256-s3-network-result-v1:' + hashlib.sha256(_canonical(result).encode()).hexdigest()
 
 
+def _is_interface_bucket_name(hostname, configuration):
+    # Interface Endpoint private names separate S3 bucket, access point and
+    # control traffic even when the same wildcard covers all three labels.
+    labels = hostname.split('.')
+    return (len(labels) == 7 and labels[0] == 'bucket'
+            and labels[1].startswith(configuration['endpoint_id'] + '-')
+            and labels[2:] == ['s3', configuration['region'], 'vpce', 'amazonaws', 'com'])
+
+
 def analyze_s3_access(inventory_raw, endpoint_raw, observation_raw, authorization_raw, binding_raw,
                       endpoint_id, endpoint_type, source_kind, source_port, **source_options):
     if endpoint_type not in ('Gateway', 'Interface'):
@@ -39,7 +48,7 @@ def analyze_s3_access(inventory_raw, endpoint_raw, observation_raw, authorizatio
                   access_status='UNKNOWN', reason=None, first_stop=None, independent_denial_layers=[],
                   authentication_status='NOT_EVALUATED', tls_status='NOT_EVALUATED', api_status='UNKNOWN', live_observation=False,
                   limitations=['Offline assertions about a hypothetical source principal and request; not proof of role attachment, credentials, policy completeness or actual context.',
-                               'S3 same-account GetObject/ListBucket, submitted endpoint-specific or regional DNS profile, no alternate route composition.',
+                               'S3 same-account GetObject/ListBucket, submitted Interface bucket endpoint or Gateway regional DNS, no alternate route composition.',
                                'Endpoint policy content must match the submitted endpoint snapshot; identity/bucket policies are asserted only.',
                                'No actual DNS, TLS, service authentication, object existence, API success, AWS calls or packet transmission.'])
 
@@ -64,6 +73,8 @@ def analyze_s3_access(inventory_raw, endpoint_raw, observation_raw, authorizatio
         dns = network.get('dns_evidence') or {}
         if not network.get('destination_endpoint') or dns.get('status') not in ('GATEWAY_DNS_PREFIX_CORRELATION_CANDIDATE','ENDPOINT_DNS_ENI_CORRELATION_CANDIDATE'):
             return 'S3_NETWORK_DESTINATION_UNCONFIRMED'
+        if endpoint_type == 'Interface' and not _is_interface_bucket_name(dns['hostname'], cfg):
+            return 'S3_INTERFACE_BUCKET_DNS_NAME_UNCONFIRMED'
         if endpoint_type == 'Gateway' and network.get('path_kind') != 'GATEWAY_ENDPOINT':
             return 'S3_GATEWAY_ROUTE_NOT_CONFIRMED'
         if endpoint_type == 'Interface' and network.get('path_kind') not in ('SAME_SUBNET_DIRECT','CROSS_SUBNET_DIRECT'):

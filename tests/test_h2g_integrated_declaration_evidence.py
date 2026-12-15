@@ -9,7 +9,7 @@ from test_iac_common_model import r
 
 
 def pair():
-    h,p,s=inputs(); h['.'][0].pop('module');del h['child'];p['configuration']['root_module'].pop('module_calls');p['planned_values']={'root_module':{'resources':[{'address':'aws_vpc.v','mode':'managed'}]}}
+    h,p,s=inputs(); h['.'][0]['resource'][0]['aws_vpc']['v']['cidr_block']='10.0.0.0/16'; h['.'][0].pop('module');del h['child'];p['configuration']['root_module'].pop('module_calls');p['planned_values']={'root_module':{'resources':[{'address':'aws_vpc.v','mode':'managed'}]}}
     rs=[r('aws_vpc.v',cidr_block='10.0.0.0/16')];return h,p,s,snap(rs,HCL),snap(rs,PLAN)
 
 

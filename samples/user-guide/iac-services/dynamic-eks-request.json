@@ -1,0 +1,98 @@
+{
+  "kind": "EKS_POLICY",
+  "address": "module.platform[\"blue\"].module.cluster.aws_eks_cluster.example",
+  "source": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "name": "private-client",
+      "namespace": "client",
+      "labels": {
+        "app": "private-client"
+      }
+    },
+    "spec": {
+      "containers": [
+        {
+          "name": "web",
+          "image": "private-image",
+          "ports": [
+            {
+              "name": "tcp-web",
+              "containerPort": 8080
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "destination": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+      "name": "private-server",
+      "namespace": "server",
+      "labels": {
+        "app": "private-server"
+      }
+    },
+    "spec": {
+      "containers": [
+        {
+          "name": "web",
+          "image": "private-image",
+          "ports": [
+            {
+              "name": "tcp-web",
+              "containerPort": 8080
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "destination_port": 8080,
+  "networkPolicies": [],
+  "service_binding": {
+    "service": {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "private-service",
+        "namespace": "server"
+      },
+      "spec": {
+        "selector": {
+          "app": "private-server"
+        },
+        "ports": [
+          {
+            "port": 80,
+            "targetPort": "tcp-web"
+          }
+        ]
+      }
+    },
+    "service_port": 80
+  },
+  "assumptions": {
+    "cluster_association": true,
+    "complete_policy_set": true,
+    "complete_namespace_and_pod_labels": true,
+    "direct_pod_tcp": true
+  },
+  "namespaces": [
+    {
+      "name": "client",
+      "labels": {
+        "kubernetes.io/metadata.name": "client"
+      }
+    },
+    {
+      "name": "server",
+      "labels": {
+        "kubernetes.io/metadata.name": "server"
+      }
+    }
+  ]
+}

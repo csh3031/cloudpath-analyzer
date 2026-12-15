@@ -31,7 +31,11 @@ def test_restricted_composite(change):
     elif change=='wrong_number':value['ports']['web']=True
     elif change=='sensitive':spec['sensitive']=True
     elif change=='validation':spec['validation']=[{}]
-    elif change=='optional':spec['type']='object({cidr=optional(string)})'
+    elif change=='optional':
+        spec['type']='object({cidr=optional(string)})'
+        before=copy.deepcopy(value)
+        assert _var_value(spec,value)=={'cidr':VALUE['cidr']} and value==before
+        return
     elif change=='duplicate':spec['type']='object({cidr=string,cidr=string})'
     elif change=='unknown_leaf':value['nodes'][0]['ip']='${var.unknown}'
     elif change=='quoted_duplicate':value['"cidr"']=value['cidr']

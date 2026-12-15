@@ -38,13 +38,28 @@ def test_restricted_analysis_server_side():
     with pytest.raises(ValueError,match='restricted'):app.analyze(payload(app))
 
 
+def fake_transaction_snapshot(files):
+    if files != [entry('new.tf')]:
+        raise ValueError('Invalid upload')
+    snapshot = {'files': [{'name': 'new.tf', 'bytes': 7}], 'resource_count': len(fixture()),
+                'warnings': [], 'analysis_restricted': False}
+    return fixture(), 'new', snapshot
+
+
+prepare_upload = web.prepare_upload
+
+
+def prepare_transaction_upload(app, body):
+    from unittest.mock import patch
+
+    with patch.object(web, 'load_snapshot', fake_transaction_snapshot):
+        return prepare_upload(app, body)
+
+
 def test_upload_http_transaction_and_queries(monkeypatch):
     app=web.AnalysisApp(fixture(),'initial')
-    snap={'files':[{'name':'new.tf','bytes':7}],'resource_count':len(fixture()),'warnings':[],'analysis_restricted':False}
-    def fake_loader(files):
-        if files!=[entry('new.tf')]:raise ValueError('Invalid upload')
-        return fixture(),'new',snap
-    monkeypatch.setattr(web,'load_snapshot',fake_loader)
+    _, _, snap = fake_transaction_snapshot([entry('new.tf')])
+    monkeypatch.setattr(web, 'prepare_upload', prepare_transaction_upload)
     with web.create_server(app,0) as server:
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         try:

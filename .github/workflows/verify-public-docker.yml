@@ -1,0 +1,47 @@
+name: Verify published R6 Docker launcher
+
+on:
+  push:
+    branches: [chore/repository-cleanup-r6]
+    paths:
+      - '.github/workflows/verify-public-docker.yml'
+      - 'tools/verify_public_docker_install.py'
+      - 'tools/run_docker_release.py'
+      - 'docs/releases/docker-rc6-publication.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-public-install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONOPTIMIZE: '0'
+    steps:
+      - name: Check out the reviewed launcher
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify source and preserve the published immutable digest
+        run: |
+          python3 -B tools/prepare_docker_release.py --verify-only
+          mkdir -p dist/docker-build
+          cp docs/releases/docker-rc6-publication.json dist/docker-build/publication-receipt.json
+      - name: Create the launcher without rebuilding or republishing the image
+        run: python3 -B tools/create_docker_bundle.py
+      - name: Pull anonymously and start and stop the extracted launcher
+        run: python3 -B tools/verify_public_docker_install.py
+      - name: Preserve installation receipts and launcher
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cloudpath-r6-public-install-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/docker-build/*receipt.json
+            dist/docker-build/public-install-launcher.log
+            dist/cloudpath-r6-docker-launcher.zip
+          if-no-files-found: error
+          retention-days: 30

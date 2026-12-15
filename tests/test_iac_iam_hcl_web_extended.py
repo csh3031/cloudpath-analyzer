@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from urllib.request import Request, build_opener, ProxyHandler
 from urllib.error import HTTPError
 import pytest
+from rc41_spawned_parser import spawned_synthetic_parser
 from backend.iac.iam_hcl_web import analyze_hcl_iam_upload
 from backend.iac.iam_cross_module_policy import compose_root_child_iam_policy_zip, compose_child_input_iam_policy_zip
 from backend.iac.iam_coverage_summary import summarize_iam_coverage
@@ -108,7 +109,7 @@ def test_zip_requires_explicit_tfvars_field():
     with pytest.raises(ValueError):analyze_hcl_iam_upload(b,'context-id')
 
 
-def test_local_http_extended():
+def test_local_http_extended(spawned_synthetic_parser):
     from scripts.serve_cloudpath import AnalysisApp, create_server
     from test_session_analyzer import fixture as network_fixture
     app=AnalysisApp(network_fixture(),'context-id');before=copy.deepcopy(app.context());opener=build_opener(ProxyHandler({}))

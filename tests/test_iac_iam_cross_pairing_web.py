@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from urllib.request import Request
 from urllib.error import HTTPError
 import pytest
+from rc41_spawned_parser import spawned_synthetic_parser
 from backend.iac import iam_cross_module_policy as links
 from backend.iac import iam_pairing_web as pairing
 from test_iac_iam_module_policy import entry
@@ -118,7 +119,7 @@ def test_stale_and_extra_fields():
     with pytest.raises(ValueError): pairing.suggest_iam_pairs(b,'ctx')
 
 
-def test_http(server_url):
+def test_http(server_url, spawned_synthetic_parser):
     base,opener,app=server_url;before=app.context()
     b=body('CROSS_MODULE',sibling.project(),sibling.P);b['input_identity']=before['input_identity']
     headers={'Origin':base,'X-CloudPath-Token':before['token'],'Content-Type':'application/json'}

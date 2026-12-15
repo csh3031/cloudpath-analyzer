@@ -1,6 +1,6 @@
 """Shared conditional direct private IPv4 service TCP policy checks."""
 from backend.aws.policy_evidence import _sg, _acl, _result
-from backend.aws.local_delivery_evidence import same_subnet_delivery, subnet_policy
+from backend.aws.local_delivery_evidence import same_subnet_delivery, subnet_policy, unresolved_local_direction
 from backend.aws.route_evidence import lookup_observed_route
 
 
@@ -9,6 +9,8 @@ def evaluate_direct_service_tcp(out, inventory_raw, inv, a, b, destination_port,
     groups={g['GroupId']:g for g in inv['SecurityGroups']}
     def direction(start,end,port,reply,enabled):
         same=start['subnet_id']==end['subnet_id']; local=same_subnet_delivery(inv,start,end,prefix_lists=prefix or None) if same else {}
+        unresolved=unresolved_local_direction(local,start,'LOCAL_ROUTE',reply=reply,enabled=enabled)
+        if unresolved is not None: return unresolved
         route=local if same else lookup_observed_route(inventory_raw,start['subnet_id'],end['private_ip'],prefix_lists=prefix or None)
         direct=route['status'] in ('LOCAL_CANDIDATE','ALLOW_CANDIDATE') and not any(t.get('PropagatingVgws') for t in inv['RouteTables'] if t['RouteTableId']==route.get('route_table_id'))
         route_status='ALLOW_CANDIDATE' if direct else 'BLOCKED' if route['status']=='BLOCKED' else 'UNKNOWN'

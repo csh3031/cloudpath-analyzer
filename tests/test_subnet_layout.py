@@ -75,3 +75,14 @@ def test_no_overlap_and_parent_boundaries(layout):
     for box in a: assert inside(box,unknown if box['subnetId']=='orphan' else vpc)
     assert not overlap(vpc,unknown)
     assert all(inside(x,dict(x=0,y=0,w=layout['width'],h=layout['height'])) for x in p+r)
+
+
+def test_sg_attached_instance_has_horizontal_edit_space_inside_subnet(layout):
+    subnet = next(region for region in layout['regions'] if region.get('subnetId') == 'a')
+    gate_lane = next(region for region in layout['regions']
+                     if region['kind'] == 'sg-gate-region' and region['y'] == subnet['y'])
+    instance = layout['positions']['i']
+    moved = {**instance, 'x': instance['x'] + 96}
+    assert inside(moved, subnet)
+    assert not overlap(moved, gate_lane)
+    assert not any(overlap(moved, box) for key, box in layout['positions'].items() if key != 'i')

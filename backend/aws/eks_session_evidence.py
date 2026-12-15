@@ -7,7 +7,7 @@ from backend.aws.eks_service_evidence import labels, target_port
 from backend.aws.peering_evidence import _load, _timestamp
 from backend.aws.prefix_list_evidence import load_prefix_lists
 from backend.aws.policy_evidence import _port, _sg, _acl, _result
-from backend.aws.local_delivery_evidence import same_subnet_delivery, subnet_policy
+from backend.aws.local_delivery_evidence import same_subnet_delivery, subnet_policy, unresolved_local_direction
 from backend.aws.route_evidence import lookup_observed_route
 from backend.iac.plan_adapter import _read
 
@@ -16,6 +16,16 @@ PROFILE = {'plugin':'aws-vpc-cni', 'network_policy_enabled':True,
            'enforcing_mode':'standard', 'settled':True, 'standard_policies_only':True,
            'primary_interface_only':True, 'no_other_policy_engine':True,
            'controller_limits_verified':True, 'direct_pod_ip_no_translation':True}
+
+
+def policy_profile_supported(profile, *pods):
+    profile_ok = profile.keys() == PROFILE.keys() and all(
+        type(profile[key]) is type(value) and profile[key] == value for key, value in PROFILE.items())
+    managed = all(any(owner.get('controller') is True
+                      and owner.get('kind') in ('ReplicaSet', 'StatefulSet', 'DaemonSet', 'Job')
+                      and isinstance(owner.get('uid'), str) and owner['uid']
+                      for owner in rows(pod['metadata'].get('ownerReferences', []))) for pod in pods)
+    return profile_ok and managed
 
 
 def selector(spec, labs):
@@ -165,14 +175,12 @@ def analyze_eks_pod_session(inventory_raw, eks_raw, policy_raw, source_namespace
         if len(matches)!=1 or matches[0]['SubnetId']!=e['subnet_id']: return unknown('SUBNET_MISSING_OR_AMBIGUOUS')
         net=IPv4Network(matches[0]['CidrBlock'])
         if not net.subnet_of(primary) or int(ip)-int(net.network_address)<4 or ip==net.broadcast_address: return unknown('POD_SUBNET_ADDRESS_OUT_OF_SCOPE')
-    if not same_node and a['subnet_id']==b['subnet_id'] and any(same_subnet_delivery(inv,x,y,prefix_lists=prefix_lists if prefix_list_raw is not None else None)['status']!='ALLOW_CANDIDATE' for x,y in ((a,b),(b,a))): return unknown('SAME_SUBNET_NORMAL_LOCAL_CONFIGURATION_UNCONFIRMED')
     namespaces=index(eks['namespaces']); pods=index(eks['pods'],True); policies=index(doc['networkPolicies'],True)
     sp=pods[(source_namespace,source_pod)]; dp=pods[(destination_namespace,destination_pod)]
     if any(ns not in namespaces for ns,_ in policies): return unknown('POLICY_NAMESPACE_UNCONFIRMED')
-    profile=obj(doc['profile']); profile_ok=set(profile)==set(PROFILE) and all(type(profile[k]) is type(v) and profile[k]==v for k,v in PROFILE.items())
-    managed=all(any(o.get('controller') is True and o.get('kind') in ('ReplicaSet','StatefulSet','DaemonSet','Job') and isinstance(o.get('uid'),str) and o['uid'] for o in rows(p['metadata'].get('ownerReferences',[]))) for p in (sp,dp))
+    profile_supported = policy_profile_supported(obj(doc['profile']), sp, dp)
     def np(selected,other,direction):
-        if not profile_ok or not managed: return _result('UNKNOWN','CNI_POLICY_APPLICABILITY_UNCONFIRMED')
+        if not profile_supported: return _result('UNKNOWN','CNI_POLICY_APPLICABILITY_UNCONFIRMED')
         try: return policy_check(policies,selected,other,namespaces,direction,dp,destination_port)
         except ValueError: return _result('UNKNOWN','POLICY_SYNTAX_UNSUPPORTED')
     groups={g['GroupId']:g for g in inv['SecurityGroups']}; acls=inv['NetworkAcls']
@@ -180,12 +188,14 @@ def analyze_eks_pod_session(inventory_raw, eks_raw, policy_raw, source_namespace
         conditional=_result('CONDITIONAL','REQUIRES_ESTABLISHED_TRACKED_REQUEST')
         np_reply=_result('CONDITIONAL','REPLY_TO_ALLOWED_CONNECTION_ASSUMED')
         if same_node:
-            skip=_result('NOT_APPLICABLE','CONDITIONAL_NODE_LOCAL_NO_VPC_BOUNDARY') if profile_ok and managed else _result('UNKNOWN','NODE_LOCAL_PROFILE_UNCONFIRMED')
-            node_route=_result('ALLOW_CANDIDATE','CONDITIONAL_NODE_LOCAL_DELIVERY',assumptions=['NODE_LOCAL_DIRECT_VETH_ROUTING_ASSUMED','HOST_NETWORK_CONFIGURATION_UNVERIFIED']) if profile_ok and managed else _result('UNKNOWN','NODE_LOCAL_PROFILE_UNCONFIRMED')
+            skip=_result('NOT_APPLICABLE','CONDITIONAL_NODE_LOCAL_NO_VPC_BOUNDARY') if profile_supported else _result('UNKNOWN','NODE_LOCAL_PROFILE_UNCONFIRMED')
+            node_route=_result('ALLOW_CANDIDATE','CONDITIONAL_NODE_LOCAL_DELIVERY',assumptions=['NODE_LOCAL_DIRECT_VETH_ROUTING_ASSUMED','HOST_NETWORK_CONFIGURATION_UNVERIFIED']) if profile_supported else _result('UNKNOWN','NODE_LOCAL_PROFILE_UNCONFIRMED')
             checks=[('SOURCE_NETWORK_POLICY_EGRESS',np_reply if reply else np(sp,dp,'Egress'),start),('SOURCE_SG_EGRESS',skip,start),('SOURCE_NACL_EGRESS',skip,start),('LOCAL_ROUTE',node_route,start),('DESTINATION_NACL_INGRESS',skip,end),('DESTINATION_SG_INGRESS',skip,end),('DESTINATION_NETWORK_POLICY_INGRESS',np_reply if reply else np(dp,sp,'Ingress'),end)]
         else:
             same=start['subnet_id']==end['subnet_id']
             local=same_subnet_delivery(inv,start,end,prefix_lists=prefix_lists if prefix_list_raw is not None else None) if same else {}
+            unresolved=unresolved_local_direction(local,start,'EKS_SCOPE',reply=reply,enabled=enabled)
+            if unresolved is not None: return unresolved
             route=lookup_observed_route(inventory_raw,start['subnet_id'],end['private_ip'],prefix_lists=prefix_lists if prefix_list_raw is not None else None) if not same else local
             if not same and any(t.get('PropagatingVgws') for t in inv['RouteTables'] if t['RouteTableId']==route.get('route_table_id')):
                 route=dict(route,status='UNKNOWN',reason='ROUTE_PROPAGATION_NOT_IN_SCOPE')

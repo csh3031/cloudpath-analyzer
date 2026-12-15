@@ -73,6 +73,10 @@ def _verdict(layer, matches, complete):
     return best[0][3] if len(best)==1 else 'UNKNOWN'
 
 
+def _rule_boundaries(rule_sets, lo, hi):
+    return {x for rules in rule_sets for a,b,_,_ in rules for x in (a,b+1) if lo < x <= hi}
+
+
 def evaluate_policy(loaded, request):
     """Partition a conditional outer envelope, without enumerating addresses.
 
@@ -93,7 +97,7 @@ def evaluate_policy(loaded, request):
     # the number of excluded addresses. Sweep disjoint domain intervals once.
     if domain:
         lo,hi = domain[0][0],domain[-1][1]
-        boundaries = sorted({lo,hi+1}|{x for rules in compiled.values() for a,b,_,_ in rules for x in (a,b+1) if lo<x<=hi})
+        boundaries = sorted({lo,hi+1} | _rule_boundaries(compiled.values(), lo, hi))
         i = 0
         for a,b in zip(boundaries,boundaries[1:]):
             n = 0

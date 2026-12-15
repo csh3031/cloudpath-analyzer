@@ -1,0 +1,24 @@
+{
+  "format_version": "1.0",
+  "provider_schemas": {
+    "registry.terraform.io/hashicorp/aws": {
+      "resource_schemas": {
+        "aws_vpc": {
+          "version": 999,
+          "block": {
+            "attributes": {
+              "cidr_block": {
+                "required": true,
+                "type": "string"
+              },
+              "id": {
+                "computed": true,
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

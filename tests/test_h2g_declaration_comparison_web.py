@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 import pytest
+from rc41_spawned_parser import spawned_synthetic_parser
 from backend.iac.declaration_comparison_web import compare_declaration_upload
 from scripts.serve_cloudpath import AnalysisApp, create_server
 from test_h2g_integrated_declaration_evidence import pair, entry
@@ -59,7 +60,7 @@ def test_invalid(synthetic,case):
     with pytest.raises(ValueError):compare_declaration_upload(d,'base')
 
 
-def test_http(synthetic):
+def test_http(synthetic, spawned_synthetic_parser):
     app=AnalysisApp(fixture(),'base');original=copy.deepcopy(app.context());resources=copy.deepcopy(app.resources)
     with create_server(app,0) as server:
         t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
@@ -70,7 +71,9 @@ def test_http(synthetic):
             with urlopen(base+'/iac-compare',timeout=4) as response:
                 page=response.read().decode();assert 'IaC 선언 비교' in page and "connect-src 'self'" in response.headers['Content-Security-Policy']
                 assert 'textContent=JSON.stringify' in page and 'innerHTML' not in page
-            assert b'href="/iac-compare"' in app.html
+            assert b'id="packet-trace-tab"' in app.html
+            with urlopen(base+'/', timeout=5) as workspace:
+                assert b'data-tool="iac-compare"' in workspace.read()
             data=json.dumps(body(*inputs())).encode()
             with request(data,headers) as r:assert json.load(r)['schema']=='cloudpath-declaration-comparison-web-v1'
             for altered in ({**headers,'Origin':'https://example.invalid'},{**headers,'X-CloudPath-Token':'bad'},{**headers,'Host':'example.invalid'}):

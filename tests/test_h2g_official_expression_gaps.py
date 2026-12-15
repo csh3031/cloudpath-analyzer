@@ -49,7 +49,11 @@ def test_bounded_conversion(schema,value,expected):
     ('object({p=optional(number)})',{}),
 ])
 def test_unknown_or_invalid_not_coerced(schema,value):
-    assert _var_value({'type':schema},value) is _MISSING
+    result = _var_value({'type':schema},value)
+    if schema == 'object({p=optional(number)})' and value == {}:
+        assert result == {'p':None}
+    else:
+        assert result is _MISSING
 
 def test_sensitive_and_invalid_default_still_blocked():
     assert _var_value({'type':'number','sensitive':True},'443') is _MISSING

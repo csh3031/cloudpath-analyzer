@@ -128,7 +128,7 @@ def test_bounds(monkeypatch):
 
 
 def test_families_and_no_empty_section():
-    assert {c[0] for c in CONTRACT.values()}=={'ELBV2','ECS','EKS','RDS','S3','VPC_ENDPOINT'}
+    assert {c[0] for c in CONTRACT.values()}=={'ELBV2','ECS','EKS','RDS','S3','VPC_ENDPOINT','VPC_PEERING'}
     assert 'managed_services' not in project_common_model([r('aws_vpc.a')],source='TERRAFORM_HCL')
 
 

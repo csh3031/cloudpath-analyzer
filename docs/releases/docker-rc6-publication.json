@@ -1,0 +1,15 @@
+{
+  "anonymous_verification_at_utc": "2026-12-15T04:15:01.613057+00:00",
+  "created_at_utc": "2026-12-15T04:15:01.547248+00:00",
+  "debts_006_017": "OPEN",
+  "hub_url": "https://hub.docker.com/r/csh3031/cloudpath-analyzer",
+  "image": "csh3031/cloudpath-analyzer:v1.0.0-rc.6",
+  "image_config_id": "sha256:b15cf2e24205fd19354e7e74905982b14adee9f667abdc18d4e7d23b9cbc2b07",
+  "independent_os_acceptance_completed": false,
+  "manifest_digest": "sha256:9034c315ed5f92139f6d459e1be97950f6f662d2bd20e2a3190e64ee7ad18f6b",
+  "reuses_historical_image": false,
+  "schema": "cloudpath-docker-publication-v1",
+  "smoke_checks": 10,
+  "source_baseline": "78d0235496199be5922223bb3544ebe4108e1a90",
+  "status": "PUBLISHED_AND_ANONYMOUSLY_VERIFIED"
+}

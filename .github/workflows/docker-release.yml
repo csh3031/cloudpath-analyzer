@@ -1,0 +1,82 @@
+name: Build and publish fixed R6 Docker image
+
+on:
+  push:
+    branches: [release/docker-rc6]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudpath-docker-rc6-publication
+  cancel-in-progress: false
+
+jobs:
+  build-test-publish:
+    if: github.repository == 'csh3031/cloudpath-analyzer' && github.ref == 'refs/heads/release/docker-rc6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONOPTIMIZE: '0'
+      DOCKER_BUILDKIT: '1'
+      CLOUDPATH_PORT: '18080'
+      IMAGE: csh3031/cloudpath-analyzer:v1.0.0-rc.6
+    steps:
+      - name: Check out the reviewed branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Verify original source and preparation failure boundaries
+        run: |
+          python3 -B tools/prepare_docker_release.py --verify-only
+          python3 -B -m unittest discover -s tools -p 'test_docker_distribution.py' -v
+          python3 -B tools/publish_docker_release.py --check-only
+
+      - name: Prepare pinned public wheels and Debian artifacts
+        run: python3 -B tools/prepare_docker_release.py --output dist/docker-build
+
+      - name: Build with the original Dockerfile and no RUN networking
+        run: docker build --platform linux/amd64 --network none --pull --progress plain --tag "$IMAGE" dist/docker-build/context
+
+      - name: Verify new image through the original loopback relay
+        run: python3 -B tools/smoke_docker_release.py
+
+      - name: Require publishing credential after preserving build checks
+        env:
+          HAS_DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
+        run: |
+          if [ "$HAS_DOCKERHUB_TOKEN" != "true" ]; then
+            echo "::error::Build and smoke checks finished. Set the repository DOCKERHUB_TOKEN secret, then rerun this job to publish. The token value is never printed."
+            exit 1
+          fi
+
+      - name: Log in for the approved Docker Hub publication
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          username: csh3031
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Publish tested fixed tag and verify anonymous visibility
+        run: python3 -B tools/publish_docker_release.py
+
+      - name: Create launcher pinned to the verified public manifest digest
+        run: python3 -B tools/create_docker_bundle.py
+
+      - name: Verify anonymous digest pull and the extracted public launcher
+        run: python3 -B tools/verify_public_docker_install.py
+
+      - name: Preserve new-build receipts and launch bundle
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cloudpath-r6-docker-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            dist/docker-build/*receipt.json
+            dist/docker-build/relay-smoke.log
+            dist/docker-build/public-install-launcher.log
+            dist/cloudpath-r6-docker-launcher.zip
+          if-no-files-found: warn
+          retention-days: 30

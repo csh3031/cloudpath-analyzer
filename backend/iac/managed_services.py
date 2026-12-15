@@ -5,7 +5,8 @@ scalars and exact address candidates leave this layer; no native identifiers, ra
 credentials, inferred runtime state, or connectivity verdicts are exported.
 """
 from collections import Counter
-from backend.iac.resource_address import resource_kind, parse_reference
+import re
+from backend.iac.resource_address import MODULE_PREFIX, resource_kind, parse_reference
 from backend.iac.managed_service_config import normalize, config_checks
 from backend.iac.managed_service_paths import path_candidates
 
@@ -41,6 +42,9 @@ register(RULE, 'ELBV2', 'priority action condition', (
 register(TG, 'ELBV2', 'port protocol target_type ip_address_type health_check', (link('vpc_id','aws_vpc'),))
 register(ATTACH, 'ELBV2', 'port availability_zone', (link('target_group_arn',TG,('arn','id')),
     link('target_id',('aws_instance','aws_lb','aws_alb'),('id','arn'))))
+register('aws_vpc_peering_connection', 'VPC_PEERING', '', (
+    link('vpc_id', 'aws_vpc'), link('peer_vpc_id', 'aws_vpc'),
+))
 register('aws_ecs_cluster','ECS','name configuration')
 register('aws_ecs_task_definition','ECS','family network_mode requires_compatibilities container_definitions cpu memory',(
     link('task_role_arn','aws_iam_role',('arn',)),link('execution_role_arn','aws_iam_role',('arn',))))
@@ -74,6 +78,28 @@ for kind, field, target in [('aws_vpc_endpoint_subnet_association','subnet_id','
                             ('aws_vpc_endpoint_route_table_association','route_table_id','aws_route_table'),
                             ('aws_vpc_endpoint_security_group_association','security_group_id','aws_security_group')]:
     register(kind,'VPC_ENDPOINT','', (link('vpc_endpoint_id','aws_vpc_endpoint'),link(field,target)))
+
+IDENTITY_FIELDS = {}
+for _, _, relationships in CONTRACT.values():
+    for _, target_kinds, identities, _ in relationships:
+        for kind in target_kinds:
+            IDENTITY_FIELDS.setdefault(kind, set()).update(identities)
+
+_MODULE_SCOPE = re.compile(MODULE_PREFIX, re.ASCII)
+
+
+def hcl_relationship_slot(kind, path):
+    """Locate the typed contract for a whole field or a single list element."""
+    if kind not in CONTRACT or not path:
+        return None
+    element = type(path[-1]) is int
+    attribute = path[:-1] if element else path
+    logical = '.'.join('*' if type(part) is int else part for part in attribute)
+    for name, kinds, identities, multiple in CONTRACT[kind][2]:
+        if name == logical and (multiple or not element):
+            return kinds, identities, multiple and not element
+    return None
+
 
 _MISSING = object()
 _INVALID = object()
@@ -158,19 +184,19 @@ def _projection(rows, source, status, resolve, restricted=lambda a:False, *, req
             'connectivity_status':'NOT_EVALUATED','authorization_status':'NOT_EVALUATED','runtime_state':'NOT_OBSERVED'}
     if request is not None:
         from backend.iac.managed_service_request import evaluate_request
-        projection['request_evaluation']=evaluate_request(request,result,raw_by_address,status,restricted,source,context_complete=context_complete and budget[0]>=0)
+        projection['request_evaluation']=evaluate_request(
+            request,result,raw_by_address,status,restricted,source,resolve,context_complete=context_complete and budget[0]>=0)
     return projection
 
 
 def hcl_scope_restricted(attributes):
-    """Shared conservative scope check: no provider/region overrides or expansion.
+    """Shared conservative scope check for unmodeled resource context."""
+    return bool(set(attributes) & {'provider', 'region', 'count', 'for_each'}) or has_hcl_dynamic(attributes)
 
-    Dynamic blocks may be nested in ordinary blocks. Bound traversal and stop
-    on unexamined context rather than claiming a resolved declaration.
-    """
-    if set(attributes) & {'provider', 'region', 'count', 'for_each'}:
-        return True
-    pending = [attributes]
+
+def has_hcl_dynamic(value):
+    """Recognize nested templates, including a traversal that exceeds the limit."""
+    pending = [value]
     work = 0
     while pending:
         value = pending.pop()
@@ -188,7 +214,7 @@ def hcl_scope_restricted(attributes):
     return False
 
 
-def project_hcl_services(resources, *, request=None):
+def project_hcl_services(resources, *, request=None, flattened_module_references=False, context_complete=True):
     if len(resources)>MAX_ROWS:
         raise ValueError('Managed service resource limit exceeded')
     # Count across all input rows, before provider filtering. A duplicate address
@@ -207,12 +233,16 @@ def project_hcl_services(resources, *, request=None):
         for attr in identities:
             t=parse_reference(value,attribute=attr,wrapped_only=True,aws_only=True)
             if t in idx and resource_kind(t) in kinds and not restricted(idx[t]):
-                # Unqualified child references must never resolve to a root by accident.
-                if a.rsplit('.',2)[0] == t.rsplit('.',2)[0] or (not a.startswith('module.') and not t.startswith('module.')):
+                # The module loader has already scoped direct references and
+                # validated cross-scope accesses through inputs and outputs.
+                if (flattened_module_references
+                        or _MODULE_SCOPE.match(a).group() == _MODULE_SCOPE.match(t).group()):
                     return t
         return None
     return _projection([(a,resource_kind(a),{} if a in ambiguous else r.attributes) for a,r in idx.items() if resource_kind(a) in CONTRACT],
-                       'TERRAFORM_HCL',status,resolve,lambda a:restricted(idx[a]),request=request,context_complete=(len({r.id for r in resources})==len(resources) and all(r.id in idx for r in resources if resource_kind(r.id) in CONTRACT)))
+                       'TERRAFORM_HCL',status,resolve,lambda a:restricted(idx[a]),request=request,
+                       context_complete=(context_complete and not ambiguous
+                                         and all(r.id in idx for r in resources if resource_kind(r.id) in CONTRACT)))
 
 
 def project_plan_services(parsed, changes, *, masked, request=None, context_complete=True):

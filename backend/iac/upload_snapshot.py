@@ -50,6 +50,49 @@ def validate_files(files, *, allow_plan=False, allow_tfvars=False):
     return result
 
 
+def root_provider_scope_issues(documents):
+    """Bound root provider context without inspecting or exporting credentials.
+
+    A literal default AWS configuration is a declared context, not proof of
+    account/region identity. Any unmodeled provider context retains restriction.
+    """
+    from backend.iac.terraform_parser import clean_value
+    issues = set(); blocks = []; seen_requirements = set()
+    for doc in documents:
+        providers = doc.get('provider', [])
+        if type(providers) is not list:
+            issues.add('Unmodeled root provider configuration'); continue
+        blocks.extend(providers)
+        settings = doc.get('terraform', [])
+        if type(settings) is not list:
+            issues.add('Unmodeled root provider requirements'); continue
+        for config in settings:
+            if type(config) is not dict:
+                issues.add('Unmodeled root provider requirements'); continue
+            requirements = config.get('required_providers', [])
+            if type(requirements) is not list:
+                issues.add('Unmodeled root provider requirements'); continue
+            for group in requirements:
+                if type(group) is not dict:
+                    issues.add('Unmodeled root provider requirements'); continue
+                for raw, spec in group.items():
+                    if raw == '__is_block__': continue
+                    name = clean_value(raw)
+                    if name in seen_requirements or name != 'aws' or type(spec) is not dict or set(spec)-{'source','version','__is_block__'} or clean_value(spec.get('source')) not in ('hashicorp/aws','registry.terraform.io/hashicorp/aws'):
+                        issues.add('Unmodeled root provider requirements')
+                    seen_requirements.add(name)
+    if len(blocks) > 1:
+        issues.add('Unmodeled root provider configuration')
+    for block in blocks:
+        if type(block) is not dict:
+            issues.add('Unmodeled root provider configuration'); continue
+        body = {clean_value(k):v for k,v in block.items() if k!='__is_block__'}
+        aws = body.get('aws')
+        if len(body)!=1 or len(body)!=sum(k!='__is_block__' for k in block) or type(aws) is not dict or set(aws)-{'region','__is_block__'} or ('region' in aws and not (type(aws['region']) is str and re.fullmatch(r'[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+',clean_value(aws['region']),re.ASCII))):
+            issues.add('Unmodeled root provider configuration')
+    return sorted(issues)
+
+
 def inspect_document(doc, *, indexed=False):
     """Conservative gate: show partial graphs, prohibit session verdicts for unresolved expansion."""
     from backend.iac.resource_address import parse_reference
@@ -83,7 +126,7 @@ def inspect_document(doc, *, indexed=False):
     return sorted(reasons)
 
 
-def _indexed_direct_eligible(resources):
+def _indexed_direct_eligible(resources, *, declared_egress=False):
     """Permit only the tested direct network model, not all expanded HCL.
 
     The session engine still evaluates policies/route/response and may return
@@ -97,6 +140,8 @@ def _indexed_direct_eligible(resources):
                'aws_vpc_security_group_egress_rule','aws_network_acl','aws_default_network_acl',
                'aws_network_acl_rule','aws_network_acl_association','aws_route_table',
                'aws_default_route_table','aws_main_route_table_association','aws_route_table_association','aws_route'}
+    if declared_egress:
+        allowed.update({'aws_internet_gateway', 'aws_nat_gateway', 'aws_eip'})
     # All references in the qualified input must point to existing exact IDs;
     # do not accept an indexed attribute expression as an ID if not .id (or
     # the explicitly supported default table/ACL attributes).
@@ -127,10 +172,10 @@ def _indexed_direct_eligible(resources):
             if key in ownership: return False
             ownership.add(key)
         endpoints.add(r.id)
-    return len(endpoints) >= 2
+    return len(endpoints) >= (1 if declared_egress else 2)
 
 
-def _module_direct_eligible(resources):
+def _module_direct_eligible(resources, *, declared_egress=False):
     """Additional closed-world qualification for bounded local Module inputs.
 
     Not Terraform validation: policy verdicts still require explicit user
@@ -139,7 +184,7 @@ def _module_direct_eligible(resources):
     from backend.iac.resource_address import resource_kind, parse_reference
     from backend.iac.terraform_parser import RESOURCE_CATEGORIES
     from backend.analyzer.forwarding_analyzer import _subnet, _net
-    if not _indexed_direct_eligible(resources):
+    if not _indexed_direct_eligible(resources, declared_egress=declared_egress):
         return False
     def clean_structure(v):
         if isinstance(v,dict):
@@ -160,14 +205,16 @@ def _module_direct_eligible(resources):
     for r in resources:
         k,a = kinds[r.id],r.attributes
         expected = RESOURCE_CATEGORIES.get(k, ('unknown', k))
-        if r.provider != 'aws' or (r.type,r.resource_type) != expected or r.id.rsplit('.',1)[-1] != r.name:
+        local_address = f'{k}.{r.name}'
+        if (r.provider != 'aws' or (r.type,r.resource_type) != expected
+                or not (r.id == local_address or r.id.endswith('.' + local_address))):
             return False
         if any(x in a for x in ('provider','region','count','for_each','dynamic','lifecycle','depends_on','provisioner','connection')):
             return False
         if any(a.get(x) not in (None,False,'',[]) for x in ('ipv6_cidr_block','ipv6_cidr_blocks','assign_generated_ipv6_cidr_block','ipv6_addresses','ipv6_address_count','secondary_private_ips','private_ips_count','ipv4_ipam_pool_id','ipv4_netmask_length','ipv6_ipam_pool_id')):
             return False
         if k == 'aws_vpc' and not _net(a.get('cidr_block')): return False
-        if k in subs | groups | {'aws_route_table','aws_network_acl','aws_main_route_table_association'}:
+        if k in subs | groups | {'aws_route_table','aws_network_acl','aws_main_route_table_association','aws_internet_gateway'}:
             owners[r.id] = target(a.get('vpc_id'),vpcs)
         elif k == 'aws_default_route_table':
             owners[r.id] = target(a.get('default_route_table_id'),vpcs,'default_route_table_id')
@@ -212,6 +259,7 @@ def _module_direct_eligible(resources):
         if k == 'aws_main_route_table_association':
             t = target(a.get('route_table_id'),tables)
             if not t or owners[t] != owners[r.id]: return False
+        if k == 'aws_nat_gateway' and not target(a.get('subnet_id'), subs): return False
         if k == 'aws_route' and not target(a.get('route_table_id'),tables): return False
         # Don't silently ignore unknown inline route fields that could change forwarding.
         if k in tables:
@@ -232,7 +280,9 @@ def load_snapshot(files, *, root=None, tfvars=None):
     return _load_items(items)
 
 
-def _load_items(items, *, allow_module_only=False, project_sources=None, project_root=None):
+def _load_items(items, *, allow_module_only=False, project_sources=None, project_root=None,
+                resolve_s3_policy_inputs=False):
+    from backend.iac.common_model import project_common_model
     if items[0][0].endswith('.json'):
         from backend.iac.plan_adapter import load_plan, _read
         from backend.aws.snapshot import FORMATS, load_aws_snapshot
@@ -240,10 +290,11 @@ def _load_items(items, *, allow_module_only=False, project_sources=None, project
         if isinstance(doc.get('analysis_type'), str) and doc['analysis_type'].startswith('STATIC_'):
             raise ValueError('Saved analysis result JSON: use Packet Trace result import; configuration unchanged')
         if doc.get('format') in FORMATS:
-            return load_aws_snapshot(items[0][1], items[0][0], MAX_RESOURCES)
+            resources, identity, snapshot = load_aws_snapshot(items[0][1], items[0][0], MAX_RESOURCES)
+            common = project_common_model(resources, source='AWS_INVENTORY_JSON')
+            return resources, identity, {**snapshot, 'iac_common_model': common}
         return load_plan(items[0][1], items[0][0], MAX_RESOURCES)
-    from backend.iac.terraform_parser import resolve_root_documents, resources_from_document
-    from backend.iac.common_model import project_common_model
+    from backend.iac.terraform_parser import resolve_root_documents, resources_from_document, normalize_provider_requirement_keys
     import hcl2
     resources, reasons, documents, overrides = [], set(), [], None
     for name, raw in items:
@@ -255,29 +306,55 @@ def _load_items(items, *, allow_module_only=False, project_sources=None, project
         if name.endswith('.tfvars'):
             overrides = doc
         else:
-            documents.append(doc)
+            documents.append(normalize_provider_requirement_keys(doc))
     if project_sources is not None and any(doc.get('module') for doc in documents):
         from backend.iac.local_modules import expand_project_modules
         def parse_child(name, raw):
             try:
-                return hcl2.loads(raw.decode('utf-8'))
+                return normalize_provider_requirement_keys(hcl2.loads(raw.decode('utf-8')))
             except Exception as exc:
                 raise ValueError('HCL parsing failed in local Module source') from exc
-        resources, resolved_count, warnings, calls = expand_project_modules(documents, overrides, project_sources, project_root, parse_child)
+        context_evidence = {}
+        resources, resolved_count, warnings, calls = expand_project_modules(
+            documents, overrides, project_sources, project_root, parse_child, context_evidence=context_evidence,
+            resolve_s3_policy_inputs=resolve_s3_policy_inputs)
         if len({r.id for r in resources}) != len(resources):
             raise ValueError('Duplicate Terraform resource IDs')
         reasons = set(warnings)
-        if not _module_direct_eligible(resources):
+        has_internet_gateway = any(r.resource_type == 'internet_gateway' for r in resources)
+        if not _module_direct_eligible(resources, declared_egress=has_internet_gateway):
             reasons.add('Local Module configuration outside qualified direct IPv4 endpoint/policy scope')
-        if any(c['status'] != 'EXPANDED_TOPOLOGY_CANDIDATE' for c in calls):
+        unresolved_calls = any(c['status'] != 'EXPANDED_TOPOLOGY_CANDIDATE' for c in calls)
+        if unresolved_calls:
             reasons.add('Unresolved local Module call')
+        # Module expansion and packet-path qualification are distinct checks.
+        closed_local_modules = bool(calls) and not warnings and not unresolved_calls
         repeated = any('[' in c['address'] for c in calls)
+        if context_evidence and reasons:
+            context_evidence['status'] = 'RESTRICTED'
         return resources, '', {'files':[], 'resource_count':len(resources), 'analysis_restricted':bool(reasons),
-            'warnings':sorted(reasons), 'hcl_resolution':{'mode':'LOCAL_MODULE_TOPOLOGY_H2D1' if reasons else 'LOCAL_MODULE_DIRECT_H2D3A' if repeated else 'LOCAL_MODULE_DIRECT_H2D2', 'resolved_references':resolved_count, 'explicit_tfvars':overrides is not None},
-            'module_calls':calls, 'iac_common_model':project_common_model(resources, source='TERRAFORM_HCL')}
+            'warnings':sorted(reasons), 'hcl_resolution':{'mode':'LOCAL_MODULE_TOPOLOGY_H2D1' if reasons else 'LOCAL_MODULE_DIRECT_H2D3A' if repeated else 'LOCAL_MODULE_DIRECT_H2D2', 'resolved_references':resolved_count, 'explicit_tfvars':overrides is not None, 'closed_local_modules':closed_local_modules},
+            'module_calls':calls, 'iac_common_model':project_common_model(
+                resources, source='TERRAFORM_HCL', flattened_module_references=True),
+            **({'hcl_context_evidence':context_evidence} if context_evidence else {})}
+    return _load_root_documents(items, documents, overrides, allow_module_only=allow_module_only)
+
+
+def _load_root_documents(items, documents, overrides=None, *, allow_module_only=False):
+    """Existing root projection shared by transient supplied-evidence comparison."""
+    from backend.iac.terraform_parser import resolve_root_documents, resources_from_document
+    from backend.iac.common_model import project_common_model
+    resources, reasons = [], set()
+    from backend.iac.explicit_hcl_context import project_single_root_alias
+    alias_documents, alias_evidence = project_single_root_alias(documents)
+    if alias_documents is not None:
+        documents = alias_documents
+    reasons.update(root_provider_scope_issues(documents))
     # Unresolved repetition remains restricted; qualified direct roots may proceed.
     has_repetition = any('Unexpanded count / for_each / dynamic block' in inspect_document(doc) for doc in documents)
-    documents, resolved_count = resolve_root_documents(documents, overrides, expand_repetitions=True)
+    inactive_findings = []
+    documents, resolved_count = resolve_root_documents(documents, overrides, expand_repetitions=True, _inactive_export=inactive_findings)
+    reasons.update('Inactive resource declaration: '+x for x in inactive_findings)
     for doc in documents:
         reasons.update(inspect_document(doc, indexed=has_repetition))
         resources.extend(resources_from_document(doc))
@@ -306,8 +383,13 @@ def _load_items(items, *, allow_module_only=False, project_sources=None, project
         reasons.add('Explicit resource provider selection is not modeled')
     if has_repetition and not _indexed_direct_eligible(resources):
         reasons.add('Repeated resources outside qualified direct IPv4 endpoint scope')
+    if alias_evidence is not None and (sum(r.resource_type == 'vpc' for r in resources) != 1 or not _module_direct_eligible(resources)):
+        reasons.add('Explicit HCL alias outside qualified direct IPv4 endpoint/policy scope')
+    if alias_evidence is not None and reasons:
+        alias_evidence['status'] = 'RESTRICTED'
     return resources, identity, {'files':[{'name':n,'bytes':len(b)} for n,b in items],
         'resource_count':len(resources), 'analysis_restricted':bool(reasons), 'warnings':sorted(reasons),
+        **({'hcl_context_evidence':alias_evidence} if alias_evidence is not None else {}),
         'hcl_resolution':{'mode':('ROOT_REPETITION_TOPOLOGY_H2C' if reasons else 'ROOT_INDEXED_DIRECT_H2C2A') if has_repetition else 'ROOT_BOUNDED_EXPRESSIONS_H2B','resolved_references':resolved_count, 'explicit_tfvars':overrides is not None}, 'iac_common_model':project_common_model(resources, source='TERRAFORM_HCL')}
 
 
@@ -329,20 +411,62 @@ def _project_path(name):
     return '/'.join(parts)
 
 
-def read_project_zip(entry):
-    """Return allowlisted UTF-8 source bytes keyed by original relative path."""
+def package_project_folder(entries):
+    """Bridge explicit browser folder selections to the ordinary ZIP validator."""
+    if not isinstance(entries, list) or not 1 <= len(entries) <= MAX_PROJECT_FILES:
+        raise ValueError('폴더의 소스는 1~200개까지 선택할 수 있습니다.')
+    total = 0
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
+        seen = set()
+        for entry in entries:
+            if not isinstance(entry, dict) or set(entry) != {'name', 'content_base64'}:
+                raise ValueError('폴더 파일 형식을 확인하세요.')
+            name = _project_path(entry['name'])
+            if (entry['name'] != name or not name.endswith(('.tf', '.tfvars'))
+                    or name.casefold() in seen
+                    or any(part.casefold() in ('.git', '.terraform', '.aws', '.ssh', '__macosx') for part in name.split('/'))):
+                raise ValueError('폴더에는 고유한 Terraform 소스 경로만 허용됩니다.')
+            encoded = entry['content_base64']
+            if not isinstance(encoded, str) or len(encoded) > (MAX_PROJECT_BYTES+2)//3*4:
+                raise ValueError('폴더 소스는 합계 5 MiB까지 선택할 수 있습니다.')
+            try:
+                content = base64.b64decode(encoded, validate=True)
+            except binascii.Error as exc:
+                raise ValueError('폴더 파일 인코딩이 잘못되었습니다.') from exc
+            total += len(content)
+            if total > MAX_PROJECT_BYTES:
+                raise ValueError('폴더 소스는 합계 5 MiB까지 선택할 수 있습니다.')
+            seen.add(name.casefold())
+            member = zipfile.ZipInfo(name)
+            member.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(member, content)
+    return [{'name': 'selected-folder.zip', 'content_base64': base64.b64encode(stream.getvalue()).decode('ascii')}]
+
+
+def read_zip_upload(entry, *, max_bytes=MAX_BYTES):
+    """Decode a bounded single ZIP upload without opening its members."""
     if not isinstance(entry, dict) or set(entry) != {'name', 'content_base64'}:
         raise ValueError('Invalid ZIP entry')
     name = _project_path(entry['name'])
     if '/' in name or not name.endswith('.zip') or len(name) > 180:
-        raise ValueError('Select one project ZIP filename')
+        raise ValueError('Select one ZIP filename')
     encoded = entry['content_base64']
-    if not isinstance(encoded, str) or len(encoded) > (MAX_BYTES+2)//3*4:
-        raise ValueError('ZIP exceeds 5 MiB')
+    if not isinstance(encoded, str) or len(encoded) > (max_bytes + 2) // 3 * 4:
+        raise ValueError('ZIP exceeds the byte limit')
     try:
         raw = base64.b64decode(encoded, validate=True)
-        if len(raw) > MAX_BYTES:
-            raise ValueError('ZIP exceeds 5 MiB')
+    except binascii.Error as exc:
+        raise ValueError('Invalid ZIP base64') from exc
+    if len(raw) > max_bytes:
+        raise ValueError('ZIP exceeds the byte limit')
+    return raw
+
+
+def read_project_zip(entry):
+    """Return allowlisted UTF-8 source bytes keyed by original relative path."""
+    raw = read_zip_upload(entry)
+    try:
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             infos = archive.infolist()
             if not 1 <= len(infos) <= MAX_ZIP_MEMBERS or sum(i.file_size for i in infos) > MAX_ZIP_EXPANDED:
@@ -419,10 +543,11 @@ def select_project_root(sources, root=None, tfvars=None):
     return root, dirs, items
 
 
-def load_project_snapshot(entry, *, root=None, tfvars=None):
+def load_project_snapshot(entry, *, root=None, tfvars=None, resolve_s3_policy_inputs=False):
     sources, ignored = read_project_zip(entry)
     root, dirs, items = select_project_root(sources, root, tfvars)
-    resources, _, snapshot = _load_items(items, allow_module_only=True, project_sources=sources, project_root=root)
+    resources, _, snapshot = _load_items(items, allow_module_only=True, project_sources=sources, project_root=root,
+                                         resolve_s3_policy_inputs=resolve_s3_policy_inputs)
     # Path-bound identity includes child sources, explicit root and tfvars selection.
     import json
     binding = {'root': root, 'tfvars': tfvars, 'files': [(k, hashlib.sha256(v).hexdigest()) for k,v in sorted(sources.items())]}
@@ -433,9 +558,12 @@ def load_project_snapshot(entry, *, root=None, tfvars=None):
     unselected_auto = [k for k in sources if str(PurePosixPath(k).parent) == root and (PurePosixPath(k).name == 'terraform.tfvars' or k.endswith('.auto.tfvars')) and k != tfvars]
     if unselected_auto:
         snapshot['analysis_restricted'] = True
+        if 'hcl_context_evidence' in snapshot:
+            snapshot['hcl_context_evidence']['status'] = 'RESTRICTED'
         if 'module_calls' in snapshot:
             snapshot['project']['module_expansion'] = 'LOCAL_TOPOLOGY_H2D1'
             snapshot['hcl_resolution']['mode'] = 'LOCAL_MODULE_TOPOLOGY_H2D1'
+            snapshot['hcl_resolution']['closed_local_modules'] = False
         snapshot['warnings'] = sorted(set(snapshot['warnings']) | {'Unselected automatically loaded Terraform variable files; session restricted'})
     if len(dirs) > 1:
         snapshot['warnings'] = sorted(set(snapshot['warnings']) | {'Only selected root and referenced supported local Modules evaluated'})

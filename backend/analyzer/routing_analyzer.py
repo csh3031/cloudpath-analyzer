@@ -22,27 +22,48 @@ def _unknown(subnet_id, destination_ip, reason, route_table=None, evidence=None)
     return result
 
 
+def _table_vpc(table):
+    if table is None:
+        return None
+    if table.resource_type == 'route_table':
+        return get_reference(table.attributes.get('vpc_id'), 'id')
+    if table.resource_type == 'default_route_table':
+        return get_reference(table.attributes.get('default_route_table_id'), 'default_route_table_id')
+    return None
+
+
 def _resolve_route_table(resources, subnet_id):
     """(route_table_id, error_reason)를 반환한다."""
-    subnet = next(
-        (r for r in resources if r.id == subnet_id and r.resource_type == "subnet"),
-        None,
-    )
-    if subnet is None:
+    index = {r.id: r for r in resources}
+    subnet = index.get(subnet_id)
+    if subnet is None or subnet.resource_type != 'subnet':
         return None, "Subnet 리소스를 찾지 못했습니다."
 
     vpc_id = get_reference(subnet.attributes.get("vpc_id"), "id")
     if vpc_id is None:
         return None, "Subnet의 VPC 참조를 해석할 수 없습니다."
 
-    if not any(r.id == vpc_id and r.resource_type == "vpc" for r in resources):
+    vpc = index.get(vpc_id)
+    if vpc is None or vpc.resource_type != 'vpc':
         return None, "Subnet이 참조하는 VPC 리소스가 없습니다."
 
-    explicit = [
-        r for r in resources
-        if r.resource_type == "route_table_association"
-        and get_reference(r.attributes.get("subnet_id"), "id") == subnet_id
-    ]
+    explicit = []
+    for association in resources:
+        if association.resource_type != 'route_table_association':
+            continue
+        attrs = association.attributes
+        if 'subnet_id' not in attrs and attrs.get('gateway_id') is not None:
+            continue
+        assigned = index.get(get_reference(attrs.get('subnet_id'), 'id'))
+        if assigned is None or assigned.resource_type != 'subnet':
+            owner = index.get(_table_vpc(index.get(get_reference(attrs.get('route_table_id'), 'id'))))
+            if owner is not None and owner.resource_type == 'vpc' and owner.id != vpc_id:
+                continue
+            return None, '명시적 Route Table Association의 Subnet 대상을 확인할 수 없습니다.'
+        if assigned.id == subnet_id:
+            if attrs.get('gateway_id') is not None or any(key in attrs for key in ('count', 'for_each', 'dynamic')):
+                return None, 'Subnet에 적용되는 명시적 Route Table Association을 확정할 수 없습니다.'
+            explicit.append(association)
     if len(explicit) > 1:
         return None, "Subnet에 대한 명시적 Route Table Association이 중복되었습니다."
     if explicit:
@@ -121,6 +142,10 @@ def _validate_next_hop(route, resources):
 
 def analyze_route(resources, subnet_id, destination_ip):
     """IPv4 라우팅 정적 검증. ROUTE_FOUND는 실제 통신 성공이 아니다."""
+    return _analyze_route(resources, subnet_id, destination_ip, _validate_next_hop)
+
+
+def _analyze_route(resources, subnet_id, destination_ip, validate_next_hop):
     try:
         destination = ipaddress.ip_address(destination_ip)
     except (ValueError, TypeError):
@@ -146,8 +171,7 @@ def analyze_route(resources, subnet_id, destination_ip):
         if table.resource_type not in {"route_table", "default_route_table"}:
             return _unknown(subnet_id, destination_ip, "참조 대상이 Route Table이 아닙니다.", table_id)
 
-        vpc_attribute = "default_route_table_id" if table.resource_type == "default_route_table" else "vpc_id"
-        table_vpc = get_reference(table.attributes.get(vpc_attribute), vpc_attribute if vpc_attribute != "vpc_id" else "id")
+        table_vpc = _table_vpc(table)
         inline = table.attributes.get("route", []) or []
         if not isinstance(inline, list) or not all(isinstance(r, dict) for r in inline):
             return _unknown(subnet_id, destination_ip, "Route Table의 route 블록을 해석할 수 없습니다.", table_id)
@@ -230,7 +254,7 @@ def analyze_route(resources, subnet_id, destination_ip):
     evidence.append({"check": "longest_prefix_match", "cidr": str(network), "source": source})
     if selected.get("state") not in (None, "active"):
         return _unknown(subnet_id, destination_ip, "Route 상태가 active로 확인되지 않았습니다. HCL만으로 실제 blackhole을 확정할 수 없습니다.", table_id, evidence)
-    next_hop, error = _validate_next_hop(selected, resources)
+    next_hop, error = validate_next_hop(selected, resources)
     if error:
         return _unknown(subnet_id, destination_ip, f"{source}: {error}", table_id, evidence)
 

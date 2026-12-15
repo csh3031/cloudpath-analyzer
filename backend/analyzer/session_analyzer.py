@@ -6,6 +6,51 @@ from backend.analyzer.network_acl_analyzer import NETWORK_ACL_CHECK
 
 CHECKS = (SECURITY_GROUP_CHECK, NETWORK_ACL_CHECK)
 
+_STOP_REASONS = {
+    'NO_MATCHING_SG_ALLOW': '이 주소와 포트를 허용하는 보안 그룹 규칙이 없습니다.',
+    'SG_RULE_UNRESOLVED': '보안 그룹의 연결 또는 규칙 조건을 확인할 수 없습니다.',
+    'MATCHING_ACL_RULE': '서브넷 ACL에서 일치하는 거부 규칙을 찾았습니다.',
+    'ACL_DEFAULT_DENY': '일치하는 서브넷 ACL 규칙이 없어 기본 거부가 적용됩니다.',
+    'ACL_FIRST_POSSIBLE_RULE_UNRESOLVED': '먼저 일치할 수 있는 서브넷 ACL 규칙의 조건을 확인할 수 없습니다.',
+    'ACL_EVIDENCE_UNCONFIRMED': '서브넷 ACL의 연결이나 규칙 순서를 확인할 수 없습니다.',
+    'ACL_ASSOCIATION_MISSING_OR_AMBIGUOUS': '서브넷의 ACL 연결을 하나로 확인할 수 없습니다.',
+    'ACL_ASSOCIATION_UNCONFIRMED': '서브넷의 ACL 연결 근거가 부족합니다.',
+    'ACL_RULE_ORDER_UNCONFIRMED': '서브넷 ACL 규칙의 번호 또는 우선순위를 확인할 수 없습니다.',
+    'ACL_NO_EXPLICIT_MATCH_OR_DEFAULT': '일치하는 규칙이나 기본 ACL 정책 근거가 부족합니다.',
+    'DIRECT_FORWARDING_UNCONFIRMED': '제출한 구성에서 직접 전달 경로를 확인할 수 없습니다.',
+    'ENDPOINT_EVIDENCE_UNCONFIRMED': '주소의 소속이나 직접 경로의 평가 조건을 확인할 수 없습니다.',
+}
+
+
+def stop_evidence(code, rule_number=None):
+    """Project allowlisted diagnosis metadata without copying source identifiers."""
+    if code not in _STOP_REASONS:
+        return None
+    out = {'code': code, 'message_ko': _STOP_REASONS[code]}
+    if type(rule_number) is int and 1 <= rule_number <= 32767:
+        out['rule_number'] = rule_number
+    return out
+
+
+def compact_stop_evidence(step, findings):
+    """Use the evaluated finding to explain a projected IaC stop."""
+    finding = findings.get(step['finding_id'], {})
+    stage, status = step['stage'], step['status']
+    if stage.startswith('SG_'):
+        return stop_evidence('NO_MATCHING_SG_ALLOW' if status == 'BLOCKED' else 'SG_RULE_UNRESOLVED')
+    if stage.startswith('NACL_'):
+        for row in finding.get('evidence', ()):
+            if row.get('match') not in ('MATCH', 'UNKNOWN'):
+                continue
+            number = row.get('rule_number')
+            if number == '*' and status == 'BLOCKED':
+                return stop_evidence('ACL_DEFAULT_DENY')
+            code = 'MATCHING_ACL_RULE' if status == 'BLOCKED' else 'ACL_FIRST_POSSIBLE_RULE_UNRESOLVED'
+            if type(number) is int:
+                return stop_evidence(code, number)
+        return stop_evidence('ACL_EVIDENCE_UNCONFIRMED')
+    return stop_evidence('DIRECT_FORWARDING_UNCONFIRMED')
+
 
 def analyze_session(resources, scenario, *, complete_routing_config=False,
                     assume_tracked_response=False):

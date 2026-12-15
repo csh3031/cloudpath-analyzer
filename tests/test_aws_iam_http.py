@@ -74,7 +74,9 @@ def test_page(local):
         assert f.headers['X-Frame-Options'] == 'DENY'
         assert f.headers['X-Content-Type-Options'] == 'nosniff'
         assert "connect-src 'self'" in f.headers['Content-Security-Policy']
-    assert b'href="/iam" target="_blank" rel="noopener"' in app.html
+    assert b'id="packet-trace-tab"' in app.html
+    with urlopen(base+'/', timeout=5) as workspace:
+        assert b'href="/iam" target="_blank" rel="noopener"' in workspace.read()
 
 
 @pytest.mark.parametrize('headers,code', [({'Origin':'http://example.org'},403),({'X-CloudPath-Token':'bad'},403),({'Host':'example.org'},403),({'Content-Type':'text/plain'},400),({'Origin':''},403),({'X-CloudPath-Token':''},403),({'Content-Length':str(MAX_BODY+1)},400)])

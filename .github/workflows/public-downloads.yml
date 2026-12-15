@@ -1,0 +1,39 @@
+name: Verify the three final public download links
+
+on:
+  push:
+    branches: [chore/repository-cleanup-r6]
+    paths:
+      - tools/public-downloads.lock.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudpath-final-public-downloads
+  cancel-in-progress: false
+
+jobs:
+  verify-public-links:
+    if: github.repository == 'csh3031/cloudpath-analyzer' && github.ref == 'refs/heads/chore/repository-cleanup-r6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out the reviewed final documentation commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: GET the final links without cookies or authorization headers
+        run: python3 -B tools/verify_public_links.py --lock tools/public-downloads.lock.json --output dist/public-link-verification-receipt.json --revision "${{ github.sha }}"
+
+      - name: Preserve the public link verification receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cloudpath-public-downloads-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/public-link-verification-receipt.json
+          if-no-files-found: error
+          retention-days: 30

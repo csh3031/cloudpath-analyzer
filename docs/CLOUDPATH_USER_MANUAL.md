@@ -8,6 +8,23 @@ CloudPath는 로컬 단일 사용자 분석기입니다. 기본 입력은 원본
 
 독립 AWS Collector는 별도 승인·최소 권한·읽기 전용의 기존 예외이며 원격 Module 조회의 예외가 아닙니다. Analyzer에서 Terraform, Provider, 스크립트, 실제 패킷 및 외부 API를 실행하지 않습니다.
 
+## 로컬 앱 실행
+
+팀에서 같은 주소를 안내하려면 각자의 PC에서 `http://127.0.0.1:18080/`을 사용합니다. Native에서 실행 옵션을 생략하면 기존 기본 포트 8001을 사용합니다.
+
+```bash
+python scripts/serve_cloudpath.py --port 18080
+```
+
+Docker에서는 패키지의 `compose.yaml`과 로컬 이미지를 사용합니다. Compose 기본 포트는 18080입니다. 포트를 바꿀 때는 프로젝트의 `.env` 또는 쉘에 `CLOUDPATH_PORT=18110`처럼 지정한 뒤 Compose를 다시 올리고 중계기를 다시 시작합니다. 중계기는 실행 중인 컨테이너의 포트를 사용합니다.
+
+```bash
+docker compose -p cloudpath-local -f compose.yaml up -d
+python scripts/docker_loopback.py --compose compose.yaml --project cloudpath-local
+```
+
+포트가 이미 사용 중이면 오류가 표시됩니다. 지정 포트를 비우거나 팀에서 사용할 다른 고정 포트를 정해 실행합니다. Docker를 종료하려면 중계기 터미널에서 Ctrl+C를 누른 다음 `docker compose -p cloudpath-local -f compose.yaml down`을 실행합니다. 접속 범위는 이 앱을 실행한 PC의 loopback입니다.
+
 ## 프로젝트 사용 방법
 
 1. 분석할 .tf 및 필요한 .tfvars만 원본 폴더 구조 그대로 ZIP으로 압축합니다. State, 키, 자격증명, 비밀값, 환경 파일, .git, .terraform, 실행 파일, 불필요한 파일은 제외합니다. 파일 이름 필터는 모든 민감정보 탐지를 보장하지 않으므로 .tf/.tfvars 안의 비밀값도 사용자 측에서 제거해야 합니다.
@@ -106,3 +123,10 @@ API snapshot/context adds `mask_detail` to each `plan_attribute_status` row: all
 
 ## 사용자 독립 보안 검증
 `CLOUDPATH_USER_SECURITY_VERIFICATION.md`와 `CLOUDPATH_SECURITY_EVIDENCE_REPORT.md`를 참조한다. 현재 개발 초안이며 실제 보안 실측 완료가 아니다. Collector 사용은 선택 사항이며 독립 오프라인 입력 경로를 유지한다.
+
+
+### Terraform 인터넷 방향 시나리오 저장과 재현
+
+Terraform 프로젝트 ZIP을 적용한 뒤 Packet Trace의 분석 범위에서 **인터넷 방향**을 선택합니다. 출발 리소스, 외부 공인 IPv4와 TCP 포트를 지정해 분석을 실행합니다. 결과에서 **같은 Terraform 구성으로 통합 경로 분석 열기**를 선택하면 현재 입력의 인터넷 방향 분석이 열립니다. 출발지·목적지·포트와 필요한 가정을 입력하고 실행하세요. 각 검사에 표시된 리소스 링크로 구조도에서 관련 구성을 확인할 수 있습니다.
+
+통합 경로 화면에서 **시나리오 저장·재현 → 현재 시나리오 저장**을 선택합니다. 같은 Terraform 구성으로 돌아왔을 때 저장한 시나리오 JSON을 가져와 입력을 확인한 뒤 다시 실행할 수 있습니다. 시나리오와 현재 입력의 지문이 다르면 가져오기가 거부됩니다. 정적 결과에서 실제 인터넷 세션의 성공 여부는 미확정입니다.

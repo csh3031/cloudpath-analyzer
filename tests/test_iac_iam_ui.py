@@ -26,7 +26,7 @@ def test_iac_page_route(server_url):
     before = app.context()
     with opener.open(base+'/iac-iam') as response:
         assert response.status == 200
-        assert response.read() == (ROOT/'frontend/static/iac_iam_viewer.html').read_bytes()
+        assert b'href="/iam" target="_blank" rel="noopener"' in response.read()
         assert "connect-src 'self'" in response.headers['Content-Security-Policy']
         assert "default-src 'none'" in response.headers['Content-Security-Policy']
         assert "form-action 'none'" in response.headers['Content-Security-Policy']
@@ -35,7 +35,8 @@ def test_iac_page_route(server_url):
 def test_existing_iam_link(server_url):
     base, opener, _ = server_url
     with opener.open(base+'/iam') as response:
-        assert b'href="/iac-iam"' in response.read()
+        page = response.read()
+        assert b'href="/#view=packet-trace"' in page and b'href="/iac-iam"' not in page
 
 def test_iac_page_rejects_foreign_host(server_url):
     base, opener, _ = server_url

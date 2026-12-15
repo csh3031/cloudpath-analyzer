@@ -25,8 +25,18 @@ def test_resource_count_splat_order():
 
 @pytest.mark.parametrize('mode,expr',[('map','${aws_security_group.g[*].id}'),('fixed','${aws_security_group.g[*].id}'),('count','${aws_security_group.g.*.id}'),('count','${aws_security_group.g[*].id[0]}'),('count','${aws_security_group.g[*].name}'),('count','${aws_security_group.g[*][*].id}'),('count','${aws_security_group.missing[*].id}')])
 def test_resource_splat_rejected(mode,expr):
-    r,_,w,_=expand(list_fixture(expr,mode));assert w
-    assert next(x.attributes['vpc_security_group_ids'] for x in r if x.id=='module.compute.aws_instance.web')=='${cloudpath_unresolved.module_value}'
+    documents = list_fixture(expr, mode)
+    original = copy.deepcopy(documents)
+    resources, _, warnings, _ = expand(documents)
+    groups = next(x.attributes['vpc_security_group_ids'] for x in resources if x.id=='module.compute.aws_instance.web')
+    assert documents == original
+    if expr == '${aws_security_group.g.*.id}':
+        # Keep the historical test ID and verify the newly supported order.
+        assert not warnings
+        assert groups == ['${module.net.aws_security_group.g[0].id}', '${module.net.aws_security_group.g[1].id}']
+    else:
+        assert warnings
+        assert groups == '${cloudpath_unresolved.module_value}'
 
 @pytest.mark.parametrize('nested',[False,True])
 @pytest.mark.parametrize('blocked',[False,True])

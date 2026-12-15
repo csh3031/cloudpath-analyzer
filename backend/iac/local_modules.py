@@ -4,20 +4,56 @@ import re
 from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 
-from backend.iac.resource_address import ROOT_ADDRESS
+from backend.iac.dynamic_declaration import dynamic_spec
+from backend.iac.iam_projection import IAM_IDENTITY_FIELDS, hcl_iam_relationship_slot
+from backend.iac.managed_services import IDENTITY_FIELDS, LISTENER, RULE, has_hcl_dynamic, hcl_relationship_slot
+from backend.iac.resource_address import ROOT_ADDRESS, ipv4_cidr_instance_suffix, parse_reference, resource_kind
 from backend.iac.terraform_parser import (clean_value, resolve_root_documents, resources_from_document,
-    _MISSING, _var_value, _IDENT, _MAX_COLLECTION, _bounded, _Unresolved, _scalar, _allowed_value, _reference_steps, _Expression, _require, _matchkey_indices)
+    _MISSING, _var_value, _IDENT, _MAX_COLLECTION, _bounded, _Unresolved, _scalar, _allowed_value, _reference_steps, _splat_tail, _Expression, _require, _matchkey_indices)
+from backend.models.service_config import valid_forward_weight
 
 _CALL_OUTPUT = re.compile(r'module\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
 _LOCAL_PATH = re.compile(r'local\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
 _VAR_PATH = re.compile(r'var\.([A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
+_ITERATOR_PATH = re.compile(r'([A-Za-z_][A-Za-z0-9_-]*)\.(key|value)(.*)', re.ASCII)
 _RESOURCE_ID = re.compile(r'(aws_[A-Za-z0-9_]+\.[A-Za-z_][A-Za-z0-9_-]*)(.*)', re.ASCII)
+_MODULE_ORDER_REF = re.compile(r'\$\{\s*module\.([A-Za-z_][A-Za-z0-9_-]*)\s*\}', re.ASCII)
 _LOCAL_REF = re.compile(r'\$\{\s*(' + ROOT_ADDRESS + r')\.([A-Za-z_][A-Za-z0-9_]*)\s*\}', re.ASCII)
 _UNKNOWN = '${cloudpath_unresolved.module_value}'
 _ID_FIELDS = {'vpc_id','subnet_id','route_table_id','network_acl_id','security_group_id',
               'referenced_security_group_id','source_security_group_id','vpc_security_group_ids',
               'security_groups','subnet_ids','gateway_id','nat_gateway_id','network_interface_id','instance_id',
               'default_route_table_id','default_network_acl_id','transit_gateway_id','vpc_peering_connection_id'}
+
+DYNAMIC_WARNING = 'Local Module dynamic declaration is unresolved'
+REGION_WARNING = 'Declared AWS provider region input is unresolved'
+DATA_WARNING = 'Provider data source requires supplied evidence'
+S3_REGION_WARNING = 'Regional S3 Endpoint service differs from the declared AWS region'
+
+
+@dataclass(frozen=True)
+class _ManagedBlock:
+    required: set
+    optional: frozenset = frozenset()
+    counts: range = range(1, 2)
+    children: dict | None = None
+
+
+_FORWARD = _ManagedBlock({'target_group'}, children={
+    'target_group': _ManagedBlock({'arn', 'weight'}, counts=range(1, 6)),
+})
+_ACTION = _ManagedBlock({'type'}, frozenset({'order', 'target_group_arn'}), children={'forward': _FORWARD})
+_MANAGED_DYNAMIC = {
+    'aws_eks_cluster': {'vpc_config': _ManagedBlock({'subnet_ids'}, frozenset({
+        'security_group_ids', 'endpoint_private_access', 'endpoint_public_access',
+    }))},
+    'aws_ecs_service': {
+        'network_configuration': _ManagedBlock({'subnets', 'security_groups'}, frozenset({'assign_public_ip'})),
+        'load_balancer': _ManagedBlock({'target_group_arn', 'container_name', 'container_port'}, counts=range(0, 6)),
+    },
+    **{kind: {'default_action': _ACTION} for kind in LISTENER},
+    **{kind: {'action': _ACTION} for kind in RULE},
+}
 
 
 @dataclass(frozen=True)
@@ -52,6 +88,96 @@ def _has_symbol(value):
     if type(value) is dict: return any(_has_symbol(v) for v in value.values())
     if type(value) is list: return any(_has_symbol(v) for v in value)
     return False
+
+
+def _typed_reference(value, kinds, identities):
+    if isinstance(value, _Symbol) and any(
+            resource_kind(parse_reference(value.reference, attribute=attr, wrapped_only=True)) in kinds
+            for attr in identities):
+        return value.reference
+    return None
+
+
+def _managed_dynamic_blocks(attrs, kind, resolve):
+    """Materialize only supported service templates and preserve lexical scope."""
+    emitted = 0
+
+    def emit_blocks(raw, supported, path, context, *, within_template=False):
+        nonlocal emitted
+        templates = {}
+        blocks = raw.get('dynamic', [])
+        _require(type(blocks) is list and len(blocks) <= 16)
+        for block in blocks:
+            label, iterator, expression, body = dynamic_spec(block)
+            _require(label in supported)
+            templates.setdefault(label, []).append((iterator, expression, body))
+
+        result = {}
+        for label, spec in supported.items():
+            static = raw.get(label, [])
+            if label not in templates and (label not in raw or (not within_template and not has_hcl_dynamic(static))):
+                continue
+            _require(type(static) is list and len(static) <= spec.counts[-1])
+            rows = [(row, context) for row in static]
+            for iterator, expression, body in templates.get(label, ()):
+                collection = resolve(expression, context)
+                _require(type(collection) in (dict, list, frozenset) and len(rows) + len(collection) <= spec.counts[-1])
+                if type(collection) is dict:
+                    pairs = sorted(collection.items())
+                elif type(collection) is list:
+                    pairs = enumerate(collection)
+                else:
+                    pairs = ((value, value) for value in sorted(collection))
+                for key, value in pairs:
+                    rows.append((body, {**context, (iterator, 'key'): key, (iterator, 'value'): value}))
+                emitted += len(collection)
+            _require(len(rows) in spec.counts)
+            result[label] = [materialize(row, spec, (*path, label, i), binding)
+                             for i, (row, binding) in enumerate(rows)]
+        return result
+
+    def materialize(raw, spec, path, context):
+        _require(type(raw) is dict)
+        children = spec.children or {}
+        fields = raw.keys() - {'__is_block__', 'dynamic'} - children.keys()
+        _require(fields <= spec.required | spec.optional)
+        row = emit_blocks(raw, children, path, context, within_template=True)
+        for field in sorted(fields):
+            slot = (*path, field)
+            value = resolve(raw[field], context)
+            relation = hcl_relationship_slot(kind, slot)
+            if relation:
+                kinds, identities, multiple = relation
+                values = value if multiple else [value]
+                _require(type(values) is list and (values or field not in spec.required))
+                references = [_typed_reference(v, kinds, identities) for v in values]
+                _require(None not in references)
+                row[field] = references if multiple else references[0]
+                continue
+            if field == 'container_name':
+                _require(type(value) is str and re.fullmatch(r'[A-Za-z0-9_-]{1,255}', value, re.ASCII))
+            elif spec is _ACTION and field == 'type':
+                _require(value == 'forward')
+            elif spec is _ACTION and field == 'order':
+                _require(type(value) is int and 1 <= value <= 50000)
+            elif field == 'weight':
+                _require(valid_forward_weight(value))
+            else:
+                _require(_allowed_value(kind, slot, value))
+            row[field] = value
+        _require(spec.required <= row.keys())
+        if spec is _ACTION:
+            _require('target_group_arn' in row or 'forward' in row)
+        return row
+
+    try:
+        _require(not {'count', 'for_each'} & attrs.keys())
+        replacement = emit_blocks(attrs, _MANAGED_DYNAMIC.get(kind, {}), (), {})
+        _require(bool(replacement) and not has_hcl_dynamic({k: v for k, v in attrs.items()
+                                                           if k != 'dynamic' and k not in replacement}))
+    except _Unresolved:
+        return None
+    return replacement, emitted
 
 
 def _input_tree(spec, value):
@@ -161,6 +287,12 @@ def _audit_empty_tree(child, spec, directory, ancestors, get_docs, budget):
     # Resource declarations are not expanded, even hypothetically. Validate
     # their identity/shape only, not the AWS provider schema or expressions.
     seen = set()
+    try:
+        declared_vars=set(_blocks(child,'variable'))
+        declared_locals={clean_value(k) for doc in child for block in doc.get('locals',[]) for k in block if k!='__is_block__'}
+    except (ValueError,TypeError,AttributeError):
+        declared_vars=declared_locals=None
+        issues.add(pending)
     for doc in child:
         if 'resource' not in doc:
             continue
@@ -191,8 +323,29 @@ def _audit_empty_tree(child, spec, directory, ancestors, get_docs, budget):
                     if 'count' in attrs and 'for_each' in attrs:
                         issues.add('Empty local Module conflicting resource repetition')
                     from backend.iac.dynamic_declaration import inspect_inactive_resource
-                    for finding in inspect_inactive_resource(attrs):
+                    for finding in inspect_inactive_resource(attrs, declared_variables=declared_vars, declared_locals=declared_locals):
                         issues.add('Empty local Module resource declaration: '+finding)
+    seen_data=set()
+    for doc in child:
+        if 'data' not in doc: continue
+        issues.update((pending,'Empty local Module data source lookup not performed'))
+        from backend.iac.provider_binding_evidence import _labels, _reference
+        from backend.iac.dynamic_declaration import inspect_inactive_resource
+        try:
+            if not doc['data']: raise ValueError('Empty declaration')
+            for typ,instances in _labels(doc['data']):
+                for name,attrs in _labels([instances]):
+                    if (typ,name) in seen_data:
+                        issues.add('Empty local Module duplicate data declaration')
+                    seen_data.add((typ,name))
+                    if not typ.startswith('aws_'):
+                        issues.add('Empty local Module non-AWS data source unsupported')
+                    if 'provider' in attrs and _reference(attrs['provider']) is None:
+                        issues.add('Empty local Module data provider binding unresolved')
+                    for finding in inspect_inactive_resource(attrs, declared_variables=declared_vars, declared_locals=declared_locals):
+                        issues.add('Empty local Module data declaration: '+finding)
+        except (ValueError,TypeError,AttributeError):
+            issues.add('Empty local Module invalid data declaration')
     try:
         nested = _blocks(child, 'module')
     except (ValueError, TypeError, AttributeError):
@@ -236,7 +389,26 @@ def _audit_empty_tree(child, spec, directory, ancestors, get_docs, budget):
         issues.update(_audit_empty_tree(docs, call, path, (*ancestors,directory), get_docs, budget))
     return issues
 
-def expand_project_modules(root_docs, overrides, sources, root, parse):
+
+def _ordering_reference_count(value, declarations, caller):
+    """Recognize bounded references to other declared local calls for topology."""
+    if type(value) is not list or not 0 < len(value) <= 64:
+        return None
+    targets = set()
+    for reference in value:
+        match = _MODULE_ORDER_REF.fullmatch(reference) if type(reference) is str and len(reference) <= 256 else None
+        if match is None:
+            return None
+        name = match[1]
+        target = declarations.get(name)
+        if name == caller or name in targets or target is None or 'depends_on' in target:
+            return None
+        targets.add(name)
+    return len(targets)
+
+
+def expand_project_modules(root_docs, overrides, sources, root, parse, *, context_evidence=None,
+                           resolve_s3_policy_inputs=False):
     """Return candidate scoped resources and fixed-code warnings. Session qualification is performed separately.
 
     Root overrides are explicit; child tfvars are never read. Fixed and bounded repeated calls use separate scopes. Direct symbolic ID trees and non-sensitive bounded literal input values are supported.
@@ -253,11 +425,34 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             if len(names) > 50: raise ValueError('Module source file limit: 50')
             loaded[directory] = [parse(k, sources[k]) for k in names]
         return loaded[directory]
+    # Only a fully proven, single declared context can normalize Module remaps.
+    # On failure leave the existing restriction path and raw documents intact.
+    from backend.iac.explicit_hcl_context import project_declared_aws_region
+    root_docs, provider_region, region_unresolved = project_declared_aws_region(root_docs, overrides)
+    if region_unresolved:
+        warnings.add(REGION_WARNING)
+    if context_evidence is not None:
+        from backend.iac.explicit_hcl_context import project_single_module_context
+        projected, children, evidence = project_single_module_context(root_docs, root, get_docs)
+        if projected is not None:
+            root_docs = projected
+            loaded.update(children)
+            context_evidence.update(evidence)
     def visit(docs, prefix, directory, chain, inputs, symbols):
         if len(chain) > 8: raise ValueError('Local Module depth limit: 8')
         if len(calls) > 64: raise ValueError('Local Module call limit: 64')
-        scope = []
-        resolved, n = resolve_root_documents(docs, inputs, expand_repetitions=True, _scope_export=scope)
+        scope, inactive_findings = [], []
+        association_subnet_keys = {
+            name: tuple(mapping) for name, mapping in symbols.items()
+            if type(mapping) is dict and mapping and all(
+                isinstance(value, _Symbol) and resource_kind(
+                    parse_reference(value.reference, attribute='id', wrapped_only=True)) == 'aws_subnet'
+                for value in mapping.values())
+        }
+        resolved, n = resolve_root_documents(
+            docs, inputs, expand_repetitions=True, _scope_export=scope, _inactive_export=inactive_findings,
+            _association_subnet_keys=association_subnet_keys)
+        warnings.update('Inactive resource declaration: '+x for x in inactive_findings)
         count[0] += n
         evaluate = scope[0]
         own = [r for d in resolved for r in resources_from_document(d)]
@@ -267,18 +462,40 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                       for k,v in b.items() if k != '__is_block__'}
         local_cache, local_active = {}, set()
         resource_counts = {}
+        subnet_id_maps = {}
         for doc in docs:
             for block in doc.get('resource', []):
                 for typ, instances in block.items():
                     for name, spec in instances.items():
-                        if isinstance(spec, dict) and 'count' in spec and 'for_each' not in spec:
+                        if not isinstance(spec, dict):
+                            continue
+                        resource_type = clean_value(typ)
+                        address = resource_type + '.' + clean_value(name)
+                        if 'count' in spec and 'for_each' not in spec:
                             n = evaluate(spec['count'])
                             if type(n) is int and 0 < n <= _MAX_COLLECTION:
-                                address = clean_value(typ)+'.'+clean_value(name)
                                 if address not in own_ids and all(address+f'[{i}]' in own_ids for i in range(n)):
                                     resource_counts[address] = n
+                        if resource_type != 'aws_subnet' or 'count' in spec or 'for_each' not in spec:
+                            continue
+                        mapping = evaluate(spec['for_each'])
+                        if type(mapping) is not dict or not 0 < len(mapping) <= _MAX_COLLECTION:
+                            continue
+                        suffixes = {key: ipv4_cidr_instance_suffix(key) for key in mapping}
+                        if not any(suffixes.values()):
+                            continue
+                        warnings.add('CIDR-keyed subnets are restricted to topology comparison')
+                        if address in own_ids or not all(suffix and address+suffix in own_ids for suffix in suffixes.values()):
+                            continue
+                        # Keep only opaque IDs backed by exact in-scope instance addresses.
+                        subnet_id_maps[address] = {
+                            key: {'id': _Symbol('${'+prefix+address+suffix+'.id}')}
+                            for key, suffix in suffixes.items()
+                        }
         declarations = _blocks(docs,'module')
         done, active, plans = {}, set(), {}
+        if any(d.get('data') for d in docs):
+            warnings.add(DATA_WARNING)
         if any(d.get(k) for d in docs for k in ('data','moved','removed','import','ephemeral','check','action')):
             warnings.add('Unsupported block in local Module project')
         # A child provider declaration or alias can change account/region and
@@ -290,6 +507,7 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             ('region' in b['aws'] and not re.fullmatch(r'[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+',str(clean_value(b['aws']['region'])),re.ASCII))
             for b in provider_blocks)):
             warnings.add('Unmodeled local Module provider configuration')
+        provider_requirements_seen = False
         for d in docs:
             for t in d.get('terraform', []):
                 # Only standard AWS provider declaration and required_version
@@ -301,8 +519,9 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                     warnings.add('Unmodeled local Module provider requirements'); continue
                 for b in required:
                     aws = b.get('aws') if isinstance(b,dict) else None
-                    if not isinstance(aws,dict) or set(b)-{'aws','__is_block__'} or set(aws)-{'source','version','__is_block__'} or clean_value(aws.get('source')) not in ('hashicorp/aws','registry.terraform.io/hashicorp/aws'):
+                    if provider_requirements_seen or not isinstance(aws,dict) or set(b)-{'aws','__is_block__'} or set(aws)-{'source','version','__is_block__'} or clean_value(aws.get('source')) not in ('hashicorp/aws','registry.terraform.io/hashicorp/aws'):
                         warnings.add('Unmodeled local Module provider requirements')
+                    provider_requirements_seen = True
         def suffix(key):
             if type(key) is int and 0 <= key < _MAX_COLLECTION: return f'[{key}]'
             if type(key) is str and re.fullmatch(r'[A-Za-z0-9_-]{1,64}', key, re.ASCII): return '["'+key+'"]'
@@ -324,6 +543,11 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                         choices = {suffix(i): {('count','index'):i} for i in range(n)}
                 elif 'for_each' in spec and 'count' not in spec:
                     mapping = evaluate(spec['for_each'])
+                    if mapping is _MISSING:
+                        # A lookup of this call's own outputs while evaluating
+                        # the map must see no available instance.
+                        plans[name] = {}
+                        mapping = direct(spec['for_each'])
                     if type(mapping) is frozenset: mapping = {v:v for v in mapping}
                     if type(mapping) is dict and all(suffix(k) is not None for k in mapping):
                         known = True
@@ -346,18 +570,19 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             plans[name] = choices
             return choices
         def select(value, steps, context, depth=0):
-            # Full splat projects the *remaining* traversal onto each list
-            # element, not onto the resulting collection. No implicit wrapping,
-            # maps/sets or empty collection inference. Nested projections retain shape.
+            # Full splat takes the remaining traversal. Legacy splat takes
+            # consecutive attributes, then applies indexing to the projected list.
             if depth > 12: return _MISSING
             for i, (kind, index) in enumerate(steps):
-                if kind == 'splat':
-                    if type(value) is not list or not value or len(value) > _MAX_COLLECTION:
+                if kind in ('splat', 'legacy_splat'):
+                    if type(value) is not list or len(value) > _MAX_COLLECTION or (not value and kind == 'splat'):
                         return _MISSING
                     tree_work[0] -= len(value)
                     if tree_work[0] < 0: raise ValueError('Local Module composite work limit')
-                    try: return _tree([select(v,steps[i+1:],context,depth+1) for v in value])
+                    element_steps, remaining = _splat_tail(steps[i:])
+                    try: projected = _tree([select(v, element_steps, context, depth+1) for v in value])
                     except _Unresolved: return _MISSING
+                    return select(projected, remaining, context, depth+1)
                 if kind == 'index':
                     raw_index='${'+index+'}'
                     index=evaluate(raw_index,context)
@@ -369,29 +594,42 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                 else: return _MISSING
             return value
         def resource_value(address, steps, context):
+            if not steps:
+                return subnet_id_maps.get(address, _MISSING)
             selected = ''
-            if steps and steps[0][0] == 'splat':
+            if steps and steps[0][0] in ('splat', 'legacy_splat'):
                 n = resource_counts.get(address)
                 if n is None: return _MISSING
-                try: return _tree([resource_value(address,[('index',str(i)),*steps[1:]],context) for i in range(n)])
+                element_steps, remaining = _splat_tail(steps)
+                try: projected = _tree([resource_value(address,[('index',str(i)),*element_steps],context) for i in range(n)])
                 except _Unresolved: return _MISSING
+                return select(projected, remaining, context)
             if steps and steps[0][0] == 'index':
-                selected = suffix(evaluate('${'+steps[0][1]+'}',context)); steps = steps[1:]
-            if (selected is not None and address+selected in own_ids and len(steps)==1 and
-                steps[0][0]=='attr' and steps[0][1] in ('id','default_route_table_id','default_network_acl_id')):
-                return _Symbol('${'+prefix+address+selected+'.'+steps[0][1]+'}')
+                key = evaluate('${'+steps[0][1]+'}',context)
+                selected = suffix(key)
+                if selected is None and type(key) is str and key in subnet_id_maps.get(address, {}):
+                    selected = ipv4_cidr_instance_suffix(key)
+                steps = steps[1:]
+            if selected is not None and address+selected in own_ids and len(steps)==1 and steps[0][0]=='attr':
+                attribute = steps[0][1]
+                kind = address.split('.', 1)[0]
+                if (attribute in ('id','default_route_table_id','default_network_acl_id')
+                        or attribute in IDENTITY_FIELDS.get(kind, ()) or attribute in IAM_IDENTITY_FIELDS.get(kind, ())):
+                    return _Symbol('${'+prefix+address+selected+'.'+attribute+'}')
             return _MISSING
         def module_value(name, steps, context):
             selected = ''
-            if steps and steps[0][0] == 'splat':
+            if steps and steps[0][0] in ('splat', 'legacy_splat'):
                 spec = declarations.get(name,{})
                 choices = plan(name)
                 if 'count' not in spec or 'for_each' in spec or not choices or not all(f'[{i}]' in choices for i in range(len(choices))):
                     return _MISSING
                 tree_work[0] -= len(choices)
                 if tree_work[0] < 0: raise ValueError('Local Module composite work limit')
-                try: return _tree([module_value(name,[('index',str(i)),*steps[1:]],context) for i in range(len(choices))])
+                element_steps, remaining = _splat_tail(steps)
+                try: projected = _tree([module_value(name,[('index',str(i)),*element_steps],context) for i in range(len(choices))])
                 except _Unresolved: return _MISSING
+                return select(projected, remaining, context)
             if steps and steps[0][0] == 'index':
                 selected = suffix(evaluate('${'+steps[0][1]+'}',context)); steps = steps[1:]
             if selected is not None and steps and steps[0][0] == 'attr':
@@ -674,7 +912,7 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                     tail=_reference_steps(spelling(tokens[1:]))
                     # Only fixed traversals in the bound value. Do not accidentally
                     # interpret another loop variable as an outer-scope name.
-                    _require(not any(k=='splat' for k,_ in tail))
+                    _require(not any(k in ('splat','legacy_splat') for k,_ in tail))
                     _require(not any(t[0]==0 and t[1] in bindings for t in tokens[1:]))
                     return _tree(select(bindings[tokens[0][1]],tail,context))
                 _require(not any(t[0]==0 and t[1] in bindings for t in tokens))
@@ -747,6 +985,9 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                     if m: return resource_value(m[1],_reference_steps(m[2]),context)
                     m = _VAR_PATH.fullmatch(expr)
                     if m and m[1] in symbols: return select(symbols[m[1]],_reference_steps(m[2]),context,depth)
+                    m = _ITERATOR_PATH.fullmatch(expr)
+                    if m and context and (m[1], m[2]) in context:
+                        return select(context[m[1], m[2]], _reference_steps(m[3]), context, depth)
                     m = _CALL_OUTPUT.fullmatch(expr)
                     if m: return module_value(m[1],_reference_steps(m[2]),context)
                 except _Unresolved:
@@ -779,15 +1020,20 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                 if path == directory or path in chain:
                     warnings.add('Local Module source cycle')
                     return {}
-                if any(k in spec for k in ('providers','depends_on','version')):
+                ordering = _ordering_reference_count(spec['depends_on'], declarations, name) if 'depends_on' in spec else None
+                if ('providers' in spec or 'version' in spec or
+                        'depends_on' in spec and (ordering is None or 'lifecycle' in spec)):
                     warnings.add('Unsupported local Module meta-arguments')
                     return {}
+                if ordering is not None:
+                    warnings.add('Explicit local Module ordering is restricted to topology comparison')
+                    record['ordering_reference_count'] = ordering
                 child = get_docs(path)
                 if child is None:
                     warnings.add('Local Module source missing from ZIP')
                     return {}
                 defs = _blocks(child,'variable')
-                args = {k:v for k,v in spec.items() if k not in ('source','__is_block__','count','for_each')}
+                args = {k:v for k,v in spec.items() if k not in ('source','__is_block__','count','for_each','depends_on')}
                 if set(args) - set(defs):
                     warnings.add('Undeclared local Module input')
                     return {}
@@ -796,6 +1042,35 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                     # Preserve only explicitly supplied null for the declared
                     # non-nullable default contract; unknown is never null.
                     value = _var_value(defs[arg], None) if raw is None else direct(raw, context)
+                    if value is _MISSING and type(raw) in (dict, list) and isinstance(defs[arg].get('type'), str):
+                        # Only a typed argument may preserve explicit null leaves.
+                        # Every other leaf must resolve to a bounded literal.
+                        budget = [2048]
+                        seen_null = [False]
+                        def typed_argument(v, depth=0):
+                            budget[0] -= 1
+                            _require(depth <= 12 and budget[0] >= 0)
+                            if v is None:
+                                seen_null[0] = True
+                                return None
+                            if type(v) is list:
+                                _require(len(v) <= _MAX_COLLECTION)
+                                return [typed_argument(x, depth+1) for x in v]
+                            if type(v) is dict:
+                                _require(len(v) <= _MAX_COLLECTION)
+                                out = {}
+                                for k, x in v.items():
+                                    key = _scalar(k)
+                                    _require(type(key) is str and key not in out and key != '__is_block__')
+                                    out[key] = typed_argument(x, depth+1)
+                                return out
+                            return _bounded(direct(v, context, depth))
+                        try:
+                            literal = typed_argument(raw)
+                            if seen_null[0]:
+                                value = _var_value(defs[arg], literal)
+                        except _Unresolved:
+                            pass
                     if value is not _MISSING and (_has_symbol(value) or
                             (type(value) in (list,dict) and _var_value(defs[arg],value) is _MISSING)):
                         constraint = str(defs[arg].get('type',''))
@@ -823,10 +1098,32 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
         for name in sorted(declarations):
             for selected in plan(name): invoke(name, selected)
         def rewrite(raw, typ, path=(), field=None):
+            if resolve_s3_policy_inputs and path == ('policy',) and typ in ('aws_s3_bucket_policy', 'aws_vpc_endpoint'):
+                from backend.iac.iam_hcl_policy import _normalize_hcl
+                # An unsupported document is local to that policy. A missing
+                # module or unresolved attachment still blocks the project.
+                value = direct(raw) if isinstance(raw, str) and raw.startswith('${') else raw
+                document = _normalize_hcl(value)
+                if document is None:
+                    document = _normalize_hcl(raw, direct)
+                return json.dumps(document, ensure_ascii=True, allow_nan=False) if document is not None else _UNKNOWN
             if isinstance(raw,dict): return {k:rewrite(v,typ,(*path,k),k) for k,v in raw.items()}
             if isinstance(raw,list): return [rewrite(v,typ,(*path,i),field) for i,v in enumerate(raw)]
             if not isinstance(raw,str): return raw
-            if field in _ID_FIELDS and raw.startswith('${'):
+            relationship = (hcl_relationship_slot(typ, path) or hcl_iam_relationship_slot(typ, path)) if raw.startswith('${') else None
+            if relationship is not None:
+                kinds, identities, multiple = relationship
+                value = direct(raw)
+                values = value if multiple else [value]
+                if type(values) is list:
+                    references = [_typed_reference(item, kinds, identities) for item in values]
+                    if all(ref is not None for ref in references):
+                        return references if multiple else references[0]
+                if resolve_s3_policy_inputs and typ == 'aws_s3_bucket_policy' and path == ('bucket',):
+                    from backend.iac.managed_service_request import allowed_s3_context_literal
+                    if allowed_s3_context_literal(typ, 'bucket', value):
+                        return value
+            elif field in _ID_FIELDS and raw.startswith('${'):
                 value = direct(raw)
                 if isinstance(value, _Symbol): return value.reference
                 if field in ('vpc_security_group_ids','security_groups','subnet_ids') and path and type(path[-1]) is str and type(value) is list and all(isinstance(v,_Symbol) for v in value):
@@ -835,6 +1132,10 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
                 value = direct(raw)
                 if value is not _MISSING and not _has_symbol(value):
                     if _allowed_value(typ,path,value): return value
+                    if resolve_s3_policy_inputs and len(path) == 1:
+                        from backend.iac.managed_service_request import allowed_s3_context_literal
+                        if allowed_s3_context_literal(typ, path[0], value):
+                            return value
                     if type(value) is list and value and all(_allowed_value(typ,(*path,i),v) for i,v in enumerate(value)): return value
             # Direct local references can appear in any attribute (configuration graph only).
             m = _LOCAL_REF.fullmatch(raw)
@@ -850,7 +1151,26 @@ def expand_project_modules(root_docs, overrides, sources, root, parse):
             return raw
         for r in own:
             if len(resources) >= 300: raise ValueError('Expanded project resource limit: 300')
-            attrs = rewrite(r.attributes,r.id.split('.',1)[0])
+            kind = r.id.split('.', 1)[0]
+            attributes = r.attributes
+            generated = None
+            if has_hcl_dynamic(attributes):
+                expanded = _managed_dynamic_blocks(attributes, kind, direct)
+                if expanded is None:
+                    warnings.add(DYNAMIC_WARNING)
+                else:
+                    generated, resolved_blocks = expanded
+                    attributes = {k: v for k, v in attributes.items() if k != 'dynamic' and k not in generated}
+                    count[0] += resolved_blocks
+            attrs = rewrite(attributes, kind)
+            if generated is not None:
+                attrs.update({k: v for k, v in generated.items() if v})
+            if resolve_s3_policy_inputs and kind == 'aws_vpc_endpoint' and provider_region is not None:
+                from backend.iac.managed_service_request import allowed_s3_context_literal
+                service = attrs.get('service_name')
+                if (allowed_s3_context_literal(kind, 'service_name', service)
+                        and service != f'com.amazonaws.{provider_region}.s3'):
+                    warnings.add(S3_REGION_WARNING)
             total_bytes[0] += len(json.dumps(attrs,ensure_ascii=True))
             if total_bytes[0] > 5*1024*1024: raise ValueError('Expanded project attributes exceed 5 MiB')
             resources.append(replace(r,id=prefix+r.id,attributes=attrs))

@@ -1,0 +1,13 @@
+{
+  "principal": "aws_iam_role.selected",
+  "policies": [
+    {
+      "policy": "aws_iam_role_policy.inline",
+      "attachment": null
+    },
+    {
+      "policy": "aws_iam_policy.managed",
+      "attachment": "aws_iam_role_policy_attachment.link"
+    }
+  ]
+}

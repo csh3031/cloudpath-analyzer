@@ -1,4 +1,6 @@
 """Bounded static internet egress TCP policy constraints, not a live session."""
+from hashlib import sha256
+
 from backend.aws.egress_evidence import trace_internet_egress
 from backend.aws.policy_evidence import _acl, _sg, _port
 from backend.aws.prefix_list_evidence import load_prefix_lists
@@ -6,6 +8,12 @@ from backend.aws.route_evidence import lookup_observed_route
 from backend.aws.snapshot import sanitize_inventory
 from backend.iac.plan_adapter import _read
 
+NAT_RETURN_FORMAT = 'cloudpath-public-nat-return-hypothesis-v1'
+NAT_RETURN_ASSUMPTIONS = (
+    'REQUEST_DELIVERY_ASSUMED',
+    'IGW_RETURN_TO_NAT_ASSUMED',
+    'NAT_MAPPING_AND_TRACKED_SG_REPLY_ASSUMED',
+)
 
 def _result(status, reason, **details):
     return dict(status=status, reason=reason, **details)
@@ -37,8 +45,45 @@ def _port_range_acl(acls, endpoint, peer, low=1024, high=65535):
                    translated_port=None, segments=segments)
 
 
+def _nat_return_hypothesis(raw, route, scenario):
+    if type(raw) is not bytes or not 0 < len(raw) <= 8192:
+        raise ValueError('Invalid NAT return hypothesis size/type')
+    doc = _read(raw)
+    fields = {'format','input_identity','scenario','nat_gateway_id','nat_private_ip',
+              'nat_public_ip','translated_source_port','assumptions'}
+    if (set(doc) != fields or doc['format'] != NAT_RETURN_FORMAT or not isinstance(doc['scenario'], dict)
+            or set(doc['scenario']) != set(scenario)
+            or not all(type(doc['scenario'][key]) is type(value) for key,value in scenario.items())
+            or not _port(doc['translated_source_port']) or doc['translated_source_port'] < 1024
+            or not all(isinstance(doc[k], str) and 0 < len(doc[k]) <= 80
+                       for k in ('input_identity','nat_gateway_id','nat_private_ip','nat_public_ip'))
+            or not isinstance(doc['assumptions'],dict) or set(doc['assumptions']) != set(NAT_RETURN_ASSUMPTIONS)
+            or any(type(flag) is not bool for flag in doc['assumptions'].values())):
+        raise ValueError('Invalid NAT return hypothesis fields')
+    result = dict(input_sha256=sha256(raw).hexdigest(),status='UNKNOWN',live_observation=False)
+
+    if doc['input_identity'] != route['input_identity'] or doc['scenario'] != scenario:
+        return dict(result,reason='NAT_RETURN_HYPOTHESIS_IDENTITY_MISMATCH')
+    if not all(doc['assumptions'].values()):
+        return dict(result,reason='NAT_RETURN_HYPOTHESIS_ASSUMPTIONS_INCOMPLETE')
+    translation = route['translation'] or {}
+    nat_id = next((h['resource_id'] for h in route['hops'] if h['stage']=='PUBLIC_NAT_GATEWAY'), None)
+    if (nat_id != doc['nat_gateway_id'] or route['status'] != 'EGRESS_ROUTE_CANDIDATE'
+            or translation.get('state') != 'ADDRESS_MAPPING_CANDIDATE'
+            or (translation.get('translated_private_ip'), translation.get('translated_public_ip'))
+               != (doc['nat_private_ip'], doc['nat_public_ip'])):
+        return dict(result,reason='NAT_RETURN_HYPOTHESIS_MAPPING_UNCONFIRMED')
+    return dict(result,status='CONDITIONAL_NAT_RETURN_TUPLE',reason='EXPLICIT_NAT_RETURN_HYPOTHESIS',
+                assumptions=list(NAT_RETURN_ASSUMPTIONS), translated_source_port=doc['translated_source_port'],
+                before_reverse_nat=dict(source_ip=scenario['destination_ip'],source_port=scenario['destination_port'],
+                                        destination_ip=doc['nat_private_ip'],destination_port=doc['translated_source_port']),
+                after_reverse_nat=dict(source_ip=scenario['destination_ip'],source_port=scenario['destination_port'],
+                                       destination_ip=scenario['source_ip'],destination_port=scenario['source_port']))
+
+
 def analyze_internet_egress_session(raw: bytes, source_ip: str, destination_ip: str,
-                                    source_port: int, destination_port: int, *, prefix_list_raw=None) -> dict:
+                                    source_port: int, destination_port: int, *, prefix_list_raw=None,
+                                    nat_return_raw=None) -> dict:
     if not _port(source_port) or not _port(destination_port):
         raise ValueError('Expected explicit TCP ports in 1..65535')
     route = trace_internet_egress(raw, source_ip, destination_ip, prefix_list_raw=prefix_list_raw)
@@ -61,9 +106,19 @@ def analyze_internet_egress_session(raw: bytes, source_ip: str, destination_ip: 
                    'Public NAT port constraint 1024..65535; no selected translated port.',
                    'NAT gateway has no security group; subnet NACL constraints only.',
                    'No AWS API calls or packet transmission.'])
+    hypothesis = _nat_return_hypothesis(nat_return_raw, route, out['scenario']) if nat_return_raw is not None else None
+    if hypothesis is not None:
+        out['nat_return_hypothesis'] = hypothesis
+        out['limitations'][2:4] = [
+            'The uploaded return tuple is a hypothesis; IGW ingress and NAT/SG state are explicit assumptions.',
+            'The selected translated port is evaluated only when the public NAT address mapping and input fingerprint agree.',
+        ]
+    conditional_return = False
+
     def append(rows, stage, evidence):
         previous_stop = any(r['status'] not in ('ALLOW_CANDIDATE','CONDITIONAL') for r in rows)
-        mode = ('INDEPENDENT_CHECK' if previous_stop else
+        independent_return = rows is response and hypothesis is not None and summarize(request)[0]!='CONDITIONAL_CANDIDATE'
+        mode = ('INDEPENDENT_CHECK' if previous_stop or independent_return else
                 'CONDITIONAL_CHECK' if rows is response else 'PREDICTED_PATH')
         rows.append(dict(stage=stage, evaluation_mode=mode, **evidence))
     def summarize(rows):
@@ -114,9 +169,21 @@ def analyze_internet_egress_session(raw: bytes, source_ip: str, destination_ip: 
                 append(request,'ADDRESS_MAPPING',_result('ALLOW_CANDIDATE' if mapping_ok else 'UNKNOWN',translation.get('reason','MAPPING_UNCONFIRMED')))
                 # Reverse path is never predicted as traversed. Gateway edge routing
                 # and public access state are unverified, regardless of ACL matches.
-                append(response,'IGW_RETURN_SCOPE',_result('UNKNOWN','IGW_INGRESS_AND_RUNTIME_UNVERIFIED'))
+                conditional_return = (
+                    hypothesis is not None and hypothesis['status']=='CONDITIONAL_NAT_RETURN_TUPLE'
+                    and summarize(request)[0]=='CONDITIONAL_CANDIDATE'
+                )
+                if conditional_return:
+                    append(response,'IGW_RETURN_SCOPE',_result('CONDITIONAL','IGW_RETURN_TO_NAT_ASSUMED'))
+                else:
+                    append(response,'IGW_RETURN_SCOPE',_result('UNKNOWN','IGW_INGRESS_AND_RUNTIME_UNVERIFIED'))
                 if nat:
-                    append(response,'NAT_SUBNET_INGRESS_PORT_RANGE',_port_range_acl(acls,nat_ep,peer))
+                    if conditional_return:
+                        translated_port = hypothesis['translated_source_port']
+                        ingress = _acl(acls,nat_ep,peer,False,translated_port)
+                        append(response,'NAT_SUBNET_INGRESS_TRANSLATED_PORT',dict(ingress,translated_port=translated_port))
+                    else:
+                        append(response,'NAT_SUBNET_INGRESS_PORT_RANGE',_port_range_acl(acls,nat_ep,peer))
                     append(response,'NAT_REVERSE_MAPPING',_result('CONDITIONAL','REQUIRES_EXISTING_NAT_STATE'))
                     back=lookup_observed_route(raw,nat['SubnetId'],source_ip,prefix_lists=lists if prefix_list_raw is not None else None)
                     table=next((t for t in inv['RouteTables'] if t['RouteTableId']==back['route_table_id']),{})
@@ -129,8 +196,13 @@ def analyze_internet_egress_session(raw: bytes, source_ip: str, destination_ip: 
                 append(response,'SOURCE_SG_INGRESS',_result('CONDITIONAL','REQUIRES_ESTABLISHED_TRACKED_REQUEST'))
     req, stop=summarize(request)
     out['request_status'],out['first_request_stop']=req,stop
-    # These are individual independent reverse constraints, not a traversed response.
+    # With no approved tuple, the reverse rows are individual static constraints.
     out['response_status']='UNKNOWN' if response else 'NOT_EVALUATED'
     out['conditional_first_response_stop']=summarize(response)[1] if response else None
+    if conditional_return:
+        out['response_status'],out['conditional_first_response_stop']=summarize(response)
+        out['response_assumptions'] = list(NAT_RETURN_ASSUMPTIONS)
+    elif hypothesis is not None and req!='CONDITIONAL_CANDIDATE':
+        out['response_status'],out['conditional_first_response_stop']='NOT_EVALUATED',None
     out['session_status']='BLOCKED' if req=='BLOCKED' else 'UNKNOWN'
     return out

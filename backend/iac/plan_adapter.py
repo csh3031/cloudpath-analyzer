@@ -11,6 +11,9 @@ from backend.iac.resource_address import resource_kind, INDEX
 from backend.iac.plan_detail import masked_paths, address_constraints
 from backend.iac.plan_relationships import relationship_evidence
 from backend.iac.iam_projection import FIELDS as IAM_FIELDS
+from backend.iac.prefix_list_comparison import TYPES as PREFIX_TYPES, project_declared_prefix_lists
+
+PREFIX_JOINT_SCOPE = 'DIRECT_KNOWN_IPV4_JOINT_PREFIX_LISTS'
 
 # Keep only network fields consumed by current analyzers. Never retain raw plan,
 # outputs, variables, user_data, tags, credentials or provider configuration.
@@ -66,6 +69,59 @@ def _mask_valid(value):
     return type(value) is bool or isinstance(value,dict) and all(_mask_valid(v) for v in value.values()) or isinstance(value,list) and all(_mask_valid(v) for v in value)
 
 
+# Only order-insensitive, explicitly modeled collections. Keep multiplicity,
+# types, presence and every field, including descriptions. Do not normalize
+# arbitrary lists or malformed policy shapes.
+_SET_FIELDS = {'aws_instance': {'vpc_security_group_ids'},
+               'aws_network_interface': {'security_groups'},
+               'aws_network_acl': {'subnet_ids'},
+               'aws_security_group_rule': {'cidr_blocks', 'ipv6_cidr_blocks', 'prefix_list_ids'}}
+_RULE_SETS = {'aws_security_group': {'ingress', 'egress'},
+              'aws_network_acl': {'ingress', 'egress'},
+              'aws_route_table': {'route'},
+              'aws_ec2_managed_prefix_list': {'entry'}}
+_PEER_SETS = {'cidr_blocks','ipv6_cidr_blocks','security_groups','prefix_list_ids'}
+
+def _canonical_after(value, kind, key):
+    def dump(v): return json.dumps(v, sort_keys=True, allow_nan=False)
+    def strings(v):
+        return type(v) is list and len(v)<=512 and all(type(x) is str for x in v)
+    if key in _SET_FIELDS.get(kind, ()) and strings(value):
+        return ("scalar_set", dump(sorted(value)))
+    if key in _RULE_SETS.get(kind, ()) and type(value) is list and len(value)<=512:
+        rows=[]
+        for row in value:
+            if type(row) is not dict or len(row)>64:
+                return dump(value)
+            allowed={'cidr','description'} if key=='entry' else RULE_FIELDS | {'description'}
+            if set(row)-allowed or any(type(x) is dict or (type(x) is list and not (k in _PEER_SETS and strings(x))) for k,x in row.items()):
+                return dump(value)
+            rows.append(dump({k:sorted(x) if k in _PEER_SETS and strings(x) else x for k,x in row.items()}))
+        return ("rule_set", dump(sorted(rows)))
+    return dump(value)
+
+
+def _after_agrees(values, change, key, kind=None):
+    """Check explicit change-side evidence; absent legacy metadata is not proof.
+
+    Only unmasked allowlisted fields are passed here. Exact typed JSON equality
+    keeps booleans distinct from numbers; explicitly modeled set ordering is
+    ignored without changing membership, multiplicity, or field presence.
+    A missing/invalid explicit after object is contradictory evidence.
+    """
+    if change is None or 'after' not in change:
+        return True
+    after = change['after']
+    if type(after) is not dict or (key in values) != (key in after):
+        return False
+    if key not in values:
+        return True
+    try:
+        return _canonical_after(values[key], kind, key) == _canonical_after(after[key], kind, key)
+    except (ValueError, TypeError, RecursionError):
+        return False
+
+
 def _read(raw):
     def no_duplicates(pairs):
         result={}
@@ -79,7 +135,8 @@ def _read(raw):
         raise ValueError('Invalid Terraform Plan JSON') from exc
 
 
-def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None):
+def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None, _joint_prefix_lists=False):
+    """The internal prefix profile serves only the candidate-pair evaluator."""
     doc=_read(raw)
     version=doc.get('format_version')
     if not isinstance(version,str) or not re.fullmatch(r'1\.\d+',version):
@@ -90,16 +147,18 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
     reasons=set()
     if doc.get('complete') is not True: reasons.add('Plan completeness not confirmed')
     if doc.get('deferred_changes') or doc.get('action_invocations'): reasons.add('Deferred changes or action invocations not modeled')
-    changes={}
+    changes={}; change_rows={}
     for row in _array(doc['resource_changes']):
         row=_object(row)
+        if row.get('mode')=='data' and not row.get('deposed'):
+            reasons.add('Data source change evidence outside certified direct session scope')
         if row.get('mode')!='managed' or row.get('deposed'): continue
         address=row.get('address')
         if not isinstance(address,str) or address in changes: raise ValueError('Duplicate or invalid plan change address')
         c=_object(row.get('change'))
         for k in ('after_unknown','after_sensitive'):
             if k in c and not _mask_valid(c[k]): raise ValueError('Invalid plan mask')
-        changes[address]=c
+        changes[address]=c; change_rows[address]=row
     rows=[]; seen_modules=set()
     def walk(module, depth=0, parent=""):
         module=_object(module)
@@ -114,6 +173,8 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
         if depth>40: raise ValueError('Plan module nesting exceeds limit')
         for row in _array(_object(module).get('resources',[])):
             row=_object(row)
+            if row.get('mode')=='data':
+                reasons.add('Data source instance evidence outside certified direct session scope')
             if row.get('mode')!='managed': continue
             address=row.get("address"); kind=row.get("type"); name=row.get("name")
             if not all(isinstance(v,str) for v in (address,kind,name)) or not address.startswith(prefix+kind+"."+name):
@@ -123,7 +184,7 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
         for child in _array(module.get('child_modules',[])): walk(child,depth+1,prefix)
     walk(_object(doc['planned_values']).get('root_module',{}))
     if not rows: raise ValueError('No planned managed resources found')
-    ids={}; aws_ids={}; duplicates=set(); parsed=[]
+    ids={}; aws_ids={}; duplicates=set(); inconsistent_ids=set(); parsed=[]
     for row,prefix in rows:
         address,kind,rname=row.get('address'),row.get('type'),row.get('name')
         if not all(isinstance(x,str) and 0<len(x)<=1000 for x in (address,kind,rname)) or not re.fullmatch(r'[A-Za-z_][\w-]*',kind) or not re.fullmatch(r'[A-Za-z_][\w-]*',rname): raise ValueError('Invalid plan resource address')
@@ -131,6 +192,10 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
         if row.get('provider_name')!='registry.terraform.io/hashicorp/aws' or not kind.startswith('aws_'):
             reasons.add('Non-AWS or unsupported provider resource omitted');continue
         c=changes.get(address)
+        change_row=change_rows.get(address, {})
+        conflicting_metadata=any(k in change_row and change_row[k]!=row.get(k) for k in ('type','name','provider_name'))
+        if conflicting_metadata:
+            reasons.add('Contradictory planned resource metadata')
         if c is None: reasons.add('Missing resource change metadata')
         elif c.get('actions') not in (['no-op'],['create'],['update'],['delete','create'],['create','delete']):
             reasons.add('Unsupported change action')
@@ -148,26 +213,66 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
         ids[address]=rid
         values=_object(row.get('values',{})); sensitive=row.get('sensitive_values',{})
         if not _mask_valid(sensitive): raise ValueError('Invalid sensitive mask')
-        unknown=(c or {}).get('after_unknown',{}); cs=(c or {}).get('after_sensitive',{})
+        unknown=True if conflicting_metadata else (c or {}).get('after_unknown',{}); cs=(c or {}).get('after_sensitive',{})
         native_id=values.get('id')
         if isinstance(native_id,str) and native_id and not any(_has_mask(_mask_at(m,'id')) for m in (unknown,cs,sensitive)):
-            if native_id in aws_ids: duplicates.add(native_id)
-            aws_ids[native_id]=rid
+            if native_id in aws_ids or native_id in inconsistent_ids: duplicates.add(native_id)
+            if not _after_agrees(values,c,'id'):
+                inconsistent_ids.add(native_id)
+                # Quarantine both explicitly conflicting identifiers, without exporting them.
+                other=c.get('after',{}).get('id') if isinstance(c.get('after'),dict) else None
+                if isinstance(other,str) and other: inconsistent_ids.add(other)
+                reasons.add('Contradictory planned identity evidence')
+            else:
+                aws_ids[native_id]=rid
         parsed.append((row,rid,values,unknown,cs,sensitive))
     if not parsed: raise ValueError('No AWS managed resources found')
-    for x in duplicates: aws_ids.pop(x,None)
+    for x in duplicates | inconsistent_ids: aws_ids.pop(x,None)
     if duplicates: reasons.add('Ambiguous AWS resource IDs')
     if set(changes)-{r.get('address') for r,_ in rows}:
         for addr in set(changes)-{r.get('address') for r,_ in rows}:
             if changes[addr].get('actions')!=['delete']: reasons.add('Managed change absent from planned values')
     resources=[]; provenance=[]
+    def policy_shape_supported(value):
+        # Dropping a nonempty unmodeled policy field could turn different
+        # declarations into a false match. Descriptions are non-policy metadata.
+        if type(value) is not list or len(value)>512:
+            return False
+        for rule in value:
+            if type(rule) is not dict or len(rule)>64:
+                return False
+            for field, operand in rule.items():
+                if field=='description': continue
+                if field not in RULE_FIELDS:
+                    if operand is not None: return False
+                    continue
+                if type(operand) is dict or (type(operand) is list and (len(operand)>512 or any(type(v) in (dict,list) for v in operand))):
+                    return False
+        return True
+
+    # Share typed direct relation semantics with the common model; never turn
+    # a matching native ID of the wrong kind into an analyzer graph edge.
+    from backend.iac.common_model import LINKS
+    typed_refs = {field: {target} for field,(target,_) in LINKS.items()}
+    typed_refs.update({field: {'aws_ec2_managed_prefix_list','aws_prefix_list'}
+                       for field in ('prefix_list_id','prefix_list_ids','destination_prefix_list_id')})
+    from backend.iac.common_policy import ROUTE_TARGET_KINDS
+    typed_refs.update(ROUTE_TARGET_KINDS)
+    typed_refs.update({'propagating_vgws': {'aws_vpn_gateway'}, 'vpn_gateway_id': {'aws_vpn_gateway'},
+                       'network_interface_id': {'aws_network_interface'},
+                       'instance_id': {'aws_instance'}, 'nat_gateway_id': {'aws_nat_gateway'}})
+    parsed_kinds = {rid: row['type'] for row,rid,*_ in parsed}
     def normalize(value,key):
         if isinstance(value,str):
             if '${' in value or '%{' in value:
                 reasons.add('Unresolved or expression-like planned value'); return UNKNOWN
             if key in REF_FIELDS or key in ('propagating_vgws','vpn_gateway_id'):
                 if key=='gateway_id' and value=='local':return value
-                if value in aws_ids:return '${'+aws_ids[value]+'.id}'
+                if value in aws_ids:
+                    target = aws_ids[value]
+                    if key in typed_refs and parsed_kinds.get(target) not in typed_refs[key]:
+                        reasons.add('Planned reference target type mismatch');return UNKNOWN
+                    return '${'+target+'.id}'
                 reasons.add('Unresolved external or planned AWS ID');return UNKNOWN
             return value
         if isinstance(value,list):return [normalize(v,key) for v in value]
@@ -176,14 +281,19 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
         raise ValueError('Invalid planned attribute')
     for row,rid,values,unknown,cs,sensitive in parsed:
         kind=row['type']; category,typ,fields=KINDS.get(kind,('unknown',kind,''))
-        if kind not in KINDS or kind in ('aws_vpn_gateway_route_propagation','aws_ec2_managed_prefix_list','aws_ec2_managed_prefix_list_entry'): reasons.add('Unsupported AWS resource type present')
+        if kind not in KINDS or kind == 'aws_vpn_gateway_route_propagation' or (
+                not _joint_prefix_lists and kind in PREFIX_TYPES):
+            reasons.add('Unsupported AWS resource type present')
         attrs={}; states={}
         # Do not export the native AWS ID; record availability only.
         if any(_has_mask(_mask_at(m,'id')) for m in (cs,sensitive)):
             id_status='SENSITIVE'
         elif _has_mask(_mask_at(unknown,'id')):
             id_status='UNKNOWN_AFTER_APPLY'
-        elif isinstance(values.get('id'),str) and values['id'] in duplicates:
+        elif not _after_agrees(values,changes.get(row['address']),'id'):
+            id_status='UNRESOLVED_REFERENCE_OR_VALUE'
+            reasons.add('Contradictory planned identity evidence')
+        elif isinstance(values.get('id'),str) and values['id'] in duplicates | inconsistent_ids:
             id_status='AMBIGUOUS'
         elif isinstance(values.get('id'),str) and aws_ids.get(values['id'])==rid:
             id_status='PLANNED_VALUE'
@@ -198,10 +308,16 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
                 states[key]='SENSITIVE';reasons.add('Unknown or sensitive network attribute omitted');attrs[key]=UNKNOWN;continue
             if _has_mask(_mask_at(unknown,key)):
                 states[key]='UNKNOWN_AFTER_APPLY';reasons.add('Unknown or sensitive network attribute omitted');attrs[key]=UNKNOWN;continue
+            if not _after_agrees(values,changes.get(row['address']),key,kind):
+                states[key]='UNRESOLVED_REFERENCE_OR_VALUE'; attrs[key]=UNKNOWN
+                reasons.add('Contradictory planned network attribute evidence');continue
             states[key]='NOT_PROVIDED' 
             if key in values and values[key] is not None and values[key]!='':
                 # Empty optional attachment blocks should not signal configured ENIs.
                 if key in ('network_interface','primary_network_interface','security_groups','propagating_vgws') and values[key]==[]:continue
+                if kind in ('aws_security_group','aws_network_acl','aws_route_table') and key in ('ingress','egress','route') and not policy_shape_supported(values[key]):
+                    states[key]='UNRESOLVED_REFERENCE_OR_VALUE'; attrs[key]=UNKNOWN
+                    reasons.add('Unsupported planned policy field or shape'); continue
                 if kind=='aws_ec2_managed_prefix_list' and key=='entry':
                     # Keep only CIDR, not description or other free-text attributes.
                     rows=values[key]
@@ -255,8 +371,20 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
         # Check explicit known ACL membership without assuming default ACL rules.
         attached=any(resource_kind(r.id)=='aws_network_acl' and '${'+s.id+'.id}' in (r.attributes.get('subnet_ids') if isinstance(r.attributes.get('subnet_ids'),list) else []) or resource_kind(r.id)=='aws_network_acl_association' and r.attributes.get('subnet_id')=='${'+s.id+'.id}' for r in resources)
         if not attached:reasons.add('Explicit NACL coverage required for Plan analysis')
-    from backend.iac.plan_validation import validate_direct_plan, reference_hints
-    validation,local_tables=validate_direct_plan(doc,parsed,resources)
+    from backend.iac.plan_validation import validate_direct_plan, reference_hints, expanded_policy_profile
+    prefixes = None
+    if _joint_prefix_lists and any(resource_kind(r.id) in PREFIX_TYPES for r in resources):
+        states = {p['resource']:p['attributes'] for p in provenance}
+        prefixes = project_declared_prefix_lists(resources,states,plan=True)
+        if not prefixes or any(x is None or x[0] != 'IPv4' for x in prefixes.values()):
+            reasons.add('Complete declared IPv4 prefix lists required for joint policy')
+    validation,local_tables,context,repetition,module_report=validate_direct_plan(doc,parsed,resources,prefixes=prefixes)
+    # Remove the generic data-source barrier only for the new explicitly
+    # corroborated profile. All other reasons (including malformed input,
+    # unsupported types, topology, policy, region) remain authoritative.
+    if context and context['status']=='SUPPLIED_STATIC_CONTEXT_MATCH':
+        reasons.discard('Data source change evidence outside certified direct session scope')
+        reasons.discard('Data source instance evidence outside certified direct session scope')
     reasons.update(validation)
     restricted=bool(reasons)
     evidence=relationship_evidence(doc,parsed,resources,provenance,KINDS,REF_FIELDS)
@@ -289,7 +417,15 @@ def load_plan(raw, name='plan.json', max_resources=300, *, managed_request=None)
     return resources,identity,{'files':[{'name':name,'bytes':len(raw)}], 'resource_count':len(resources),
         'analysis_restricted':restricted,'warnings':sorted(reasons),'input_type':'TERRAFORM_PLAN_JSON',
         'relationship_source':'RESOLVED_PLANNED_IDS_NOT_HCL_EXPRESSIONS',
-        'plan_session_scope':'DIRECT_KNOWN_IPV4_INLINE_POLICIES' if not restricted else 'TOPOLOGY_ONLY',
+        'plan_session_scope': (PREFIX_JOINT_SCOPE if prefixes else
+            'DIRECT_KNOWN_IPV4_EXPLICIT_MODULES' if module_report else
+            'DIRECT_KNOWN_IPV4_EXPLICIT_REPETITION' if repetition else
+            'DIRECT_KNOWN_IPV4_EXPLICIT_CONTEXT' if context else
+            'DIRECT_KNOWN_IPV4_EXPLICIT_POLICIES' if expanded_policy_profile(resources) else
+            'DIRECT_KNOWN_IPV4_INLINE_POLICIES') if not restricted else 'TOPOLOGY_ONLY',
+        **({'plan_context_evidence':context} if context else {}),
+        **({'plan_repetition_evidence':repetition} if repetition else {}),
+        **({'plan_module_evidence':module_report} if module_report else {}),
         'expression_reference_hints':hints,'plan_attribute_status':provenance,
         'plan_address_constraints':address_constraints(resources,provenance),
         'plan_relationship_evidence':evidence, 'iac_common_model':common_model}

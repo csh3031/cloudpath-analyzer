@@ -40,7 +40,9 @@ def test_http():
         def post(token,origin=base):return urlopen(Request(base+'/api/aws-elb',data=json.dumps(b).encode(),headers={'Content-Type':'application/json','Origin':origin,'X-CloudPath-Token':token}),timeout=5)
         try:
             with urlopen(base+'/elb',timeout=5) as f: assert b'id="diagram"' in f.read()
-            assert b'href="/elb"' in a.html
+            assert b'id="packet-trace-tab"' in a.html
+            with urlopen(base+'/', timeout=5) as workspace:
+                assert b'data-tool="elb"' in workspace.read()
             for token,origin in [('bad',base),(a.token,'http://example.org')]:
                 with pytest.raises(HTTPError) as exc:post(token,origin)
                 assert exc.value.code==403
