@@ -65,6 +65,9 @@ jobs:
       - name: Create launcher pinned to the verified public manifest digest
         run: python3 -B tools/create_docker_bundle.py
 
+      - name: Verify anonymous digest pull and the extracted public launcher
+        run: python3 -B tools/verify_public_docker_install.py
+
       - name: Preserve new-build receipts and launch bundle
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -73,6 +76,7 @@ jobs:
           path: |
             dist/docker-build/*receipt.json
             dist/docker-build/relay-smoke.log
+            dist/docker-build/public-install-launcher.log
             dist/cloudpath-r6-docker-launcher.zip
           if-no-files-found: warn
           retention-days: 30
