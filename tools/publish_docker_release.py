@@ -4,6 +4,7 @@ import argparse
 from datetime import datetime,timezone
 import json
 from pathlib import Path
+import re
 import subprocess
 import time
 import urllib.error
@@ -39,10 +40,38 @@ def check_absent():
     print('PUBLIC_REPOSITORY_CONFIRMED_FIXED_TAG_ABSENT')
 
 
+def verify_pending(report, receipt):
+    if (report.get('image')!=IMAGE
+            or not re.fullmatch(r'sha256:[0-9a-f]{64}',report.get('manifest_digest',''))):
+        raise ValueError('The saved publication receipt is not for the fixed image')
+    digest=report['manifest_digest']
+    for attempt in range(12):
+        try:
+            public=public_json(API+'tags/'+TAG)
+        except (OSError,urllib.error.URLError):
+            public=None
+        if public and (public.get('digest')==digest or any(x.get('digest')==digest for x in public.get('images',[]))):
+            report['status']='PUBLISHED_AND_ANONYMOUSLY_VERIFIED'
+            report['anonymous_verification_at_utc']=datetime.now(timezone.utc).isoformat()
+            receipt.write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+            return report
+        time.sleep(5)
+    raise ValueError('Push completed; digest is saved. Anonymous verification is pending. Resume with --verify-pending without pushing again.')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check-only',action='store_true')
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument('--check-only',action='store_true')
+    modes.add_argument('--verify-pending',action='store_true',help='Verify the saved pushed digest without another Docker push')
     args=parser.parse_args()
+    publication_receipt=ROOT/'dist/docker-build/publication-receipt.json'
+    if args.verify_pending:
+        report=json.loads(publication_receipt.read_text())
+        if report.get('status')!='PUSHED_PENDING_ANONYMOUS_VERIFICATION':
+            raise ValueError('A saved pending publication receipt is required')
+        print(json.dumps(verify_pending(report,publication_receipt),indent=2))
+        return
     check_absent()
     if args.check_only:return
     receipt=ROOT/'dist/docker-build/smoke-receipt.json'
@@ -57,20 +86,15 @@ def main():
     repo_digests=[value for value in after.get('RepoDigests',[]) if value.startswith(REPOSITORY+'@sha256:')]
     if len(repo_digests)!=1:raise ValueError('A unique pushed manifest digest is required')
     digest=repo_digests[0].split('@',1)[1]
-    public=None
-    for attempt in range(12):
-        public=public_json(API+'tags/'+TAG)
-        if public and (public.get('digest')==digest or any(x.get('digest')==digest for x in public.get('images',[]))):break
-        time.sleep(5)
-    else:raise ValueError('Push completed, but anonymous public tag/digest verification is pending')
-    report={'schema':'cloudpath-docker-publication-v1','status':'PUBLISHED_AND_ANONYMOUSLY_VERIFIED',
+    report={'schema':'cloudpath-docker-publication-v1','status':'PUSHED_PENDING_ANONYMOUS_VERIFICATION',
             'image':IMAGE,'manifest_digest':digest,'image_config_id':after['Id'],
             'created_at_utc':datetime.now(timezone.utc).isoformat(),
             'source_baseline': '78d0235496199be5922223bb3544ebe4108e1a90',
             'reuses_historical_image':False,'smoke_checks':smoke['check_count'],
             'hub_url':'https://hub.docker.com/r/'+REPOSITORY,'independent_os_acceptance_completed':False,
             'debts_006_017':'OPEN'}
-    (receipt.parent/'publication-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+    publication_receipt.write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+    report=verify_pending(report,publication_receipt)
     print(json.dumps(report,indent=2))
 
 

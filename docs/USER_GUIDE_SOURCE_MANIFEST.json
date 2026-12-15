@@ -1,0 +1,328 @@
+{
+  "schema": "cloudpath-user-guide-sources-v1",
+  "version": "v1.0.0-rc.6",
+  "source_tree": "3bfd8bad08b09b6bdfd8e98e85f23f067b95d699",
+  "published_commit": "cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3",
+  "sources": [
+    {
+      "section": "startup_and_topology",
+      "path": "scripts/serve_cloudpath.py",
+      "bytes": 34593,
+      "sha256": "345d57af8718accd825c15f75fd1581fa83f0c9e7e9eb3fb7086a8340dda7b37",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/scripts/serve_cloudpath.py"
+    },
+    {
+      "section": "startup_and_topology",
+      "path": "backend/output/topology_html.py",
+      "bytes": 12922,
+      "sha256": "7787a6a3b4604dd18e980d795c15d8a425b38bd9b5e747425f9b9eba43ddaddf",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/output/topology_html.py"
+    },
+    {
+      "section": "startup_and_topology",
+      "path": "frontend/static/topology_viewer.html",
+      "bytes": 237323,
+      "sha256": "90cb24d01dfb511e10f01cd31c24bb357d69cd353daa7c2bc0bad28df9be6dc0",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/topology_viewer.html"
+    },
+    {
+      "section": "input_contract",
+      "path": "backend/iac/upload_snapshot.py",
+      "bytes": 35125,
+      "sha256": "629cf5389ef925cf6fa68485bad2cb4300882053757e5286b9a8dbf62f13ab93",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/iac/upload_snapshot.py"
+    },
+    {
+      "section": "input_contract",
+      "path": "backend/iac/plan_adapter.py",
+      "bytes": 29572,
+      "sha256": "9341244bc8cb8231f2e3c5b2bc8c5b03444955216d285615b47ddd9efdd9e541",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/iac/plan_adapter.py"
+    },
+    {
+      "section": "input_contract",
+      "path": "backend/aws/snapshot.py",
+      "bytes": 16192,
+      "sha256": "11d751437b85f3ce36b5357b5a9c2d2150b5d460554b0b26843a07a5877134a6",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/snapshot.py"
+    },
+    {
+      "section": "cross_vpc",
+      "path": "frontend/static/peering_viewer.html",
+      "bytes": 16736,
+      "sha256": "8ba50545a83cc0cdec40caaee9603f6d26ae5c944baa30c5f5dbc7621dc6f242",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/peering_viewer.html"
+    },
+    {
+      "section": "cross_vpc",
+      "path": "frontend/static/tgw_viewer.html",
+      "bytes": 18823,
+      "sha256": "127c3f16b2255668b2770de8c40e55f0c97d9efe790f5166afdc44bfa94bdf62",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/tgw_viewer.html"
+    },
+    {
+      "section": "cross_vpc",
+      "path": "backend/aws/cross_vpc_web.py",
+      "bytes": 2350,
+      "sha256": "a1efa74c33cf4ea3a34abe050cdfa67597f718d17ad4ac0dc6a3bd95f18dce95",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/cross_vpc_web.py"
+    },
+    {
+      "section": "cross_vpc",
+      "path": "backend/aws/peering_evidence.py",
+      "bytes": 7404,
+      "sha256": "53c3f57f6a756017417b918b72c34f6181dd3f581b619546f7189ce942b83940",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/peering_evidence.py"
+    },
+    {
+      "section": "cross_vpc",
+      "path": "backend/aws/tgw_evidence.py",
+      "bytes": 43604,
+      "sha256": "cd15a5a5565ff30316117d80d3a08322b695a6cab766b4a77fd61c6489c0b9b4",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/tgw_evidence.py"
+    },
+    {
+      "section": "elb",
+      "path": "frontend/static/elb_viewer.html",
+      "bytes": 18493,
+      "sha256": "aaae682fab4a3e94a451e94b579181dc1152cb73d5f3a22b2f973172b2b9800e",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/elb_viewer.html"
+    },
+    {
+      "section": "elb",
+      "path": "backend/aws/elb_web.py",
+      "bytes": 3360,
+      "sha256": "083e2fce0dcfd90fb6e20e9b83de8acf0e6a0c13c15ae6efd9d879334c2372f1",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/elb_web.py"
+    },
+    {
+      "section": "workloads",
+      "path": "frontend/static/workload_viewer.html",
+      "bytes": 38861,
+      "sha256": "7c9f652c2c51ae8b5d728d8eab638ffbbf9a3ef492900f2c68fcc5e11234c48c",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/workload_viewer.html"
+    },
+    {
+      "section": "workloads",
+      "path": "backend/aws/workload_web.py",
+      "bytes": 5932,
+      "sha256": "5eeb53f2dd19389ac4853623dd4c9d3488f0d1e3316e230d67f4fa6f42267a1a",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/workload_web.py"
+    },
+    {
+      "section": "workloads",
+      "path": "backend/aws/eks_pod_evidence.py",
+      "bytes": 10253,
+      "sha256": "129470c1d79d4ba91f4e943067afd59cf83c2a2730be2ea6764858a8dbe0021f",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/eks_pod_evidence.py"
+    },
+    {
+      "section": "workloads",
+      "path": "backend/aws/eks_session_evidence.py",
+      "bytes": 17647,
+      "sha256": "3dc10fd628fd56eb299133383b9d445f46e5bfacfcb86dbbfdc41f23309189a1",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/eks_session_evidence.py"
+    },
+    {
+      "section": "workloads",
+      "path": "backend/aws/eks_service_evidence.py",
+      "bytes": 10016,
+      "sha256": "b5141df0b2f01d66fccee22b7a091891ca7605934649f0e235d93e015bf46bd9",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/eks_service_evidence.py"
+    },
+    {
+      "section": "workloads",
+      "path": "backend/aws/ecs_task_evidence.py",
+      "bytes": 8518,
+      "sha256": "67ca84cfb8c028c7c42548da27c5facb835bc9486a83799c0bc756f68a693d55",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/ecs_task_evidence.py"
+    },
+    {
+      "section": "rds",
+      "path": "frontend/static/rds_viewer.html",
+      "bytes": 34321,
+      "sha256": "3f719832ece2c9fbcec9a74d84aa325776ef94afff2bc1c35b5e720177e6e50e",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/rds_viewer.html"
+    },
+    {
+      "section": "rds",
+      "path": "backend/aws/rds_web.py",
+      "bytes": 3693,
+      "sha256": "1ea999d5666034b206cca7ca40e8b49df786289366f4dde5900d99992d5d7d1d",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/rds_web.py"
+    },
+    {
+      "section": "endpoints",
+      "path": "frontend/static/endpoint_viewer.html",
+      "bytes": 37789,
+      "sha256": "b819d4773577c80d5b345438d4d9ff9f7690aad511d42a1c2c9bc199b751e6d8",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/endpoint_viewer.html"
+    },
+    {
+      "section": "endpoints",
+      "path": "backend/aws/vpc_endpoint_web.py",
+      "bytes": 3226,
+      "sha256": "38d67682032fa426e8defff5185566e65babceb27da10360e88c15c5911908d5",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/vpc_endpoint_web.py"
+    },
+    {
+      "section": "s3",
+      "path": "frontend/static/s3_viewer.html",
+      "bytes": 32710,
+      "sha256": "cd9538a65b670a3402f01f62e94921a320991db3d90102797ee332008547d61e",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/s3_viewer.html"
+    },
+    {
+      "section": "s3",
+      "path": "backend/aws/s3_web.py",
+      "bytes": 6957,
+      "sha256": "832e65d9e0966753fc1578bd14c26c366007f1940f42563f7eb36277c664f287",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/s3_web.py"
+    },
+    {
+      "section": "s3",
+      "path": "backend/aws/s3_web_details.py",
+      "bytes": 13029,
+      "sha256": "d0b7b9d79f590c51c33409a8ec2e234524bf351ac96c5f1574a3ea83663c396b",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/s3_web_details.py"
+    },
+    {
+      "section": "iac_service",
+      "path": "frontend/static/iac_service_viewer.html",
+      "bytes": 39244,
+      "sha256": "f2039e1e2ee388ece5659c848932ebda3294aee5caf41f7683751e4f0404410e",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/iac_service_viewer.html"
+    },
+    {
+      "section": "iac_service",
+      "path": "backend/iac/managed_service_web.py",
+      "bytes": 8494,
+      "sha256": "3c13262e5df729b50549c25559f8000177f3cfdd333d8199903fd8471dce1325",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/iac/managed_service_web.py"
+    },
+    {
+      "section": "iac_compare",
+      "path": "frontend/static/iac_comparison_viewer.html",
+      "bytes": 13685,
+      "sha256": "733513f89ada661c3f2daf234a75c6628a08ee17a52d02b6eca03b25bff4e678",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/iac_comparison_viewer.html"
+    },
+    {
+      "section": "iac_compare",
+      "path": "backend/iac/declaration_comparison_web.py",
+      "bytes": 4250,
+      "sha256": "98624e14720eef342b5626563f18cab1d864ace903ed852ee4846252ad7af63a",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/iac/declaration_comparison_web.py"
+    },
+    {
+      "section": "iac_compare",
+      "path": "tests/test_h2g_integrated_declaration_evidence.py",
+      "bytes": 6524,
+      "sha256": "8dab03f4ec607275b1aacc44b1e2de88e7de7a95f901bfc20eaa93abb9c38304",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/tests/test_h2g_integrated_declaration_evidence.py"
+    },
+    {
+      "section": "iac_compare",
+      "path": "tests/test_h2g_provider_schema_audit.py",
+      "bytes": 6542,
+      "sha256": "a67d82dac91480f4d31357b81f808bfd7fb1ca4f725e86a6552926d07a8cdbae",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/tests/test_h2g_provider_schema_audit.py"
+    },
+    {
+      "section": "iac_iam",
+      "path": "frontend/static/iac_iam_viewer.html",
+      "bytes": 26124,
+      "sha256": "0fe295496493a7918279ba5d9eeaff03cc707a1b87270039d185515f60085f37",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/iac_iam_viewer.html"
+    },
+    {
+      "section": "iac_iam",
+      "path": "backend/iac/iam_planned_web.py",
+      "bytes": 2642,
+      "sha256": "7e196f55882ffd01db83ea8a6835519714d3adb02f644302c01c9c3e13d4d07f",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/iac/iam_planned_web.py"
+    },
+    {
+      "section": "iac_iam",
+      "path": "tests/test_iac_iam_policy_composition.py",
+      "bytes": 7698,
+      "sha256": "df861d152da507ff8154ff29629df50d11171b8874dbcdf78167f44b850f2129",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/tests/test_iac_iam_policy_composition.py"
+    },
+    {
+      "section": "iam_registry",
+      "path": "frontend/static/iam_viewer.html",
+      "bytes": 39745,
+      "sha256": "f5ce8e8859f7d7f7bba66c62f43854dac6a238c1bb627d7defd8feedbc8288ef",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/iam_viewer.html"
+    },
+    {
+      "section": "iam_registry",
+      "path": "backend/aws/iam_web.py",
+      "bytes": 7334,
+      "sha256": "7eee189f3d9e9fccf6e0c814e05375470cd254c06c668d4ac95cfe09c8ec62b7",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/aws/iam_web.py"
+    },
+    {
+      "section": "advanced_workspace",
+      "path": "frontend/static/path_workspace.html",
+      "bytes": 61566,
+      "sha256": "9eb613f4692ec96128cbd919f53aeaf6de32b85be1e427af5219020c1bb4077c",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/frontend/static/path_workspace.html"
+    },
+    {
+      "section": "advanced_workspace",
+      "path": "backend/iac/path_workspace.py",
+      "bytes": 42683,
+      "sha256": "a85fea89df87fa8a6ce98756b16f00417cfee476c483ba64787b03233e7b76d2",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/backend/iac/path_workspace.py"
+    },
+    {
+      "section": "scope",
+      "path": "PROJECT_VISION.md",
+      "bytes": 37538,
+      "sha256": "0e1b490d139c8c0423f20121419d1d70131657b79046741e4778b73e8e13d0a8",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/PROJECT_VISION.md"
+    },
+    {
+      "section": "scope",
+      "path": "docs/CLOUDPATH_V1_RELEASE_SCOPE.md",
+      "bytes": 23553,
+      "sha256": "274243d841b2fdebc179d5eafd60b8d8408db9c7601a89773a5703175b355198",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/docs/CLOUDPATH_V1_RELEASE_SCOPE.md"
+    },
+    {
+      "section": "scope",
+      "path": "docs/CLOUDPATH_SECURITY_ARCHITECTURE.md",
+      "bytes": 8172,
+      "sha256": "afc4cb5c14e071afa9da3b202bb9b1a5409f5221d5d16b45d8be95e6f23ec7a0",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/docs/CLOUDPATH_SECURITY_ARCHITECTURE.md"
+    },
+    {
+      "section": "scope",
+      "path": "docs/CLOUDPATH_PHASE8_SECURITY_ACCEPTANCE.md",
+      "bytes": 4257,
+      "sha256": "16c9cbe0cf5b4703fc9a8b154e0bee74cf09cd49b1887b8f859c3ab6954b2761",
+      "url": "https://github.com/csh3031/cloudpath-analyzer/blob/cb9f7bf656f287730bfcc9e56a804bfd95ffd2c3/docs/CLOUDPATH_PHASE8_SECURITY_ACCEPTANCE.md"
+    }
+  ],
+  "example_manifest": "EXAMPLE_SOURCE_MANIFEST.json",
+  "new_verification": {
+    "kind": "focused_documentation_examples",
+    "case_count": 6,
+    "browser_e2e": "NOT_RUN",
+    "full_regression": "NOT_RUN",
+    "actual_aws": "NOT_PERFORMED"
+  },
+  "reused_evidence": {
+    "kind": "archived_R6_Windows_service_browser_report",
+    "scenario_count": 27,
+    "accepted": 26,
+    "intentional_rejection": 1,
+    "new_execution": false
+  },
+  "docker_documentation": {
+    "status": "PENDING_PUBLICATION_REVIEW",
+    "note": "Publication and fresh pull status are updated separately by the release coordinator."
+  }
+}

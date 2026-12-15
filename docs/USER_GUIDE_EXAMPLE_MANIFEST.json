@@ -1,0 +1,1695 @@
+{
+  "schema": "cloudpath-user-guide-examples-v1",
+  "source_tree": "3bfd8bad08b09b6bdfd8e98e85f23f067b95d699",
+  "actual_aws": "NOT_PERFORMED",
+  "credential_access": "NOT_PERFORMED",
+  "files": [
+    {
+      "path": "examples/aws/phase7_demo/alb_path_evidence.json",
+      "bytes": 875,
+      "sha256": "1cdc3ad644063ef4de70f54b098004e9a818d54049caeb5ad9ada88c56649e19",
+      "source": "samples/aws/phase7_demo/alb_path_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/alb_rules.json",
+      "bytes": 2127,
+      "sha256": "5e35e2b575bd399ad97e3ec5a138a58d23b072a6f6cd157ff1ff5b20f164db4b",
+      "source": "samples/aws/phase7_demo/alb_rules.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/alb_target_health.json",
+      "bytes": 1449,
+      "sha256": "b2fd815c340b2a0933b734cd3d0e384cf35e805aa46a11acebc55cb04ce97ead",
+      "source": "samples/aws/phase7_demo/alb_target_health.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/direct_igw_v2.json",
+      "bytes": 6278,
+      "sha256": "a9d1c6818a0db6d2180ba181b705356566c773d9a1ac4b64036d2caa9eb5f762",
+      "source": "samples/aws/phase7_demo/direct_igw_v2.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_elb_path_alb_nodes.json",
+      "bytes": 856,
+      "sha256": "bfd7180b88137d282373f8c81d137523b3031ba31f72824274289a430126c9f2",
+      "source": "samples/aws/phase7_demo/ecs_elb_path_alb_nodes.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_elb_path_elbv2.json",
+      "bytes": 3891,
+      "sha256": "75268c099d9c72642a4ada33578abdb4a0570bbef9881cc329b7e04b316187e5",
+      "source": "samples/aws/phase7_demo/ecs_elb_path_elbv2.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_elb_path_health.json",
+      "bytes": 973,
+      "sha256": "a88dd5f803ceac80c6129aac62f8a1afe6926a4744338e2df0562a9c10e8a4fb",
+      "source": "samples/aws/phase7_demo/ecs_elb_path_health.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_elb_path_inventory.json",
+      "bytes": 11134,
+      "sha256": "d41216b5b2ff4a5bb6a5f55b6151935473b4df4dd4439c18ab112b7af90e4888",
+      "source": "samples/aws/phase7_demo/ecs_elb_path_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_elb_path_nlb_nodes.json",
+      "bytes": 849,
+      "sha256": "34833b6bb05f4b193175946e059d2f9e365ae0edec1abd662a6820c324fd2766",
+      "source": "samples/aws/phase7_demo/ecs_elb_path_nlb_nodes.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_elb_path_nlb_preserve.json",
+      "bytes": 1031,
+      "sha256": "170c31d68ab23c99f4d38ee77c03fdd6dc69f890919e982d27ef0cc3c94b2664",
+      "source": "samples/aws/phase7_demo/ecs_elb_path_nlb_preserve.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_elb_path_nlb_translate.json",
+      "bytes": 1032,
+      "sha256": "48e031fc1787cb15653f92a872ed66503fbdceaa5f15e4c37e2be02e77864855",
+      "source": "samples/aws/phase7_demo/ecs_elb_path_nlb_translate.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_prefix_list_evidence.json",
+      "bytes": 549,
+      "sha256": "3dda3fd82e23b412927dd3d2ee4dceff00b999383b024aeec322331658ebdc8f",
+      "source": "samples/aws/phase7_demo/ecs_prefix_list_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_prefix_list_inventory.json",
+      "bytes": 8936,
+      "sha256": "538c7b01daff5b743afed0a57f2c4e12d2c62f5ce073f1358493f9ec4d7c582c",
+      "source": "samples/aws/phase7_demo/ecs_prefix_list_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_prefix_list_miss_evidence.json",
+      "bytes": 550,
+      "sha256": "fa068f8f96f530690ae73a40f2f730d066464515d6918c37a8b4f334d2c2ca28",
+      "source": "samples/aws/phase7_demo/ecs_prefix_list_miss_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_service_elbv2.json",
+      "bytes": 3573,
+      "sha256": "004159cef5756997edd29446f0e82e8e5f983eec72b587a6b39d4c8e1314c122",
+      "source": "samples/aws/phase7_demo/ecs_service_elbv2.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_service_evidence.json",
+      "bytes": 1602,
+      "sha256": "59e84546674b53f0a91c077503664322c2519e1c9b310fdcd0102395305d1223",
+      "source": "samples/aws/phase7_demo/ecs_service_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_service_nlb_attributes.json",
+      "bytes": 1032,
+      "sha256": "076732335bc9ccdccc7c467c6e03dac4b9bfc650228441eab2e3b84114a49cbf",
+      "source": "samples/aws/phase7_demo/ecs_service_nlb_attributes.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_service_target_health.json",
+      "bytes": 973,
+      "sha256": "61e183b0ad39eb815c683d1afa82a560ef20dd5ef84572f7b7e63225656f5e04",
+      "source": "samples/aws/phase7_demo/ecs_service_target_health.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_service_tasks.json",
+      "bytes": 3054,
+      "sha256": "ad2ec6584d8ec39cf9f5214564586062b0e00211250bff5056ce0ef27560a89c",
+      "source": "samples/aws/phase7_demo/ecs_service_tasks.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_task_evidence.json",
+      "bytes": 2254,
+      "sha256": "92bcbe203800beb84cb0fe5a4bd34dc1ad85d40222f31aea81c916d45a7ad416",
+      "source": "samples/aws/phase7_demo/ecs_task_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/ecs_task_inventory.json",
+      "bytes": 8974,
+      "sha256": "2e1c075d048fda1fe58df7004c4f48c4361c2b36c116b56da36e89dca75a47da",
+      "source": "samples/aws/phase7_demo/ecs_task_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_cni_observation.json",
+      "bytes": 2994,
+      "sha256": "f572e52336545c4bd620505266710eca380016325ce0cb68fd42da8fbdac8b7a",
+      "source": "samples/aws/phase7_demo/eks_cni_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_network_policy_evidence.json",
+      "bytes": 2425,
+      "sha256": "c87d7911b078d05fef636c6d2cbbaa857cabd7dd63b8012a9d66aa239e44d5db",
+      "source": "samples/aws/phase7_demo/eks_network_policy_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_pod_evidence.json",
+      "bytes": 2889,
+      "sha256": "e6b64fd46c6bcc53b93a3a5a6977acff0f451c95b9fc8ab2d216698327adbb5d",
+      "source": "samples/aws/phase7_demo/eks_pod_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_pod_inventory.json",
+      "bytes": 8030,
+      "sha256": "bb882fca6bc393e6d2c9f8f6fc27b3b49b1343e8b6d4b521fb121566112dc5e7",
+      "source": "samples/aws/phase7_demo/eks_pod_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_policy_pods.json",
+      "bytes": 4035,
+      "sha256": "79ae224f9a41e83f17bb520830e0b43d051e3ccc87c3f0150f0ec83e0fa8136f",
+      "source": "samples/aws/phase7_demo/eks_policy_pods.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_same_node_inventory.json",
+      "bytes": 7469,
+      "sha256": "fcbbcffa8a98ab22a73e2e059422069203cb7b5c013fdbcc0e0574c3898c8507",
+      "source": "samples/aws/phase7_demo/eks_same_node_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_same_node_pods.json",
+      "bytes": 4035,
+      "sha256": "7ad5cb3e23ed7ec7dfb81d2aadf1fd9f1af00ab98be74b19610e8a915270bb41",
+      "source": "samples/aws/phase7_demo/eks_same_node_pods.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_same_node_policy.json",
+      "bytes": 2425,
+      "sha256": "e5d8301a213d321d6a7ae9f3d4208969993ba32a856978665215423253751d9e",
+      "source": "samples/aws/phase7_demo/eks_same_node_policy.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_same_subnet_inventory.json",
+      "bytes": 7469,
+      "sha256": "46c956157de88b85074ae6dadb4c34fd9835e65fca5b7407242275290eea0f67",
+      "source": "samples/aws/phase7_demo/eks_same_subnet_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_same_subnet_pods.json",
+      "bytes": 4035,
+      "sha256": "5d34e629a4f55105b908bde2edf81c640f7a68c164bd27a56dd0f76ce1d87825",
+      "source": "samples/aws/phase7_demo/eks_same_subnet_pods.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_same_subnet_policy.json",
+      "bytes": 2425,
+      "sha256": "c19b93a0e374f2e569252535b2384093e134b28641bacb018223b1ecab9ab260",
+      "source": "samples/aws/phase7_demo/eks_same_subnet_policy.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_service_evidence.json",
+      "bytes": 3521,
+      "sha256": "e7e103ab6acf6b91986ff588ff316500f1bb680b58a1550e76a886899161a064",
+      "source": "samples/aws/phase7_demo/eks_service_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_service_pods.json",
+      "bytes": 3416,
+      "sha256": "74ed0e02a589e66b95f87cf0922552d40fa424e4dfeb2cdb047c7c74d23182db",
+      "source": "samples/aws/phase7_demo/eks_service_pods.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_service_session_mixed_services.json",
+      "bytes": 3521,
+      "sha256": "62f9e81d378dce248b85dbca2991140debc7ebd15acf24cdfb54e60610d92809",
+      "source": "samples/aws/phase7_demo/eks_service_session_mixed_services.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_service_session_mixed_translation.json",
+      "bytes": 833,
+      "sha256": "265358eb90b55c019a2ce1144e2980e8e2f691bd5c4d1b4e285267e35c095e65",
+      "source": "samples/aws/phase7_demo/eks_service_session_mixed_translation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_service_session_pods.json",
+      "bytes": 4312,
+      "sha256": "7167078379d56710a50d9a54129104cb699b47d77d3e4cf44e5bb4ef3ec4512e",
+      "source": "samples/aws/phase7_demo/eks_service_session_pods.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_service_session_policy.json",
+      "bytes": 2425,
+      "sha256": "e313ac75832592a5e15669729095ff5758f7c6fbcd2551b6de0a7f34bfb3b8cb",
+      "source": "samples/aws/phase7_demo/eks_service_session_policy.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_service_session_services.json",
+      "bytes": 4236,
+      "sha256": "3bc83a19f7b503082f6533c3a68e99f9858e6df76a993e249261b44afb12b4d7",
+      "source": "samples/aws/phase7_demo/eks_service_session_services.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/eks_service_translation_evidence.json",
+      "bytes": 833,
+      "sha256": "ebc6396123cc7dbb17fbf7f51b1ee1f58c8917e7cf323aec119ef668146612bb",
+      "source": "samples/aws/phase7_demo/eks_service_translation_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/elbv2_evidence.json",
+      "bytes": 3164,
+      "sha256": "3862b12df12f9fd63b0ee778ed52d65b516a70f50159bdd82a990e57691ee3f8",
+      "source": "samples/aws/phase7_demo/elbv2_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/elbv2_inventory.json",
+      "bytes": 7774,
+      "sha256": "167a542b6ca5c2e3d98c1e6ef92216e99720b2e13566f4ee03e69d3ce073d46f",
+      "source": "samples/aws/phase7_demo/elbv2_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/elbv2_rule_evidence.json",
+      "bytes": 3585,
+      "sha256": "cac211353cfe907ec1a5b07510f179f1096458b9d7665a42ad4e8a094e09eca8",
+      "source": "samples/aws/phase7_demo/elbv2_rule_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_alternate_configuration.json",
+      "bytes": 801,
+      "sha256": "e2cd33e249ee3ba2377245b3d036cc42e12cc8d9015931fd6d17e5a656617c06",
+      "source": "samples/aws/phase7_demo/gateway_alternate_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_alternate_inventory.json",
+      "bytes": 9612,
+      "sha256": "b576ba6b4d0d0bd13b93edba11baa8d70ed5cf1feda3729ddbdc9afb149b83b0",
+      "source": "samples/aws/phase7_demo/gateway_alternate_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_alternate_observation.json",
+      "bytes": 677,
+      "sha256": "a12db51c698439d1b1d221fe2e70c21e03c07b7d2f6d8debaa6729a59825f73d",
+      "source": "samples/aws/phase7_demo/gateway_alternate_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_alternate_prefix_lists.json",
+      "bytes": 574,
+      "sha256": "310690806129a2d24f57991069ee1834b1ddea378a4297451aba7455c6bf11b8",
+      "source": "samples/aws/phase7_demo/gateway_alternate_prefix_lists.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_ec2_observation.json",
+      "bytes": 677,
+      "sha256": "75e4a87033926428a316e547086c86567887c0439ed23c406319d907fc33d20a",
+      "source": "samples/aws/phase7_demo/gateway_path_ec2_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_ecs_configuration.json",
+      "bytes": 801,
+      "sha256": "64ecdc537f96a7be04ece9f2ca950325fde846325283f20a08aca66a4b43bd9b",
+      "source": "samples/aws/phase7_demo/gateway_path_ecs_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_ecs_inventory.json",
+      "bytes": 9420,
+      "sha256": "86d1e28cbb030a5e41d64babae510fcf5b79557392e389dfa8ea2ed460927276",
+      "source": "samples/aws/phase7_demo/gateway_path_ecs_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_ecs_observation.json",
+      "bytes": 677,
+      "sha256": "5b81d8f232fc3f36b19a8bceb5629bc2d8dee2f7b1c36b10999834acbaa898f0",
+      "source": "samples/aws/phase7_demo/gateway_path_ecs_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_ecs_prefix_lists.json",
+      "bytes": 574,
+      "sha256": "518c45bcb186dde24dc382e9d6e986b756905633de794335b2d33fe870f7ea7e",
+      "source": "samples/aws/phase7_demo/gateway_path_ecs_prefix_lists.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_eks_configuration.json",
+      "bytes": 801,
+      "sha256": "bda0ae461ea878f3f5a711551ed3ca5a3acc3e6845ac47fde0ec2baa4e75eb53",
+      "source": "samples/aws/phase7_demo/gateway_path_eks_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_eks_inventory.json",
+      "bytes": 8476,
+      "sha256": "c292a4666f9271b5fadcece03ba8980c3af340fb3c255c12c7514fd2d09dbf06",
+      "source": "samples/aws/phase7_demo/gateway_path_eks_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_eks_observation.json",
+      "bytes": 677,
+      "sha256": "2cc22e5a8b6ee9f57f417aee510906f8d5b7f424f53394bef9ee07ff8a51cf05",
+      "source": "samples/aws/phase7_demo/gateway_path_eks_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_eks_pods.json",
+      "bytes": 4035,
+      "sha256": "b718cd347958b0dce93ef0857338a81ee0990b43d006b6de9c63340a887d68f7",
+      "source": "samples/aws/phase7_demo/gateway_path_eks_pods.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_eks_policy.json",
+      "bytes": 3152,
+      "sha256": "acb2d728d0949dcec38e48201e128eac8c137d4af3cf3a38e2e65e4d71b49ec0",
+      "source": "samples/aws/phase7_demo/gateway_path_eks_policy.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_eks_policy_blocked.json",
+      "bytes": 3242,
+      "sha256": "54e3cf4b3bc2f364ee3d7a62f505a8949ed144bc52bca507527a4607ff4c2b4b",
+      "source": "samples/aws/phase7_demo/gateway_path_eks_policy_blocked.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/gateway_path_eks_prefix_lists.json",
+      "bytes": 574,
+      "sha256": "db80ff7cc38f1c9037df08015852a8b1ad718f97c41b48dcaca97da5dfb3e2b1",
+      "source": "samples/aws/phase7_demo/gateway_path_eks_prefix_lists.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_inventory_hypothetical.json",
+      "bytes": 1087,
+      "sha256": "23ae5587ec040106d24913f7278dcfbc1f3ee3aaace44b7885450493e8783e62",
+      "source": "samples/aws/phase7_demo/iam_inventory_hypothetical.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_inventory_observed.json",
+      "bytes": 1126,
+      "sha256": "b15569a7aef736aca966070b8d2e4f49a6354fa83702b8af7e434a033b54e423",
+      "source": "samples/aws/phase7_demo/iam_inventory_observed.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_inventory_planned.json",
+      "bytes": 1085,
+      "sha256": "29a647d82a238e8c3cf9342cb0ae37e3a4e99785a24e59fa4fc936111ded9401",
+      "source": "samples/aws/phase7_demo/iam_inventory_planned.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_limits_allow.json",
+      "bytes": 963,
+      "sha256": "6ff5fd8ccdfe83ee0d4353a118b617faba654503615684acc92fe3a87dceedeb",
+      "source": "samples/aws/phase7_demo/iam_limits_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_limits_authorization.json",
+      "bytes": 1355,
+      "sha256": "05d9f8bf3763b0989d7f64daca68f28149a5505e629f7237dd41917905e28c49",
+      "source": "samples/aws/phase7_demo/iam_limits_authorization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_limits_boundary_block.json",
+      "bytes": 1237,
+      "sha256": "019328347f62b733d699890da03944f0e13a14fc810585a068fd1da2f8581b9a",
+      "source": "samples/aws/phase7_demo/iam_limits_boundary_block.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_limits_identity.json",
+      "bytes": 1469,
+      "sha256": "207eb9213d992158c1e88a264a1a7d2f0ca471ea4f25fd69cdefce1fd6457cb9",
+      "source": "samples/aws/phase7_demo/iam_limits_identity.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_limits_session_deny.json",
+      "bytes": 1235,
+      "sha256": "11b5f29fdd26c058506081c37000ccbf506fd2800d943002a57c61c35b0ecd22",
+      "source": "samples/aws/phase7_demo/iam_limits_session_deny.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_limits_session_unknown.json",
+      "bytes": 1063,
+      "sha256": "0d7de35a84c7147e754cd1b8beb9eec9d9a03a154afa3aaf4a6b39ff65c86b0e",
+      "source": "samples/aws/phase7_demo/iam_limits_session_unknown.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_limits_version_changed.json",
+      "bytes": 1236,
+      "sha256": "6207412a5ffae26e18ef8d4a6a50597ebf0b36399f854e0805d09041784b2e5f",
+      "source": "samples/aws/phase7_demo/iam_limits_version_changed.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_org_allow.json",
+      "bytes": 3373,
+      "sha256": "dd673d9221a6807cd90fe2f67f6b653814206bb43fe1453888f8f2c6dbfc115c",
+      "source": "samples/aws/phase7_demo/iam_org_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_org_authorization.json",
+      "bytes": 1949,
+      "sha256": "7f1106fae81dda1a42e305f010d0cba4b35e9b5e9d153ec32b0335d1ecf25878",
+      "source": "samples/aws/phase7_demo/iam_org_authorization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_org_incomplete.json",
+      "bytes": 3374,
+      "sha256": "2553483b3836670d7d7953a9ad700a299ddcb09e17076d9e75b4a0f8c1fcc499",
+      "source": "samples/aws/phase7_demo/iam_org_incomplete.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_org_missing_rcp_default.json",
+      "bytes": 2961,
+      "sha256": "6c9e5b92fd14cddbdabdb986a015c37a1fc489379207e134c9259aa6dab0d5df",
+      "source": "samples/aws/phase7_demo/iam_org_missing_rcp_default.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_org_rcp_deny.json",
+      "bytes": 3774,
+      "sha256": "0eb1fe22c97b66a5a98011a179b0f49e48ef236509501168caeb7dae7c630bbb",
+      "source": "samples/aws/phase7_demo/iam_org_rcp_deny.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_org_scp_deny.json",
+      "bytes": 3732,
+      "sha256": "e9fae4ab5794735a7dc23f5ead3acd14b24c2f390ff70f9afd3dad3945e5139a",
+      "source": "samples/aws/phase7_demo/iam_org_scp_deny.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_org_scp_no_allow.json",
+      "bytes": 3369,
+      "sha256": "a2a1650bd730bf52158f66c3eeb5bc7dd6adc93bd60ccfa44e07f37cf4148388",
+      "source": "samples/aws/phase7_demo/iam_org_scp_no_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_org_standalone.json",
+      "bytes": 452,
+      "sha256": "29712815fb116b2b42bc9f545f7175c2ce37c17aead10cefaffb5ef26493f765",
+      "source": "samples/aws/phase7_demo/iam_org_standalone.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_overlay_detach.json",
+      "bytes": 504,
+      "sha256": "00215dd01b8126c6dfbd45d9b51893d7c2b8bf6a4ccf9491df1fbd9d4eac9d77",
+      "source": "samples/aws/phase7_demo/iam_overlay_detach.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_relationship_inventory.json",
+      "bytes": 1898,
+      "sha256": "ebb9af61e2dc332d8e050608438de2a6c22ac526b73925138203bdee4db5d88b",
+      "source": "samples/aws/phase7_demo/iam_relationship_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/iam_relationships_demo.json",
+      "bytes": 1510,
+      "sha256": "925e479f0dff8cbdd0ddeac4c8b1058ca2e2a5cfaa4d6685e9385775426a6add",
+      "source": "samples/aws/phase7_demo/iam_relationships_demo.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/interface_path_ec2_observation.json",
+      "bytes": 745,
+      "sha256": "27e95cbd94ad3c9e50537d8301bd1c1d896705d5b53bd1a3c59493480019390b",
+      "source": "samples/aws/phase7_demo/interface_path_ec2_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/interface_path_ecs_configuration.json",
+      "bytes": 1108,
+      "sha256": "bf45de30e1e03e6e47a264ce818c284d6e8da872f3549cd8457db877c0fcdeac",
+      "source": "samples/aws/phase7_demo/interface_path_ecs_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/interface_path_ecs_inventory.json",
+      "bytes": 10384,
+      "sha256": "21dce18cca273c22750cfe0c588e86756bbc6185731c2e646cff0fe27083ce1f",
+      "source": "samples/aws/phase7_demo/interface_path_ecs_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/interface_path_ecs_observation.json",
+      "bytes": 745,
+      "sha256": "802c34e42c7b329e293e3ae2ff71e83ce73bf5f9aa844d9c92411360f01e14dc",
+      "source": "samples/aws/phase7_demo/interface_path_ecs_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/interface_path_eks_configuration.json",
+      "bytes": 1108,
+      "sha256": "a29f9a25fe45a5173ee665c51c380ad147389e83224e0de3998dd57d7b0c9ee5",
+      "source": "samples/aws/phase7_demo/interface_path_eks_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/interface_path_eks_inventory.json",
+      "bytes": 9440,
+      "sha256": "f5b8599cd3aa94dd5f1dd48095dde44c005ed7879e934166f285c06123815cd1",
+      "source": "samples/aws/phase7_demo/interface_path_eks_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/interface_path_eks_observation.json",
+      "bytes": 745,
+      "sha256": "c7cfaf32ba68cff7c46acd224f307230da75062830890a31c936386e692d6bb7",
+      "source": "samples/aws/phase7_demo/interface_path_eks_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/interface_path_eks_pods.json",
+      "bytes": 4035,
+      "sha256": "d570245ce4253f8b740b592a823f2a28a5e338f2ca9ce3273cb6ddb37fd17a97",
+      "source": "samples/aws/phase7_demo/interface_path_eks_pods.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/interface_path_eks_policy.json",
+      "bytes": 3149,
+      "sha256": "6733b5517da410a3349d22891b98f0a4adb213c1ebcdde2fe19fad761cd0d048",
+      "source": "samples/aws/phase7_demo/interface_path_eks_policy.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/interface_path_eks_policy_blocked.json",
+      "bytes": 3235,
+      "sha256": "4877578f9ebd83951aa374513e9e4404da8641a7ae8ca2ca1aa1ff37e2669194",
+      "source": "samples/aws/phase7_demo/interface_path_eks_policy_blocked.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/nlb_attributes_preserve.json",
+      "bytes": 1032,
+      "sha256": "c2191b9d37bbec7369c248ce8f1868e9a070cbfd60cb6b273147ea460ddaacf5",
+      "source": "samples/aws/phase7_demo/nlb_attributes_preserve.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/nlb_attributes_translate.json",
+      "bytes": 1006,
+      "sha256": "4826b4885c69ecd1dc2933433f8cca4c8825ef97ceb15a2fe89119d58aa4bd43",
+      "source": "samples/aws/phase7_demo/nlb_attributes_translate.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/nlb_path_evidence.json",
+      "bytes": 640,
+      "sha256": "eb2c30a40d179fa983195ecf137d2dddd37542aca0a6e503ae393287d99eff0e",
+      "source": "samples/aws/phase7_demo/nlb_path_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/nlb_target_health.json",
+      "bytes": 850,
+      "sha256": "2cf88ba471f3d363ea2f03ec2063fbfabecd6863d543b7bc25ac8e150464237e",
+      "source": "samples/aws/phase7_demo/nlb_target_health.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/peering_connections.json",
+      "bytes": 476,
+      "sha256": "ee062f9328ccce5f302a0a8958a6f60c9fe9c14d7d3a3b16b4d4ef74087796a2",
+      "source": "samples/aws/phase7_demo/peering_connections.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/peering_destination.json",
+      "bytes": 6007,
+      "sha256": "129cf877db371b7ae10d6dce3c834333ada360ed94e5462fd5a2af771ba1a950",
+      "source": "samples/aws/phase7_demo/peering_destination.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/peering_destination_policy_candidate.json",
+      "bytes": 6641,
+      "sha256": "92c3bbffc8a4188851a70c8d8ba8b498666beb7b3ea4666ce25907e8c3c78d0b",
+      "source": "samples/aws/phase7_demo/peering_destination_policy_candidate.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/peering_source.json",
+      "bytes": 6007,
+      "sha256": "7ef3d06e94abc2c982b6c54088245407966e244e5c261f14feb039bac8ae318c",
+      "source": "samples/aws/phase7_demo/peering_source.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/peering_source_policy_candidate.json",
+      "bytes": 6641,
+      "sha256": "18f7a8847a0536c3ce967d7dd1335ef76e56e217f783a50a2f7fbd646fdc3272",
+      "source": "samples/aws/phase7_demo/peering_source_policy_candidate.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/public_nat_egress.json",
+      "bytes": 6935,
+      "sha256": "d0043d2fd6de4d9dbab11fe0927147c31074dff3ae6e5899bc3e8272658e54bc",
+      "source": "samples/aws/phase7_demo/public_nat_egress.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/public_nat_egress_policy_candidate.json",
+      "bytes": 7727,
+      "sha256": "f9f0fa5fe61d8f364f9bcffdb88efa5f73c43cd09d961cc3d03830155bf66c7e",
+      "source": "samples/aws/phase7_demo/public_nat_egress_policy_candidate.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/public_nat_egress_v2.json",
+      "bytes": 7731,
+      "sha256": "75a6e18dd2199f990a74553b52fac1c1cc7569f01bbec077efeb7100ad194f41",
+      "source": "samples/aws/phase7_demo/public_nat_egress_v2.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_configuration.json",
+      "bytes": 5472,
+      "sha256": "a3f8c8c541f819ed9e410ac9a8b4eb5610a33e616184b270c14c448b248855da",
+      "source": "samples/aws/phase7_demo/rds_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_path_ec2_observation.json",
+      "bytes": 713,
+      "sha256": "ff17139ff66b7f97ab0904098ec1c4f45645b75a46e3017fdfb1b2f3d3b056f1",
+      "source": "samples/aws/phase7_demo/rds_path_ec2_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_path_ecs_configuration.json",
+      "bytes": 5472,
+      "sha256": "9c6d2dce21c628f69a0181d854f3b683fdf3d00483c146ba657fcf012ac62435",
+      "source": "samples/aws/phase7_demo/rds_path_ecs_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_path_ecs_inventory.json",
+      "bytes": 9873,
+      "sha256": "da33324a4e782d615275f4fb766b39709321a33f4dde7392da6701b2703c6ab8",
+      "source": "samples/aws/phase7_demo/rds_path_ecs_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_path_ecs_observation.json",
+      "bytes": 713,
+      "sha256": "d75c18691de4db3b5d16ba2e17b7761d7908265a5ced360495318d74c6458ff7",
+      "source": "samples/aws/phase7_demo/rds_path_ecs_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_path_eks_configuration.json",
+      "bytes": 5472,
+      "sha256": "4d557b34bbb69bfe8adb9a99049dc76c2342723bdc21aeb851192ee8d69ce790",
+      "source": "samples/aws/phase7_demo/rds_path_eks_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_path_eks_inventory.json",
+      "bytes": 8929,
+      "sha256": "aa3fcf21c8d57b7ad5dbc66b602a4b4af1abc6d4f9da886b99436552f4353cbd",
+      "source": "samples/aws/phase7_demo/rds_path_eks_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_path_eks_observation.json",
+      "bytes": 713,
+      "sha256": "b7c417c40d574e0bf926c6796babe59e66f5d85de045d71325cc608a73146027",
+      "source": "samples/aws/phase7_demo/rds_path_eks_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_path_eks_pods.json",
+      "bytes": 4035,
+      "sha256": "f7485e36d6824341c345befef0403999291731b8655d0f0248e5bb002aeb5279",
+      "source": "samples/aws/phase7_demo/rds_path_eks_pods.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_path_eks_policy.json",
+      "bytes": 3144,
+      "sha256": "6d556e507ad82c396f1359a91af0ded420ca67844933cf296839d3abb4b7e3e3",
+      "source": "samples/aws/phase7_demo/rds_path_eks_policy.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_path_eks_policy_blocked.json",
+      "bytes": 3230,
+      "sha256": "f0b53ff01210b14d3688aa264a6e19308815e414eb97eae086403c9a9791b683",
+      "source": "samples/aws/phase7_demo/rds_path_eks_policy_blocked.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_transition_after_configuration.json",
+      "bytes": 5646,
+      "sha256": "fc9824cdc4097715c5d8650dd80241a21a2c9c691d4e75ab5778b01a02f1a8ef",
+      "source": "samples/aws/phase7_demo/rds_transition_after_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_transition_after_instance.json",
+      "bytes": 713,
+      "sha256": "434322124dbbd415044af03e8a68bbc53a7bad938cfe3125356009f8168385b3",
+      "source": "samples/aws/phase7_demo/rds_transition_after_instance.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_transition_after_inventory.json",
+      "bytes": 11394,
+      "sha256": "0e29c4a2775483c4e5c9a43aceef5482856ab1ede0357f303963ef11fecb09fb",
+      "source": "samples/aws/phase7_demo/rds_transition_after_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_transition_after_reader.json",
+      "bytes": 964,
+      "sha256": "193011a38d4b2afc9f2ad8dce745af00300f56eae187b3139963c7be59d3ea34",
+      "source": "samples/aws/phase7_demo/rds_transition_after_reader.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_transition_after_writer.json",
+      "bytes": 961,
+      "sha256": "562b42eef77f60efd558ecdc243d100e112f5f8a860b9d1f41e03430fda41c8c",
+      "source": "samples/aws/phase7_demo/rds_transition_after_writer.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_transition_before_configuration.json",
+      "bytes": 5646,
+      "sha256": "b509f2c0c2da2130552fd922be3ea89e8caca93df2d4e816d18509e09eafb63f",
+      "source": "samples/aws/phase7_demo/rds_transition_before_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_transition_before_instance.json",
+      "bytes": 713,
+      "sha256": "2fbf0122236090d67eb9c193c9376d3d8e760442bed891a67bbee8e38763161d",
+      "source": "samples/aws/phase7_demo/rds_transition_before_instance.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_transition_before_inventory.json",
+      "bytes": 11631,
+      "sha256": "6e0a901af259adc5274ee6ed18a4daba09d68036e71a444bb506bc05d1212146",
+      "source": "samples/aws/phase7_demo/rds_transition_before_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_transition_before_reader.json",
+      "bytes": 964,
+      "sha256": "e4b530a7bfad6edbfeddf8da28e0d711858f9dd7c99a1fa6576bf5f2d75807fd",
+      "source": "samples/aws/phase7_demo/rds_transition_before_reader.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/rds_transition_before_writer.json",
+      "bytes": 961,
+      "sha256": "bb424ddfd01062fd58e14140beb61f06bba2bd447bcc5e2834c04b9c63493dd7",
+      "source": "samples/aws/phase7_demo/rds_transition_before_writer.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_allow_binding.json",
+      "bytes": 379,
+      "sha256": "cba2904a3ae289729ec674ece45a26ef9a2c3e8f3d457eef2e779432d8948e63",
+      "source": "samples/aws/phase7_demo/s3_access_allow_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_alternate_binding.json",
+      "bytes": 379,
+      "sha256": "d15ff5d001c4093b35c31a8af355be5f4537decd9022d95df287c42a217e017b",
+      "source": "samples/aws/phase7_demo/s3_access_alternate_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_alternate_configuration.json",
+      "bytes": 1030,
+      "sha256": "2d7a32e863604dbb610a1980a2356549e3488c8039ef3b56c776ff0ce659562a",
+      "source": "samples/aws/phase7_demo/s3_access_alternate_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_alternate_observation.json",
+      "bytes": 677,
+      "sha256": "e2b9249fc93697fea64c3a21a8be5bb3979c5d0ae277e33e586be0e18fc39a04",
+      "source": "samples/aws/phase7_demo/s3_access_alternate_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_auth_unknown_binding.json",
+      "bytes": 379,
+      "sha256": "f3df8bf2d8f5037c466a86dc355b74ece1d2944d8df23e7502b3c873696554bf",
+      "source": "samples/aws/phase7_demo/s3_access_auth_unknown_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_both_blocked_binding.json",
+      "bytes": 379,
+      "sha256": "f409489f5e305fba00268119f8066ebae27872d81fa124d6f6bdf86ccb420ac0",
+      "source": "samples/aws/phase7_demo/s3_access_both_blocked_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_bucket_deny_binding.json",
+      "bytes": 379,
+      "sha256": "933acd310844b6bd45a2191188580edf5da6a51a15fb728c78e63629c88ff2ca",
+      "source": "samples/aws/phase7_demo/s3_access_bucket_deny_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_endpoint_implicit_binding.json",
+      "bytes": 379,
+      "sha256": "277f791a2980f7e32d083954ea4e653b56061294ca48f4e15cf0d3c34eabd0d6",
+      "source": "samples/aws/phase7_demo/s3_access_endpoint_implicit_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_gateway_configuration.json",
+      "bytes": 1030,
+      "sha256": "93e34881a5f1f28d444c55b5a3f8b37782f8b87da4a4b848e811ff868199236b",
+      "source": "samples/aws/phase7_demo/s3_access_gateway_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_gateway_observation.json",
+      "bytes": 677,
+      "sha256": "83e2327ecec2a5674b4808b92e590332c4e2e3596f579599d33e31478d5a7511",
+      "source": "samples/aws/phase7_demo/s3_access_gateway_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_implicit_configuration.json",
+      "bytes": 1031,
+      "sha256": "f097f3997d05b8d7c755d6e70110ec35860efa5aa6aa5cce3fae98e5169f33ef",
+      "source": "samples/aws/phase7_demo/s3_access_implicit_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_implicit_observation.json",
+      "bytes": 677,
+      "sha256": "b3c48e9d3d8b8e2aca1be422ceeed97d5d95f8284877ac9007640504eb6f0b37",
+      "source": "samples/aws/phase7_demo/s3_access_implicit_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_interface_allow.json",
+      "bytes": 1948,
+      "sha256": "4be90822fedf442ecee11f720196599a59a8ebe4afb7ae883dd5905707c8429f",
+      "source": "samples/aws/phase7_demo/s3_access_interface_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_interface_allow_binding.json",
+      "bytes": 379,
+      "sha256": "1682103edfe945cccffba344b3c615758172599c3fd090584fabc898d7de228f",
+      "source": "samples/aws/phase7_demo/s3_access_interface_allow_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_interface_configuration.json",
+      "bytes": 1337,
+      "sha256": "57c4f2b4b840b96ad0a6838aa43e8e55017e419ab59517209a742e3537ec7737",
+      "source": "samples/aws/phase7_demo/s3_access_interface_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_interface_deny.json",
+      "bytes": 1805,
+      "sha256": "7ebd36a0b7e096dc3bca5b60cc79c6f82e9a409b2894b1074bb784cf33c4cd86",
+      "source": "samples/aws/phase7_demo/s3_access_interface_deny.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_interface_observation.json",
+      "bytes": 745,
+      "sha256": "8bdcd943fd8663602904dfac01970fd472b4142af7dd0df46c1bda47ef78c1ca",
+      "source": "samples/aws/phase7_demo/s3_access_interface_observation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_access_network_blocked_binding.json",
+      "bytes": 379,
+      "sha256": "03cc54d6f34e0387bedb4ea64bb3f41c6b2c25e2d7b627bc70e53e888ad7ed53",
+      "source": "samples/aws/phase7_demo/s3_access_network_blocked_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_account_read.json",
+      "bytes": 1589,
+      "sha256": "6deb9c3e9d22de7babae7ed666d5ae71118befbbe1e551961e98b4d8152eb940",
+      "source": "samples/aws/phase7_demo/s3_acl_account_read.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_authorization.json",
+      "bytes": 2093,
+      "sha256": "8252fd1712fe6e5fc992617b2863037b186f299c5fb6be5524aa40ab25fe31b5",
+      "source": "samples/aws/phase7_demo/s3_acl_authorization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_block_write_only.json",
+      "bytes": 1587,
+      "sha256": "1456ff4c569ccc86205b30f967f779866dfac228820f97d3e8080d672d0e58f2",
+      "source": "samples/aws/phase7_demo/s3_acl_block_write_only.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_enforced.json",
+      "bytes": 842,
+      "sha256": "7198e1f77924a9fd20adcb4040f93e0584fbbff5b56bacd65560242827778ec4",
+      "source": "samples/aws/phase7_demo/s3_acl_enforced.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_ignore_public.json",
+      "bytes": 1355,
+      "sha256": "9c0f912fa216b7f228531eb67991923f219f949fadfd32d6b2fd5a85b6f723f2",
+      "source": "samples/aws/phase7_demo/s3_acl_ignore_public.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_incomplete.json",
+      "bytes": 1590,
+      "sha256": "0e6bb186f292f0df26f5b0674596e8af4b64b8fb289f6794d4aa1768e7ea288b",
+      "source": "samples/aws/phase7_demo/s3_acl_incomplete.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_no_read.json",
+      "bytes": 1424,
+      "sha256": "afe7e86ebe175035b4b5b05f3f127e5baf148507fadc4043cee2b668696fbf43",
+      "source": "samples/aws/phase7_demo/s3_acl_no_read.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_other_owner.json",
+      "bytes": 1589,
+      "sha256": "9cd89af2e82fabb7f172c1c7b021c71e7faca3a76cde44cf76956e6e5583cb6d",
+      "source": "samples/aws/phase7_demo/s3_acl_other_owner.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_public_unresolved.json",
+      "bytes": 1366,
+      "sha256": "2c809df0c486d98a03624f887d0cff05162b97bc8c7f26bb97eff003149dcf57",
+      "source": "samples/aws/phase7_demo/s3_acl_public_unresolved.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_restrict_public.json",
+      "bytes": 1587,
+      "sha256": "638d87b991971ed2b346157dfdefdca5655890e3b33db3b19730a79c5dc5cadd",
+      "source": "samples/aws/phase7_demo/s3_acl_restrict_public.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_unknown_bpa.json",
+      "bytes": 1449,
+      "sha256": "3d35fae9c0c126360c3b5ced0ce7e598c40f40d6c65c8cb65f3730165d1c829f",
+      "source": "samples/aws/phase7_demo/s3_acl_unknown_bpa.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_acl_unknown_owner.json",
+      "bytes": 1579,
+      "sha256": "728d50e836f8d25ff87ca3c55b894097d679a8a76f993183092e03b9aac98b5b",
+      "source": "samples/aws/phase7_demo/s3_acl_unknown_owner.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_authz_allow.json",
+      "bytes": 1946,
+      "sha256": "f5c49c6add712bb977ecb52bba284b07723404536d4ecf82d810b8e4b16a0afb",
+      "source": "samples/aws/phase7_demo/s3_authz_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_authz_bucket_deny.json",
+      "bytes": 1946,
+      "sha256": "85908bc72278185bffc4314f5184d745d33ca819577891389c8ca10fc5213e46",
+      "source": "samples/aws/phase7_demo/s3_authz_bucket_deny.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_authz_endpoint_implicit.json",
+      "bytes": 1947,
+      "sha256": "937c607032ec55926e8f385496fb9f484e3e1fc43c841e1688305a018ce00dec",
+      "source": "samples/aws/phase7_demo/s3_authz_endpoint_implicit.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_authz_identity_implicit.json",
+      "bytes": 1695,
+      "sha256": "141245aae915cfe9e54e89bfa0753656cb013b39c49d806d456c32859e031f17",
+      "source": "samples/aws/phase7_demo/s3_authz_identity_implicit.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_authz_missing_context.json",
+      "bytes": 2351,
+      "sha256": "033e852397f50d37ca48e650b8f44cb565ca97c8aac25d3979fd93e33ca6d92d",
+      "source": "samples/aws/phase7_demo/s3_authz_missing_context.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_authz_resource_allow.json",
+      "bytes": 2047,
+      "sha256": "4f5cc3feb8b9ce6879f83c0613d9dd3656c8b51eb17458faa2cee23f35aeaeda",
+      "source": "samples/aws/phase7_demo/s3_authz_resource_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_authz_unknown.json",
+      "bytes": 1947,
+      "sha256": "a291a4dc87e6b78c64b39e1d84f63e40c207352b4039113c61b24875ee973d22",
+      "source": "samples/aws/phase7_demo/s3_authz_unknown.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_cross_account_account_delegation.json",
+      "bytes": 1881,
+      "sha256": "f854f77403ac3384fa7b6af1f11f2987fa8ecb9c5a9448d7ef4ec396a8051350",
+      "source": "samples/aws/phase7_demo/s3_cross_account_account_delegation.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_cross_account_allow.json",
+      "bytes": 1890,
+      "sha256": "5dc7691252a647560436fb6033f546cc401a0b60a2ebff4d005cfadc3441d901",
+      "source": "samples/aws/phase7_demo/s3_cross_account_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_cross_account_bucket_deny.json",
+      "bytes": 1889,
+      "sha256": "e9ba2ed7c722e3e7fb35efdf648f44807583fcbf93ea26d5afab76c254d16516",
+      "source": "samples/aws/phase7_demo/s3_cross_account_bucket_deny.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_cross_account_bucket_missing_allow.json",
+      "bytes": 1890,
+      "sha256": "67fc130539b00603c595ce05b0ec21491cc2311278e18a79e0a27ec4f68e7e72",
+      "source": "samples/aws/phase7_demo/s3_cross_account_bucket_missing_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_cross_account_endpoint_missing.json",
+      "bytes": 1444,
+      "sha256": "db65e3aed5e2f68c4612787748bf42a3678bdf91450382d28e6bd7efa0e9e7a2",
+      "source": "samples/aws/phase7_demo/s3_cross_account_endpoint_missing.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_cross_account_endpoint_missing_allow.json",
+      "bytes": 1890,
+      "sha256": "013a3f75ef4c6e38ec109bd09344ecb0cd8f0358846fb70479eb8629164c7342",
+      "source": "samples/aws/phase7_demo/s3_cross_account_endpoint_missing_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_cross_account_identity_missing_allow.json",
+      "bytes": 1890,
+      "sha256": "e5d1740cd3578ebcab7961c2d1f8cd2fa87678718e6517852c58e7ca59c4cb36",
+      "source": "samples/aws/phase7_demo/s3_cross_account_identity_missing_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_cross_account_incomplete.json",
+      "bytes": 1891,
+      "sha256": "1c5f9b31455bb4190df1389da1cb06da3e86e2fe8a7947a22641394ac9c2a550",
+      "source": "samples/aws/phase7_demo/s3_cross_account_incomplete.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_cross_account_ownership_unknown.json",
+      "bytes": 1891,
+      "sha256": "c926b4d4fc8a25982757dee884027f52cac1a0a56c4c4c729497af54101f90e7",
+      "source": "samples/aws/phase7_demo/s3_cross_account_ownership_unknown.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_cross_account_same_account.json",
+      "bytes": 1890,
+      "sha256": "50e64844cdcb2ee8707ace3103272d028aee5ef4bd5b51e401c5a3b9674ed55f",
+      "source": "samples/aws/phase7_demo/s3_cross_account_same_account.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_identity_allow.json",
+      "bytes": 1642,
+      "sha256": "dabdea9307cf0ec8f63473e6916065e00f7c7bada54b346d61a509b87e682a80",
+      "source": "samples/aws/phase7_demo/s3_identity_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_identity_version_changed.json",
+      "bytes": 1642,
+      "sha256": "ff7fa04cd0784e490f7eb4f50364162e3db5234e3f17397bd2569c7f89f45cfb",
+      "source": "samples/aws/phase7_demo/s3_identity_version_changed.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_allow.json",
+      "bytes": 1361,
+      "sha256": "e3410bcd40d6e4653277cc4aeaa0333f9eb8167a346739a2db581f4a21ed737d",
+      "source": "samples/aws/phase7_demo/s3_kms_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_authorization.json",
+      "bytes": 2091,
+      "sha256": "c816061a11311c731daac5f9b1f48ca35d29e5568c3b11b3e2c4db2defb645cb",
+      "source": "samples/aws/phase7_demo/s3_kms_authorization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_aws_managed_cross.json",
+      "bytes": 1356,
+      "sha256": "dacece7478045ec08cdf445b3f0f4e27e10727d0fb3b66ada094aa2786a4265b",
+      "source": "samples/aws/phase7_demo/s3_kms_aws_managed_cross.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_bucket_key_allow.json",
+      "bytes": 1342,
+      "sha256": "006798a17a762966cd02d17cbe45f3d0a415dca69834d59f6fcbf2877f139c93",
+      "source": "samples/aws/phase7_demo/s3_kms_bucket_key_allow.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_bucket_key_mismatch.json",
+      "bytes": 1360,
+      "sha256": "78ce6a4c13bc532456f2804fb7bc886634946e1a2a1d9ee934d56ab21f0de3d5",
+      "source": "samples/aws/phase7_demo/s3_kms_bucket_key_mismatch.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_disabled.json",
+      "bytes": 1362,
+      "sha256": "c0602faabd4f057070bff89c4011e37b7a44c247a3022b0806e5ae1183a7b001",
+      "source": "samples/aws/phase7_demo/s3_kms_disabled.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_incomplete.json",
+      "bytes": 1362,
+      "sha256": "35501f33019a356d3123d5e5682519311c6a3ba161f3dc106792dc4444b44974",
+      "source": "samples/aws/phase7_demo/s3_kms_incomplete.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_key_deny.json",
+      "bytes": 1360,
+      "sha256": "fd5c29a67cc38e3aa555d3ec881fa5baa61e66b0606127b62fc890d2a5f50010",
+      "source": "samples/aws/phase7_demo/s3_kms_key_deny.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_sse_s3.json",
+      "bytes": 413,
+      "sha256": "c4c0b75d80ab6d0adcffab0ec7a6c60be444cc387ea68c33a0498c57c520b734",
+      "source": "samples/aws/phase7_demo/s3_kms_sse_s3.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_unknown_encryption.json",
+      "bytes": 1362,
+      "sha256": "312080f4265c1fbdb452165c7d9f9e26bdec85af868a4f9371281e24839971f7",
+      "source": "samples/aws/phase7_demo/s3_kms_unknown_encryption.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_kms_unknown_grants.json",
+      "bytes": 1362,
+      "sha256": "dcf38c5c92e3617b449205b56ff7e451e53b35379d3e6ce46072b43b09c19b50",
+      "source": "samples/aws/phase7_demo/s3_kms_unknown_grants.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_acl.json",
+      "bytes": 842,
+      "sha256": "7f7eba9832d683d5b8a474455da83d9d85416331291a5241928ef21b0543d0a1",
+      "source": "samples/aws/phase7_demo/s3_unified_acl.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_acl_acl.json",
+      "bytes": 1348,
+      "sha256": "42849d415c56080377dd48634edaa49e037895dd79c16be94a7276c85abeb053",
+      "source": "samples/aws/phase7_demo/s3_unified_acl_acl.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_acl_authorization.json",
+      "bytes": 1120,
+      "sha256": "41b0be96436f327a43e5d1efefb62bd45719c970b7e03b5e67e2ca541c4ac86d",
+      "source": "samples/aws/phase7_demo/s3_unified_acl_authorization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_acl_binding.json",
+      "bytes": 366,
+      "sha256": "c2ff9bf54220e7f2aaa3850d887ac912e5278c335c43d1d8f87ba8946d2bd919",
+      "source": "samples/aws/phase7_demo/s3_unified_acl_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_acl_encryption.json",
+      "bytes": 374,
+      "sha256": "c847f8e63e2808d4dc7d32e6d16f60afd198499696bd0c75877075fa0e2283c1",
+      "source": "samples/aws/phase7_demo/s3_unified_acl_encryption.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_acl_identity.json",
+      "bytes": 1396,
+      "sha256": "6fbb03e98e6a2b2fbe2943175bfbc356e60f0e71097d3bbe85b2976a8ca64a34",
+      "source": "samples/aws/phase7_demo/s3_unified_acl_identity.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_acl_limits.json",
+      "bytes": 482,
+      "sha256": "919c3919591bb1e4899c65ec259c8ec0997185e291b0322951ac99f2389bc6e6",
+      "source": "samples/aws/phase7_demo/s3_unified_acl_limits.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_acl_manifest.json",
+      "bytes": 1284,
+      "sha256": "4c2ddacfd704ace68607db645a4da0c84bd7165b8829988934184e07438b1b06",
+      "source": "samples/aws/phase7_demo/s3_unified_acl_manifest.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_acl_organization.json",
+      "bytes": 1974,
+      "sha256": "1a7697ae319e7dc328fda8bf12c5eafe2174ae096dc2050d7e345ca4e0b79299",
+      "source": "samples/aws/phase7_demo/s3_unified_acl_organization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_acl_resource_organization.json",
+      "bytes": 1974,
+      "sha256": "ebaff9797a0e898d5b41f40b270fcbc34d757e8e8b7ac231f2cee59a12786313",
+      "source": "samples/aws/phase7_demo/s3_unified_acl_resource_organization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_cross_acl.json",
+      "bytes": 725,
+      "sha256": "4789da2617bd9df38510f35df816b76dcfaeccbb2fe02ed39a7be8611ab363be",
+      "source": "samples/aws/phase7_demo/s3_unified_cross_acl.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_cross_authorization.json",
+      "bytes": 1339,
+      "sha256": "597bd10d883d6e70765ff74222f7437141734ae6cf19ba646f492012ba15c448",
+      "source": "samples/aws/phase7_demo/s3_unified_cross_authorization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_cross_binding.json",
+      "bytes": 366,
+      "sha256": "fd915ced12484a4d8d7d5f300d2849307c3b8e3321445d127e2448543f5c22ef",
+      "source": "samples/aws/phase7_demo/s3_unified_cross_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_cross_encryption.json",
+      "bytes": 374,
+      "sha256": "7eb0629ae01b06ad6562c2acabef16b52cc67340779e5a79ad8dc8beafea096a",
+      "source": "samples/aws/phase7_demo/s3_unified_cross_encryption.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_cross_identity.json",
+      "bytes": 1396,
+      "sha256": "ac6459b1d4808d3a8d08c6279b38741ea021904f731d6b90cdb403597be0660e",
+      "source": "samples/aws/phase7_demo/s3_unified_cross_identity.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_cross_limits.json",
+      "bytes": 482,
+      "sha256": "a9ff722ad398e36ce7b3f4333f8110c3b7bbcb034d4b0b56cd6d1795a82e40d1",
+      "source": "samples/aws/phase7_demo/s3_unified_cross_limits.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_cross_manifest.json",
+      "bytes": 1284,
+      "sha256": "39ddb0a91730371903e6ad1f471503be2c8c37c2457cf56e9068166a5da89d27",
+      "source": "samples/aws/phase7_demo/s3_unified_cross_manifest.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_cross_organization.json",
+      "bytes": 1974,
+      "sha256": "293e09e8dfc1d5e4d25f3f29006c4e686eb9f29095ea54f945f6cdf74ffec0cb",
+      "source": "samples/aws/phase7_demo/s3_unified_cross_organization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_cross_resource_organization.json",
+      "bytes": 1974,
+      "sha256": "c287c27ad407cb8b7dcdfd2f4e0c0f42b31c5e3e020e727512e86f85a03fd924",
+      "source": "samples/aws/phase7_demo/s3_unified_cross_resource_organization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_encryption.json",
+      "bytes": 413,
+      "sha256": "092ef96b78bf79d84ffec5d95513d62a0311281afd28a5867c514479bd3c1c25",
+      "source": "samples/aws/phase7_demo/s3_unified_encryption.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_identity.json",
+      "bytes": 1657,
+      "sha256": "da696ebdba1c6ce26bad22b9566e53e29e9396d9297fb18e4fc74a18154fd056",
+      "source": "samples/aws/phase7_demo/s3_unified_identity.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_inventory_identity.json",
+      "bytes": 1923,
+      "sha256": "e0ec238d3133e93fb886d449d618f660c3f914d0bb9da074e7fa8146df2a2b04",
+      "source": "samples/aws/phase7_demo/s3_unified_inventory_identity.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_inventory_limits.json",
+      "bytes": 492,
+      "sha256": "cf4d7071b85111a27faa1609c014cc5ba5f495166d2c43900fdbdd6b58dceb70",
+      "source": "samples/aws/phase7_demo/s3_unified_inventory_limits.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_inventory_manifest.json",
+      "bytes": 1137,
+      "sha256": "1b6b4a2431e659ec58afa4ec52550546c8c94e2532996f7679466de846d3759d",
+      "source": "samples/aws/phase7_demo/s3_unified_inventory_manifest.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_kms_acl.json",
+      "bytes": 725,
+      "sha256": "7eb80db5bc954a58a11c8b510cbb17bebb4533cdb150cefc270276d4d223893b",
+      "source": "samples/aws/phase7_demo/s3_unified_kms_acl.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_kms_authorization.json",
+      "bytes": 1482,
+      "sha256": "83fc6c70e19bab0625e7325afcbf97c0e4bb785beb9c30551658b983b5daf76e",
+      "source": "samples/aws/phase7_demo/s3_unified_kms_authorization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_kms_binding.json",
+      "bytes": 366,
+      "sha256": "c3d2335f98461a228dcb3e3ddc23594e8274200ab607d8da1e41af5f0141d77d",
+      "source": "samples/aws/phase7_demo/s3_unified_kms_binding.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_kms_encryption.json",
+      "bytes": 1054,
+      "sha256": "1cd34cd18877a5818adcf1aef0e990654d6178f58dd519e1bfd556c122401da0",
+      "source": "samples/aws/phase7_demo/s3_unified_kms_encryption.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_kms_identity.json",
+      "bytes": 1538,
+      "sha256": "f3596e998583a82e8663b612818885a027c5bb393ce0f07e33def964cc9d9326",
+      "source": "samples/aws/phase7_demo/s3_unified_kms_identity.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_kms_limits.json",
+      "bytes": 482,
+      "sha256": "6ddc85079759f81d923e3256a218bfa3a9e863cdf48bbf4dad86f385cd3e544a",
+      "source": "samples/aws/phase7_demo/s3_unified_kms_limits.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_kms_manifest.json",
+      "bytes": 1284,
+      "sha256": "f58e9f65434f50f5cd21590108c168d238b253cc76ea4d9583621662c91e9e39",
+      "source": "samples/aws/phase7_demo/s3_unified_kms_manifest.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_kms_organization.json",
+      "bytes": 1974,
+      "sha256": "a1d95efa44f3fbd7203f2388eb2031433eba748febea4756e78472edff9c452b",
+      "source": "samples/aws/phase7_demo/s3_unified_kms_organization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_kms_resource_organization.json",
+      "bytes": 1974,
+      "sha256": "c3fda2b53d815cd39a05248718fc890a8d92b96453cee9f26f82e41ac5d777a1",
+      "source": "samples/aws/phase7_demo/s3_unified_kms_resource_organization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_limits.json",
+      "bytes": 535,
+      "sha256": "d9591286518b209b81388e86fd489397cf7025b7798e53ad96bbf995ad2d6144",
+      "source": "samples/aws/phase7_demo/s3_unified_limits.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_manifest.json",
+      "bytes": 1216,
+      "sha256": "6c1942f761c32b55bdd4a1b9a20eb861e6439500ebc285a57bdca5c1f09c9ba3",
+      "source": "samples/aws/phase7_demo/s3_unified_manifest.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/s3_unified_organization.json",
+      "bytes": 452,
+      "sha256": "34b4906db994fa08f4a1d150953f6beb9a3363dc32454fd12a7720b26cf9bb89",
+      "source": "samples/aws/phase7_demo/s3_unified_organization.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/tgw_destination.json",
+      "bytes": 6048,
+      "sha256": "aa8ab524ceea40707cbf33f05f7ab7d49484b56e60505c7a69d7c2175d7e4aa3",
+      "source": "samples/aws/phase7_demo/tgw_destination.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/tgw_destination_policy_candidate.json",
+      "bytes": 6682,
+      "sha256": "1d223e3fd32f62c4d4bb686df932394a7cb0c3caf548f45f9f96ffc38aa7c5d7",
+      "source": "samples/aws/phase7_demo/tgw_destination_policy_candidate.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/tgw_evidence.json",
+      "bytes": 2315,
+      "sha256": "dab814ceeeae5d1a0ae99d8f322e6a13941cf6c07c89757d8452cef95140a7a0",
+      "source": "samples/aws/phase7_demo/tgw_evidence.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/tgw_source.json",
+      "bytes": 6001,
+      "sha256": "a89ef4e4f2a5d4f18a6125fbfa0defd4a8a7f4b3df8c31aa7d34ade77034cf62",
+      "source": "samples/aws/phase7_demo/tgw_source.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/tgw_source_policy_candidate.json",
+      "bytes": 6635,
+      "sha256": "0cd3083c215a3043104e138cc99d9e02f6cf6a4a4af6167df37793e941b71e83",
+      "source": "samples/aws/phase7_demo/tgw_source_policy_candidate.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/vpc_endpoint_configuration.json",
+      "bytes": 1637,
+      "sha256": "8fb1e68d949df1bde47e8afeab557b68f3ca366dea75cbb40eb929052c3ede2c",
+      "source": "samples/aws/phase7_demo/vpc_endpoint_configuration.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/aws/phase7_demo/vpc_endpoint_inventory.json",
+      "bytes": 10370,
+      "sha256": "ef5af3f90441894c03b9ad4dbc099ba75bf4c3c23093c0aec4f0bcc33e97c150",
+      "source": "samples/aws/phase7_demo/vpc_endpoint_inventory.json",
+      "note": "R6에 포함된 합성 예제 원본 바이트. 실제 AWS 계정 관측 자료가 아님."
+    },
+    {
+      "path": "examples/terraform/session_demo.tf",
+      "bytes": 2385,
+      "sha256": "d05157d73883cb2cadf525258a094304d79318a4a7beef1e92c5dd5e8bebd68f",
+      "source": "samples/terraform/session_demo.tf",
+      "note": "R6 기본 구조도 합성 예제 원본."
+    },
+    {
+      "path": "examples/iac-services/weighted-nested.zip",
+      "bytes": 2520,
+      "sha256": "b6e78348da2deef0888f30c20f75d91fd90d9cab71e2deb6aa8bf7ede4f4627a",
+      "source": "cloudpath-v1-windows-core-r6-kit.zip!core-browser-r6.zip!browser-fixtures/weighted-nested.zip",
+      "note": "보관 R6 브라우저 검수 합성 예제. 원본 ZIP 바이트 유지."
+    },
+    {
+      "path": "examples/iac-services/weighted-nested-request.json",
+      "bytes": 1173,
+      "sha256": "a72f152fcd7571635eecc3bee2ceb4d4c5d8fcbea069d01c235c6cc24b534433",
+      "source": "cloudpath-v1-windows-core-r6-kit.zip!core-browser-r6.zip!browser-fixtures/weighted-nested.json",
+      "note": "UI 가상 요청 칸에 붙여넣기 위해 query 값만 분리. 원본 가정은 합성 실험 조건."
+    },
+    {
+      "path": "examples/iac-services/weighted-nested-selection.json",
+      "bytes": 31,
+      "sha256": "01cde23ed9b9e081b87470f968c0c945a0e814ea93ea6fcb189c7becfdde8d09",
+      "source": "cloudpath-v1-windows-core-r6-kit.zip!core-browser-r6.zip!browser-fixtures/weighted-nested.json",
+      "note": "ZIP root / tfvars 선택 정보. UI 업로드 파일이 아님."
+    },
+    {
+      "path": "examples/iac-services/dynamic-eks.zip",
+      "bytes": 1001,
+      "sha256": "b6d66b8245f18b742c3b5baed2a5fc8808fbdef31eedd8b198592010088ff4c6",
+      "source": "cloudpath-v1-windows-core-r6-kit.zip!core-browser-r6.zip!browser-fixtures/dynamic-eks.zip",
+      "note": "보관 R6 브라우저 검수 합성 예제. 원본 ZIP 바이트 유지."
+    },
+    {
+      "path": "examples/iac-services/dynamic-eks-request.json",
+      "bytes": 1932,
+      "sha256": "3f270e5de872f961c04dc7e6187a1e8d59c610ffc70579828ef3690019ec7575",
+      "source": "cloudpath-v1-windows-core-r6-kit.zip!core-browser-r6.zip!browser-fixtures/dynamic-eks.json",
+      "note": "UI 가상 요청 칸에 붙여넣기 위해 query 값만 분리. 원본 가정은 합성 실험 조건."
+    },
+    {
+      "path": "examples/iac-services/dynamic-eks-selection.json",
+      "bytes": 19,
+      "sha256": "e28b1fbf9bea659cb6380fbc6f557f2d2325f9132b4c75cdd1e5e21bb9c662cf",
+      "source": "cloudpath-v1-windows-core-r6-kit.zip!core-browser-r6.zip!browser-fixtures/dynamic-eks.json",
+      "note": "ZIP root / tfvars 선택 정보. UI 업로드 파일이 아님."
+    },
+    {
+      "path": "examples/iac-compare/main.tf",
+      "bytes": 136,
+      "sha256": "b2e05e374c750d7f6af8cf7feb51463d26fcb54f8b714e116c6851f3676b1abd",
+      "source": "tests/test_h2g_integrated_declaration_evidence.py; tests/test_h2g_provider_schema_audit.py",
+      "note": "설명서용 최소 합성 예제. Terraform 또는 Provider를 실행하여 얻은 실제 출력이 아님."
+    },
+    {
+      "path": "examples/iac-compare/plan.json",
+      "bytes": 1348,
+      "sha256": "1ea362fc57616e1acb3d4c3c002b9403fc8643ca667cc38c112acfc4d5810d24",
+      "source": "tests/test_h2g_integrated_declaration_evidence.py; tests/test_h2g_provider_schema_audit.py",
+      "note": "설명서용 최소 합성 예제. Terraform 또는 Provider를 실행하여 얻은 실제 출력이 아님."
+    },
+    {
+      "path": "examples/iac-compare/provider-resource-schema.json",
+      "bytes": 495,
+      "sha256": "90dab76395e8ac47833955a66db03bc292badaf87794ff4488c673d096c97cb0",
+      "source": "tests/test_h2g_integrated_declaration_evidence.py; tests/test_h2g_provider_schema_audit.py",
+      "note": "설명서용 최소 합성 예제. Terraform 또는 Provider를 실행하여 얻은 실제 출력이 아님."
+    },
+    {
+      "path": "examples/iac-compare/provider-resource-schema-gap.json",
+      "bytes": 497,
+      "sha256": "777644f427e9ebb793123af05fbd24bbb02b8632aa79e19f96b7a221da3be12d",
+      "source": "tests/test_h2g_integrated_declaration_evidence.py; tests/test_h2g_provider_schema_audit.py",
+      "note": "설명서용 최소 합성 예제. Terraform 또는 Provider를 실행하여 얻은 실제 출력이 아님. 리소스 스키마 버전 불일치를 재현하는 의도적 반례."
+    },
+    {
+      "path": "examples/iac-iam/plan-allow.json",
+      "bytes": 4463,
+      "sha256": "21d851456871d328464641da3b16f2725d98e641a1842e9c58a474e7b92f2c76",
+      "source": "tests/test_iac_iam_policy_composition.py; tests/test_iac_iam_policy_evaluation.py",
+      "note": "설명서용 합성 Plan. 선택한 Inline 정책의 명시적 Deny 유무만 다름."
+    },
+    {
+      "path": "examples/iac-iam/plan-deny.json",
+      "bytes": 4461,
+      "sha256": "ca77a8600b8295f6fa2c7c2701ac8ebaf3a1e69cc2e1a35c4b0326c3ece90e70",
+      "source": "tests/test_iac_iam_policy_composition.py; tests/test_iac_iam_policy_evaluation.py",
+      "note": "설명서용 합성 Plan. 선택한 Inline 정책의 명시적 Deny 유무만 다름."
+    },
+    {
+      "path": "examples/iac-iam/request.json",
+      "bytes": 308,
+      "sha256": "7228281db54101e7cb7cd97ecf6462a57306285763cd8e84da0b5250ee79fbe0",
+      "source": "tests/test_iac_iam_policy_composition.py; tests/test_iac_iam_policy_evaluation.py",
+      "note": "UI 가상 요청 칸에 붙여넣을 합성 요청."
+    },
+    {
+      "path": "examples/iac-iam/selection.json",
+      "bytes": 260,
+      "sha256": "f7ab215e28716be5771de137f712ea57a81cb80087f7ab05bf0089a3915d3631",
+      "source": "tests/test_iac_iam_policy_composition.py; tests/test_iac_iam_policy_evaluation.py",
+      "note": "UI 입력 안내. Plan 업로드 칸에 넣는 파일이 아님."
+    }
+  ]
+}

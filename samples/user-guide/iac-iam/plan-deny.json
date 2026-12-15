@@ -1,0 +1,153 @@
+{
+  "format_version": "1.2",
+  "complete": true,
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_iam_role.selected",
+          "mode": "managed",
+          "type": "aws_iam_role",
+          "name": "selected",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "arn": "arn:aws:iam::123456789012:role/example",
+            "name": "example",
+            "permissions_boundary": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_iam_role_policy.inline",
+          "mode": "managed",
+          "type": "aws_iam_role_policy",
+          "name": "inline",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "role": "example",
+            "policy": "{\"Version\": \"2012-10-17\", \"Statement\": {\"Effect\": \"Deny\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::example-bucket/*\"}}"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_iam_policy.managed",
+          "mode": "managed",
+          "type": "aws_iam_policy",
+          "name": "managed",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "arn": "arn:aws:iam::123456789012:policy/managed",
+            "policy": "{\"Version\": \"2012-10-17\", \"Statement\": {\"Effect\": \"Allow\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::example-bucket/*\"}}"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_iam_role_policy_attachment.link",
+          "mode": "managed",
+          "type": "aws_iam_role_policy_attachment",
+          "name": "link",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "values": {
+            "role": "example",
+            "policy_arn": "arn:aws:iam::123456789012:policy/managed"
+          },
+          "sensitive_values": {}
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "aws_iam_role.selected",
+      "mode": "managed",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "arn": "arn:aws:iam::123456789012:role/example",
+          "name": "example",
+          "permissions_boundary": null
+        },
+        "after_sensitive": {},
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_iam_role_policy.inline",
+      "mode": "managed",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "role": "example",
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": {\"Effect\": \"Deny\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::example-bucket/*\"}}"
+        },
+        "after_sensitive": {},
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_iam_policy.managed",
+      "mode": "managed",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "arn": "arn:aws:iam::123456789012:policy/managed",
+          "policy": "{\"Version\": \"2012-10-17\", \"Statement\": {\"Effect\": \"Allow\", \"Action\": \"s3:GetObject\", \"Resource\": \"arn:aws:s3:::example-bucket/*\"}}"
+        },
+        "after_sensitive": {},
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_iam_role_policy_attachment.link",
+      "mode": "managed",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "role": "example",
+          "policy_arn": "arn:aws:iam::123456789012:policy/managed"
+        },
+        "after_sensitive": {},
+        "after_unknown": {}
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "aws": {
+        "full_name": "registry.terraform.io/hashicorp/aws"
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_iam_role.selected",
+          "mode": "managed",
+          "provider_config_key": "aws"
+        },
+        {
+          "address": "aws_iam_role_policy.inline",
+          "mode": "managed",
+          "provider_config_key": "aws"
+        },
+        {
+          "address": "aws_iam_policy.managed",
+          "mode": "managed",
+          "provider_config_key": "aws"
+        },
+        {
+          "address": "aws_iam_role_policy_attachment.link",
+          "mode": "managed",
+          "provider_config_key": "aws"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "kind": "ALB_BACKENDS",
+  "source_port": 49152,
+  "source": {
+    "address": "module.edge.aws_lb.entry",
+    "subnet": "module.net.aws_subnet.a",
+    "ip": "10.0.1.11"
+  },
+  "assumptions": {
+    "complete_config": true,
+    "complete_nacl_config": true,
+    "complete_routing_config": true,
+    "assume_direct_private": true,
+    "assume_tracked_response": true
+  },
+  "alb_request": {
+    "kind": "ALB_RULE",
+    "address": "module.edge.aws_lb_listener.entry",
+    "host": "fixture.example",
+    "path": "/",
+    "complete_rules": true
+  },
+  "backends": [
+    {
+      "target_group": "module.targets.aws_lb_target_group.web",
+      "binding": "module.app[\"blue\"].aws_ecs_service.web",
+      "destination": {
+        "address": "module.app[\"blue\"].aws_ecs_service.web",
+        "subnet": "module.net.aws_subnet.b",
+        "ip": "10.0.2.21"
+      }
+    },
+    {
+      "target_group": "module.canary.aws_lb_target_group.web",
+      "binding": "module.app[\"blue\"].aws_ecs_service.web",
+      "destination": {
+        "address": "module.app[\"blue\"].aws_ecs_service.web",
+        "subnet": "module.net.aws_subnet.b",
+        "ip": "10.0.2.21"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "principal_arn": "arn:aws:iam::123456789012:role/example",
+  "bucket_account": "123456789012",
+  "action": "s3:GetObject",
+  "resource": "arn:aws:s3:::example-bucket/example-object",
+  "endpoint_id": "vpce-12345678",
+  "endpoint_type": "Gateway",
+  "vpc_id": "vpc-12345678",
+  "secure_transport": true
+}
