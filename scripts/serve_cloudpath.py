@@ -1,5 +1,6 @@
 """Local-only static IaC analysis web application. No AWS or Terraform execution."""
 import argparse
+from errno import EADDRINUSE
 import json
 import secrets
 import signal
@@ -7,11 +8,18 @@ import sys
 from functools import partial
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from urllib.parse import urlsplit
 import base64
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+if __name__ == '__main__':
+    # Worker arguments must refer to the importable module even when launched
+    # through this CLI script.
+    from scripts.serve_cloudpath import main
+    raise SystemExit(main())
+
 from backend.analyzer.forwarding_analyzer import _endpoint, _ip
 from backend.iac.internet_egress import EGRESS_FLAGS, analyze_declared_internet_egress
 from backend.iac.session_projection import evaluate_projected_session, FLAGS
@@ -67,7 +75,7 @@ class AnalysisApp:
               and self.snapshot.get('analysis_restricted') is False
               and any(kind(index[e['resource']]) == 'aws_instance' for e in self.endpoints)):
             self.snapshot = {**self.snapshot, 'iac_egress_available': True}
-        graphs = analyze_graphs(resources)
+        graphs = analyze_graphs(resources, managed_services=self.snapshot.get('iac_common_model', {}).get('managed_services'))
         if self.snapshot.get('input_type') in ('TERRAFORM_PLAN_JSON','AWS_INVENTORY_JSON'):
             # HCL analyzer may synthesize an implicit main table; never assert it for Plan.
             network = graphs['network_graph']
@@ -303,6 +311,9 @@ def run_analysis(app, body, *, path):
         return app.analyze_aws_egress(body)
     elif path == '/api/iac-egress':
         return app.analyze_iac_egress(body)
+    elif path == '/api/trace-path-selection':
+        from backend.iac.trace_path_selection import select_trace_path
+        return select_trace_path(app, body)
     elif path == '/api/aws-peering':
         from backend.aws.peering_web import analyze_peering_upload
         return analyze_peering_upload(body, app.identity)
@@ -368,6 +379,14 @@ def create_server(app, port=8001):
     packet_trace_parts = packet_trace_workspace()
 
     class LocalServer(HTTPServer):
+        allow_reuse_address = sys.platform != 'win32'
+
+        def server_bind(self):
+            # The listener is already a numeric loopback address. HTTPServer's
+            # reverse lookup would contact the host's name service at startup.
+            TCPServer.server_bind(self)
+            self.server_name, self.server_port = self.server_address
+
         def server_close(self):
             try:
                 jobs.clear()
@@ -418,7 +437,7 @@ def create_server(app, port=8001):
             if not self.host_ok() or self.headers.get('Origin') != 'http://' + self.headers.get('Host','') or not secrets.compare_digest(self.headers.get('X-CloudPath-Token',''),app.token):
                 return self.reply(403, {'error':'Local origin/token required'})
             path = urlsplit(self.path).path
-            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/iac-egress', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace', workspace_start, workspace_status, workspace_cancel, *upload_paths):
+            if path not in ('/api/analyze', '/api/aws-analyze', '/api/aws-egress', '/api/iac-egress', '/api/trace-path-selection', '/api/aws-evidence', '/api/upload', '/api/aws-peering', '/api/aws-tgw', '/api/aws-elb', '/api/aws-workload', '/api/aws-rds', '/api/aws-endpoint', '/api/aws-s3', '/api/aws-iam', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace', workspace_start, workspace_status, workspace_cancel, *upload_paths):
                 return self.reply(404, {'error':'Not found'})
             status = 200
             try:
@@ -427,7 +446,7 @@ def create_server(app, port=8001):
                 if not 0 < length <= limit or self.headers.get_content_type() != 'application/json' or self.headers.get('Transfer-Encoding'):
                     raise ValueError('JSON body required within size limit')
                 raw_body = self.rfile.read(length)
-                if path in ('/api/upload', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace', workspace_start, workspace_status, workspace_cancel, *upload_paths):
+                if path in ('/api/upload', '/api/trace-path-selection', '/api/iac-iam-plan', '/api/iac-iam-hcl', '/api/iac-iam-discovery', '/api/iac-iam-pairing', '/api/iac-services', '/api/iac-compare', '/api/path-workspace', workspace_start, workspace_status, workspace_cancel, *upload_paths):
                     from backend.iac.plan_adapter import _read
                     if len(raw_body) != length:
                         raise ValueError('Incomplete JSON body')
@@ -454,6 +473,8 @@ def create_server(app, port=8001):
                     if not isinstance(body, dict):
                         raise ValueError('Workspace request object required')
                     status, result = jobs.calculate(app, body)
+                elif path == '/api/trace-path-selection':
+                    result = run_analysis(app, body, path=path)
                 else:
                     status, result = jobs.calculate(app, body, analysis=partial(run_analysis, path=path))
                 if path in upload_paths:
@@ -473,6 +494,8 @@ def create_server(app, port=8001):
                     return self.reply(400, {'error':str(exc) if isinstance(exc, ValueError) else 'Invalid upload'})
                 if path in ('/api/path-workspace', workspace_start, workspace_status, workspace_cancel):
                     return self.reply(400, {'error':'통합 경로 입력 오류. 현재 지문, 입력 필드와 증거 파일을 확인하세요.'})
+                if path == '/api/trace-path-selection':
+                    return self.reply(400, {'error':'분석 선택 입력 오류. 현재 구성과 양쪽 엔드포인트, 프로토콜과 포트를 확인하세요.'})
                 if path == '/api/iac-compare':
                     return self.reply(400, {'error':'IaC 선언 비교 입력 오류: 파일 형식, 크기, 지원 범위 및 현재 입력 지문을 확인하세요.'})
                 if path == '/api/iac-services':
@@ -503,8 +526,11 @@ def main():
     parser.add_argument('--terraform', action='append', help='Root .tf files (repeat), optional explicit .tfvars, one project .zip, or one Plan/AWS inventory .json')
     parser.add_argument('--project-root', help='Explicit ZIP root directory (relative)')
     parser.add_argument('--project-tfvars', help='Explicit ZIP .tfvars path (relative)')
-    parser.add_argument('--port', type=int, default=8001)
+    parser.add_argument('--port', type=int, default=8001,
+                        help='Local loopback port (default: 8001). Use 0 for a temporary test port.')
     args = parser.parse_args()
+    if not 0 <= args.port <= 65535:
+        parser.error('--port는 0~65535 범위의 정수여야 합니다.')
     paths = [Path(p).resolve() for p in (args.terraform or [ROOT/'samples/terraform/session_demo.tf'])]
     if len(paths)>MAX_FILES or any(p.suffix not in ('.tf','.tfvars','.json','.zip') or not p.is_file() for p in paths) or sum(p.stat().st_size for p in paths)>MAX_BYTES:
         parser.error('Select root .tf files and optional explicit .tfvars, or one Plan/AWS inventory .json, total <=5 MiB')
@@ -512,7 +538,14 @@ def main():
         app = load_web_app([{'name':p.name,'content_base64':base64.b64encode(p.read_bytes()).decode('ascii')} for p in paths], **{k:v for k,v in {'root':args.project_root,'tfvars':args.project_tfvars}.items() if v is not None})
     except ValueError as exc:
         parser.error(str(exc))
-    with create_server(app,args.port) as server:
+    try:
+        local_server = create_server(app, args.port)
+    except OSError as error:
+        if error.errno != EADDRINUSE and getattr(error, 'winerror', None) != 10048:
+            raise
+        parser.exit(1, f'로컬 포트 {args.port}이(가) 이미 사용 중입니다. '
+                       '포트를 비우거나 --port로 다른 고정 포트를 지정하세요.\n')
+    with local_server as server:
         stopping = False
 
         def stop(_signum, _frame):
@@ -529,5 +562,3 @@ def main():
         finally:
             for signum, previous in handlers.items():
                 signal.signal(signum, previous)
-
-if __name__ == '__main__': main()

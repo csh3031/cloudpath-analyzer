@@ -58,7 +58,7 @@ PLAN_STATES = {'PLANNED_VALUE', 'UNKNOWN_AFTER_APPLY', 'SENSITIVE', 'NOT_PROVIDE
                'UNRESOLVED_REFERENCE_OR_VALUE', 'AMBIGUOUS'}
 
 
-def project_common_model(resources, *, source, provenance=()):
+def project_common_model(resources, *, source, provenance=(), flattened_module_references=False):
     if source not in ('TERRAFORM_HCL', 'TERRAFORM_PLAN_JSON', 'AWS_INVENTORY_JSON'):
         raise ValueError('Unsupported common IaC evidence source')
     plan = source == 'TERRAFORM_PLAN_JSON'
@@ -143,7 +143,7 @@ def project_common_model(resources, *, source, provenance=()):
         result['iam_declarations'] = iam
     if not plan:
         from backend.iac.managed_services import project_hcl_services
-        services = project_hcl_services(resources)
+        services = project_hcl_services(resources, flattened_module_references=flattened_module_references)
         if services['resources']:
             result['managed_services'] = services
     return result

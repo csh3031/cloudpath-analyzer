@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import re
 from signal import SIGINT, SIGTERM
+import socket
 import subprocess
 import sys
 from time import monotonic, sleep
@@ -12,6 +13,21 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_server_binds_numeric_loopback_without_resolving_a_name(monkeypatch):
+    from scripts.serve_cloudpath import create_server
+
+    def unexpected_lookup(*args, **kwargs):
+        pytest.fail('Analyzer must start without a system name lookup')
+
+    for resolver in ('getfqdn', 'gethostbyaddr', 'getaddrinfo'):
+        monkeypatch.setattr(socket, resolver, unexpected_lookup)
+
+    with create_server(object(), 0) as server:
+        assert server.server_name == '127.0.0.1'
+        assert server.server_port > 0
+        assert server.server_address == ('127.0.0.1', server.server_port)
 
 
 @pytest.mark.parametrize('signum', [SIGINT, SIGTERM])
@@ -48,3 +64,17 @@ def test_cli_stops_and_accepts_restart_on_same_port(tmp_path, signum):
                 process.wait(timeout=5)
     assert snapshots[0]['input_identity'] == snapshots[1]['input_identity']
     assert snapshots[0]['token'] != snapshots[1]['token']
+
+
+def test_cli_reports_fixed_port_collision():
+    with socket.socket() as holder:
+        holder.bind(('127.0.0.1', 0))
+        holder.listen()
+        port = holder.getsockname()[1]
+        result = subprocess.run(
+            [sys.executable, '-B', '-m', 'scripts.serve_cloudpath', '--port', str(port)],
+            cwd=ROOT, capture_output=True, text=True, timeout=10,
+        )
+    assert result.returncode == 1
+    assert str(port) in result.stderr and '--port' in result.stderr
+    assert 'http://localhost:' not in result.stdout

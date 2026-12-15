@@ -1,5 +1,6 @@
 """Value-minimized planned configuration, never a deployed service verdict."""
 import json
+import re
 from backend.models.service_config import (valid_port, supported_listener, supported_target, awsvpc_tcp_mapping,
     RDS_ENGINES, RDS_CLUSTER_ENGINES, ENDPOINT_TYPES, ECS_LAUNCH_TYPES)
 
@@ -42,6 +43,25 @@ def _valid(rule, value):
     if rule is COUNT:
         return type(value) is int and 0 <= value <= 1000000
     return type(value) is str and len(value)<=64 and value in rule
+
+
+def allowed_hcl_config_value(kind, path, value):
+    """Bound resolved HCL values used by managed-service projections."""
+    # These declarations are needed to qualify a module cluster. They do not
+    # enter the value-minimized configuration projection below.
+    if kind == 'aws_eks_cluster' and type(value) is str:
+        if path == ('name',):
+            return bool(re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,99}', value, re.ASCII))
+        if path == ('version',):
+            return bool(re.fullmatch(r'1\.[1-9][0-9]{0,2}', value, re.ASCII))
+    if len(path) == 1:
+        field = path[0]
+    elif len(path) == 3 and type(path[1]) is int:
+        field = f'{path[0]}.{path[2]}'
+    else:
+        return False
+    rule = SCHEMAS.get(kind, {}).get(field)
+    return rule is not None and _valid(rule, value)
 
 
 def normalize(kind, attrs, state, *, restricted=False):

@@ -5,6 +5,7 @@ import math
 import re
 
 from backend.models.infrastructure import InfrastructureResource
+from backend.iac.resource_address import ipv4_cidr_instance_suffix
 
 RESOURCE_CATEGORIES = {
     "aws_vpc": ("network", "vpc"),
@@ -159,6 +160,7 @@ def resources_from_document(terraform_data):
 # H2a: deliberately small literal subset. Do not execute HCL expressions,
 # invoke Terraform/providers, interpolate text or resolve filesystem paths.
 _VAR = re.compile(r'\$\{\s*var\.([A-Za-z_][\w-]*)\s*\}', re.ASCII)
+_EACH_VALUE = re.compile(r'\$\{\s*each\.value\s*\}', re.ASCII)
 _MISSING = object()
 _VAR_KEYS = {'default', 'type', 'description', 'sensitive', 'nullable', '__is_block__'}
 _NETWORK_TYPES = set(RESOURCE_CATEGORIES) | {
@@ -1006,12 +1008,21 @@ def _var_value(spec, raw):
     name = constraint.strip()
     if name.startswith('${') and name.endswith('}'):
         name = name[2:-1].strip()
+    if name == 'any':
+        # Keep the resolved Terraform input shape without type conversion.
+        return value
     matches = {'string': type(value) is str, 'number': type(value) in (int, float),
                'bool': type(value) is bool}
     if matches.get(name, False):
         return value
     if re.fullmatch(r'set\s*\(\s*string\s*\)', name) and type(value) is list and all(type(x) is str for x in value):
         return frozenset(value)
+    if (re.fullmatch(r'map\s*\(\s*any\s*\)', name) and type(value) is dict and value
+            and all(type(item) is str for item in value.values())):
+        return value
+    if (re.fullmatch(r'list(?:\s*\(\s*any\s*\))?', name) and type(value) is list and value
+            and all(type(item) is str for item in value)):
+        return value
     collection = re.fullmatch(r'(list|map)\s*\(\s*(string|number|bool)\s*\)', name)
     if collection:
         kind, primitive = collection.groups()
@@ -1024,7 +1035,7 @@ def _var_value(spec, raw):
 
 
 def _allowed_value(resource_type, path, value):
-    """Expand only bounded network literals, not arbitrary/secret attributes."""
+    """Expand only allowlisted configuration literals."""
     if not path:
         return False
     # Prefix lists are declaration evidence only. Do not add them to the
@@ -1038,7 +1049,8 @@ def _allowed_value(resource_type, path, value):
         try: return type(value) is str and '/' in value and '%' not in value and bool(ipaddress.ip_network(value,strict=True))
         except ValueError: return False
     if resource_type not in _NETWORK_TYPES:
-        return False
+        from backend.iac.managed_service_config import allowed_hcl_config_value
+        return allowed_hcl_config_value(resource_type, path, value)
     if len(path) >= 3 and path[0] in _RULE_BLOCKS and type(path[1]) is int:
         slot = path[2:]
     else:
@@ -1091,7 +1103,8 @@ def _allowed_value(resource_type, path, value):
     return False
 
 
-def resolve_root_documents(documents, overrides=None, *, expand_repetitions=False, _scope_export=None, _inactive_export=None):
+def resolve_root_documents(documents, overrides=None, *, expand_repetitions=False, _scope_export=None,
+                           _inactive_export=None, _association_subnet_keys=None):
     """Resolve a bounded pure expression subset in a submitted root document set.
 
     Pure transformation: returned documents are new objects, inputs untouched.
@@ -1187,7 +1200,7 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                     if match:
                         address, expression, attribute = match.groups()
                         key = safe_evaluate('${' + expression + '}')
-                        suffix = instance_suffix(key)
+                        suffix = instance_suffix(key, address.split('.', 1)[0])
                         # References are still symbolic; never claim runtime values.
                         if suffix is not None:
                             return '${' + address + suffix + '.' + attribute + '}'
@@ -1213,11 +1226,13 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                     count += 1
                     return candidate
         return value
-    def instance_suffix(key):
+    def instance_suffix(key, resource_type):
         if type(key) is int and 0 <= key < 300:
             return f'[{key}]'
         if type(key) is str and re.fullmatch(r'[A-Za-z0-9_-]{1,64}', key, re.ASCII):
             return '["' + key + '"]'
+        if resource_type in ('aws_subnet', 'aws_route_table_association') and _scope_export is not None:
+            return ipv4_cidr_instance_suffix(key)
         return None
 
     # Dynamic blocks are atomic per resource: leave the original marker if any
@@ -1320,6 +1335,7 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                         raise ValueError('Duplicate Terraform resource IDs (declarations)')
                     declarations.add(base)
                     choices = None
+                    association_input = None
                     if expand_repetitions and isinstance(attrs, dict) and base[0] in _NETWORK_TYPES:
                         if 'count' in attrs and 'for_each' not in attrs:
                             n = safe_evaluate(attrs['count'])
@@ -1329,8 +1345,17 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                             mapping = safe_evaluate(attrs['for_each'])
                             if type(mapping) is frozenset:
                                 mapping = {v:v for v in mapping}
-                            if type(mapping) is dict and all(instance_suffix(k) is not None for k in mapping):
+                            if type(mapping) is dict and all(instance_suffix(k, base[0]) is not None for k in mapping):
                                 choices = [(k, {('each', 'key'): k, ('each', 'value'): mapping[k]}) for k in sorted(mapping)]
+                            elif (mapping is _MISSING and _association_subnet_keys
+                                  and base[0] == 'aws_route_table_association'
+                                  and type(attrs['for_each']) is str and type(attrs.get('subnet_id')) is str
+                                  and _EACH_VALUE.fullmatch(attrs['subnet_id'])):
+                                argument = _VAR.fullmatch(attrs['for_each'])
+                                keys = _association_subnet_keys.get(argument[1]) if argument else None
+                                if keys and all(instance_suffix(key, base[0]) is not None for key in keys):
+                                    association_input = argument[1]
+                                    choices = [(key, {('each', 'key'): key}) for key in sorted(keys)]
                     if choices is None:
                         blocks.append({typ: {name: expand_dynamic(attrs, base[0]) if expand_repetitions and isinstance(attrs, dict) and not any(k in attrs for k in ('count','for_each')) else walk(attrs, base[0])}})
                         total_instances += 1
@@ -1347,6 +1372,10 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                         if total_instances + len(choices) > 300:
                             raise ValueError('Expanded Terraform resource limit: 300')
                         body = {k:v for k,v in attrs.items() if k not in ('count','for_each')}
+                        if association_input is not None:
+                            # Freeze the key in scope, then let the module pass
+                            # bind the opaque subnet ID in its typed field.
+                            body['subnet_id'] = '${var.' + association_input + '[each.key]}'
                         if expanded_bytes + len(json.dumps(body, ensure_ascii=True)) * len(choices) > 5 * 1024 * 1024:
                             raise ValueError('Expanded Terraform attributes exceed 5 MiB')
                         for key, scope in choices:
@@ -1356,7 +1385,7 @@ def resolve_root_documents(documents, overrides=None, *, expand_repetitions=Fals
                                 expanded_bytes += len(json.dumps(result, ensure_ascii=True))
                                 if expanded_bytes > 5 * 1024 * 1024:
                                     raise ValueError('Expanded Terraform attributes exceed 5 MiB')
-                                blocks.append({typ: {base[1]+instance_suffix(key): result}})
+                                blocks.append({typ: {base[1]+instance_suffix(key, base[0]): result}})
                             finally:
                                 iteration.clear()
                         total_instances += len(choices)

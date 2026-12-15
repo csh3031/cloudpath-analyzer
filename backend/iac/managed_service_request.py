@@ -6,12 +6,15 @@ session. Raw request, policy, conditions and native identifiers stay local.
 import json
 import re
 from backend.aws.alb_rule_evidence import HOST, PATH, _condition
-from backend.aws.s3_authorization_evidence import ASSERTIONS, analyze_s3_authorization
+from backend.aws.s3_authorization_evidence import ASSERTIONS, BUCKET, analyze_s3_authorization
+from backend.iac.managed_service_config import ecs_mapping_status
 from backend.iac.managed_service_paths import _linked, _value, _LISTENERS, _RULES
 from backend.iac.resource_address import resource_kind
 from backend.models.service_config import valid_port
 
 _REGIONAL_S3 = re.compile(r'com\.amazonaws\.[a-z]{2}(?:-[a-z0-9]+)+-[1-9][0-9]*\.s3', re.ASCII)
+_S3_CONTEXT_FIELDS = {('aws_s3_bucket', 'bucket'): BUCKET, ('aws_s3_bucket_policy', 'bucket'): BUCKET,
+                      ('aws_vpc_endpoint', 'service_name'): _REGIONAL_S3}
 _REQUEST_FIELDS = {
     'S3_POLICY': {'kind', 'address', 'request'},
     'S3_POLICY_PAIR': {'kind', 'address', 'bucket_policy', 'request'},
@@ -59,6 +62,11 @@ def _normalize_policy(value, source):
     return (_normalize_hcl if source == 'TERRAFORM_HCL' else _normalize)(value)
 
 
+def allowed_s3_context_literal(kind, field, value):
+    pattern = _S3_CONTEXT_FIELDS.get((kind, field))
+    return pattern is not None and isinstance(value, str) and len(value) <= 128 and bool(pattern.fullmatch(value))
+
+
 def _relation_target(row, path):
     relation = next((rel for rel in row['relationships'] if rel['path'] == path), None)
     if relation and relation['evidence'] != 'NOT_ESTABLISHED' and len(relation['targets']) == 1:
@@ -77,11 +85,18 @@ def _s3_pair(req, out, index, raw, state, restricted, source, known):
     bucket_name = request['resource'].removeprefix('arn:aws:s3:::').split('/', 1)[0]
     bucket_reason = 'BUCKET_ATTACHMENT_UNCONFIRMED'
     if bucket is not None and state(bucket, 'bucket') == known:
-        bucket_reason = None if raw[bucket]['bucket'] == bucket_name else 'BUCKET_REQUEST_SCOPE_MISMATCH'
-        if bucket_reason is None and any(
-                row['kind'] == 'aws_s3_bucket_policy' and row['address'] != req['bucket_policy']
-                and _relation_target(row, 'bucket') == bucket for row in index.values()):
+        if raw[bucket]['bucket'] != bucket_name:
+            bucket_reason = 'BUCKET_REQUEST_SCOPE_MISMATCH'
+        elif any(row['kind'] == 'aws_s3_bucket' and addr != bucket and state(addr, 'bucket') == known
+                 and raw[addr]['bucket'] == bucket_name for addr, row in index.items()):
+            bucket_reason = 'DUPLICATE_BUCKET_DECLARATION'
+        elif any(row['kind'] == 'aws_s3_bucket_policy' and addr != req['bucket_policy']
+                 and (_relation_target(row, 'bucket') == bucket or
+                      (state(addr, 'bucket') == known and raw[addr]['bucket'] == bucket_name))
+                 for addr, row in index.items()):
             bucket_reason = 'DUPLICATE_BUCKET_POLICY_ATTACHMENT'
+        else:
+            bucket_reason = None
     endpoint_reason = 'S3_ENDPOINT_DECLARATION_UNCONFIRMED'
     endpoint_address = req['address']
     if vpc is not None and state(endpoint_address, 'service_name') == known:
@@ -161,7 +176,36 @@ def _condition_states(conditions,host,path):
     return states
 
 
-def _bindings(targets, rows, index, raw, state, restricted, known):
+def _ecs_binding_port(row, target, relation, index, raw, state, resolve, known):
+    address = row['address']
+    task = _linked(row, 'task_definition', index)
+    checks = {check['check']: check['status'] for check in row['configuration_checks']}
+    if (not task or checks.get('ECS_AWSVPC_PROFILE') != 'SUPPORTED_CONFIG_CANDIDATE'
+            or state(address, 'load_balancer') != known or state(task['address'], 'container_definitions') != known):
+        return None
+    blocks = raw[address].get('load_balancer')
+    if not isinstance(blocks, list) or not 1 <= len(blocks) <= 5:
+        return None
+    by_group = {}
+    for block in blocks:
+        value = block.get('target_group_arn') if isinstance(block, dict) else None
+        if not isinstance(value, str):
+            return None
+        group = resolve(address, value, ('aws_lb_target_group', 'aws_alb_target_group'), ('arn', 'id'))
+        if not group or group in by_group:
+            return None
+        by_group[group] = block
+    if by_group.keys() != set(relation['targets']) or target not in by_group:
+        return None
+    binding = by_group[target]
+    port = binding.get('container_port')
+    if (valid_port(port) and ecs_mapping_status({'load_balancer': [binding]}, raw[task['address']], port)
+            == 'SUPPORTED_CONFIG_CANDIDATE'):
+        return task['address'], port
+    return None
+
+
+def _bindings(targets, rows, index, raw, state, restricted, resolve, known):
     """Connect only explicit target declarations; never assume target membership,
     assigned IP, target health or complete inventory. Keep unsupported branches open.
     """
@@ -176,17 +220,17 @@ def _bindings(targets, rows, index, raw, state, restricted, known):
             if not rel or rel['evidence']=='NOT_ESTABLISHED':
                 unresolved+=1;continue
             if a not in rel['targets']:continue
-            if len(rel['targets'])!=1 or restricted(addr):unresolved+=1;continue
+            if restricted(addr):unresolved+=1;continue
             if kind=='aws_ecs_service':
-                task=_linked(row,'task_definition',index);port=_value(row,'load_balancer.container_port')
-                checks={c['check']:c['status'] for c in row['configuration_checks']}
-                if target_type!='ip' or not task or not valid_port(port) or port!=_value(tg,'port') or any(checks.get(k)!='SUPPORTED_CONFIG_CANDIDATE' for k in ('ECS_AWSVPC_PROFILE','ECS_EXPLICIT_TCP_MAPPING_PROFILE')):
+                binding = _ecs_binding_port(row, a, rel, index, raw, state, resolve, known)
+                if target_type!='ip' or not binding or binding[1]!=_value(tg,'port'):
                     unresolved+=1;continue
-                candidates.append({'kind':'ECS_SERVICE_DECLARATION','address':addr,'task_definition':task['address'],'port':port})
+                task, port = binding
+                candidates.append({'kind':'ECS_SERVICE_DECLARATION','address':addr,'task_definition':task,'port':port})
             else:
                 member=next((x for x in row['relationships'] if x['path']=='target_id'),None)
                 port=raw[addr].get('port')
-                if target_type!='instance' or not member or member['evidence']=='NOT_ESTABLISHED' or len(member['targets'])!=1 or resource_kind(member['targets'][0])!='aws_instance' or state(addr,'port')!=known or not valid_port(port):
+                if len(rel['targets'])!=1 or target_type!='instance' or not member or member['evidence']=='NOT_ESTABLISHED' or len(member['targets'])!=1 or resource_kind(member['targets'][0])!='aws_instance' or state(addr,'port')!=known or not valid_port(port):
                     unresolved+=1;continue
                 candidates.append({'kind':'INSTANCE_ATTACHMENT_DECLARATION','address':addr,'target_address':member['targets'][0],'port':port})
         result.append({'target_group':a,'bindings':candidates,'unresolved_binding_count':unresolved,
@@ -195,7 +239,7 @@ def _bindings(targets, rows, index, raw, state, restricted, known):
     return result
 
 
-def evaluate_request(req,rows,raw,state,restricted,source,*,context_complete=True):
+def evaluate_request(req,rows,raw,state,restricted,source,resolve,*,context_complete=True):
     index={r['address']:r for r in rows}; a=req['address']; selected=index.get(a)
     out={'schema':'cloudpath-iac-managed-service-request-v1','source':source,'layer':'PLANNED',
          'request_basis':'EXPLICIT_HYPOTHETICAL_ASSERTION','address':a if selected else None,
@@ -265,7 +309,7 @@ def evaluate_request(req,rows,raw,state,restricted,source,*,context_complete=Tru
     if forward.get('status')!='FORWARD_CONFIGURATION_CANDIDATE':return stop('SELECTED_FORWARDING_UNRESOLVED')
     targets=[t for t in forward['targets'] if t['weight_status']!='ZERO_WEIGHT']
     return dict(out,status='FORWARD_CONFIGURATION_CANDIDATE',reason='ASSERTED_RULE_SET_ONLY',targets=targets,
-                path_bindings=_bindings(targets,rows,index,raw,state,restricted,known))
+                path_bindings=_bindings(targets,rows,index,raw,state,restricted,resolve,known))
 
 
 def evaluate_hcl_service_request(resources,request_raw):

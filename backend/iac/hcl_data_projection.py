@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import re
-from backend.iac.terraform_parser import clean_value, _var_value, _MISSING
+from backend.iac.terraform_parser import clean_value, resolve_root_documents, _var_value, _MISSING
 from backend.iac.provider_binding_evidence import _labels, _reference
 from backend.iac.explicit_plan_context import ALIAS, DATA_FIELDS, REGION, AWS
 from backend.iac.explicit_plan_modules import instances
@@ -25,6 +25,7 @@ _NAME = r'[A-Za-z_][A-Za-z0-9_-]{0,127}'
 _INDEX = r'(?:\[(?:0|[1-9][0-9]{0,9}|"[A-Za-z0-9_-]{1,64}")\])?'
 _DATA = re.compile(r'\$\{(data\.(aws_vpc|aws_subnet|aws_security_group)\.'+_NAME+_INDEX+r')\.id\}', re.ASCII)
 _VAR = re.compile(r'\$\{var\.('+_NAME+r')\}', re.ASCII)
+_REGION_REFERENCE = re.compile(r'\$\{((?:var|local)\.' + _NAME + r')\}', re.ASCII)
 _ROOT = re.compile(r'aws_[A-Za-z0-9_]+\.'+_NAME, re.ASCII)
 
 
@@ -278,16 +279,23 @@ def _scope_data(docs, root, cr, evidence_rows, prefix, decl_prefix, pk, variable
             {decl_prefix+a for a in declared}, parent_inputs)
 
 
-def _comparison_provider(docs, doc):
+def _comparison_provider(docs, doc, overrides):
     """Identify the sole used partition with every root alias corroborated."""
     hcl = {}
+    scope = []
     for name, body in (row for d in docs for row in _labels(d.get('provider', []))):
         _need(name == 'aws' and not set(body)-{'region', 'alias', '__is_block__'})
         alias, region = clean_value(body.get('alias', '')), clean_value(body.get('region'))
+        reference = _REGION_REFERENCE.fullmatch(region) if type(region) is str else None
+        if reference:
+            if not scope:
+                resolve_root_documents(docs, overrides, _scope_export=scope)
+            region = scope[0](region)
+        expression = {'references': [reference[1]]} if reference else {'constant_value': region}
         _need(type(alias) is str and alias not in hcl and
               ('alias' not in body or bool(ALIAS.fullmatch(alias))) and
-              type(region) is str and REGION.fullmatch(region))
-        hcl[alias] = region
+              type(region) is str and len(region) <= 64 and REGION.fullmatch(region))
+        hcl[alias] = region, expression
     configuration = doc['configuration']
     providers = configuration['provider_config']
     _need(0 < len(providers) <= 32)
@@ -296,7 +304,7 @@ def _comparison_provider(docs, doc):
         alias = provider.get('alias', '')
         _need(provider['full_name'] == AWS and provider.get('module_address', '') == '' and
               alias in hcl and alias not in aliases and
-              _same(provider['expressions'], {'region': {'constant_value': hcl[alias]}}))
+              _same(provider['expressions'], {'region': hcl[alias][1]}))
         aliases[alias] = key
     _need(set(hcl) == set(aliases))
     used = set()
@@ -307,7 +315,9 @@ def _comparison_provider(docs, doc):
         scopes.extend(call['module'] for call in scope.get('module_calls', {}).values())
     _need(len(used) == 1 and used <= set(providers))
     key = next(iter(used))
-    return key, providers[key].get('alias', '')
+    alias = providers[key].get('alias', '')
+    region, expression = hcl[alias]
+    return key, alias, region, 'references' in expression
 
 
 def project_supplied_root_data(project, selected, entries, plan, raw, doc, evidence, *, tfvars=None):
@@ -340,14 +350,19 @@ def project_supplied_root_data(project, selected, entries, plan, raw, doc, evide
         stage='DECLARED_PROVIDER_AND_ADDRESSES'
         docs=project[selected]
         _need(not any(any(k in d for k in ('moved','removed','import','ephemeral','check','action')) for d in docs))
-        pk, alias = _comparison_provider(docs, doc)
+        stage='DATA_SELECTOR_AND_INSTANCE_EVIDENCE'
+        variable_values,overrides=_selector_variables(docs,items,doc,[v.get('id') for _,v in _blocks(docs,'data').values()])
+        stage='DECLARED_PROVIDER_AND_ADDRESSES'
+        pk, alias, region, input_region = _comparison_provider(docs, doc, overrides)
         cfg=doc['configuration']
         unused = len(cfg['provider_config']) - 1
-        if unused:
-            # Re-run the normal Plan gates against a transient provider subset.
+        if unused or input_region:
+            # Re-run the normal Plan gates with the corroborated provider and
+            # its explicit region from the same submitted HCL and Plan inputs.
             # The original Plan and its standalone admission stay unchanged.
             from backend.iac.plan_adapter import load_plan
-            scoped = {**doc, 'configuration': {**cfg, 'provider_config': {pk: cfg['provider_config'][pk]}}}
+            provider = {**cfg['provider_config'][pk], 'expressions': {'region': {'constant_value': region}}}
+            scoped = {**doc, 'configuration': {**cfg, 'provider_config': {pk: provider}}}
             scoped_plan = load_plan(json.dumps(scoped).encode('utf-8'))
             _need(scoped_plan[0] == plan[0])
             plan = scoped_plan
@@ -359,7 +374,6 @@ def project_supplied_root_data(project, selected, entries, plan, raw, doc, evide
         rows={r['address']:r for r in evidence['rows']}
         _need(len(rows)==len(evidence['rows']) and all(r['status']=='DECLARATION_MATCH' and not set(r['findings'])-{'DATA_SOURCE_VALUE_NOT_OBSERVED','NESTED_BLOCK_SEMANTICS_NOT_CHECKED'} and r['hcl_schema_comparison']=='STATIC_TEMPLATE_FIELD_EVIDENCE_ONLY' and not r['hcl_template_findings'] and r['schema_comparison']=='TOP_LEVEL_FIELD_NAMES_MATCH' for r in rows.values()))
         stage='DATA_SELECTOR_AND_INSTANCE_EVIDENCE'
-        variable_values,overrides=_selector_variables(docs,items,doc,[v.get('id') for _,v in _blocks(docs,'data').values()])
         nested=bool(root.get('child_modules') or cr.get('module_calls') or module_blocks(docs,'module'))
         if nested:
             _need(len(entries)==1 and entries[0]['name'].endswith('.zip') and ps.get('plan_module_evidence',{}).get('status')=='SUPPLIED_STATIC_MODULE_INSTANCE_SET_MATCH')
@@ -372,11 +386,11 @@ def project_supplied_root_data(project, selected, entries, plan, raw, doc, evide
             if prefix:
                 _need(not any(d.get('provider') for d in local))
             else:
-                if unused:
+                if unused or input_region:
                     for document in local:
                         if 'provider' in document:
                             document['provider'] = [
-                                {name: body} for name, body in _labels(document['provider'])
+                                {name: {**body, 'region': region}} for name, body in _labels(document['provider'])
                                 if clean_value(body.get('alias', '')) == alias
                             ]
                 _need(all(((_reference(v['provider']) if 'provider' in v else '')==alias) for _,v in (*_blocks(local,'resource').values(),*_blocks(local,'data').values())))
@@ -425,6 +439,8 @@ def project_supplied_root_data(project, selected, entries, plan, raw, doc, evide
         if selector_count[0]:out['corroborated_selector_variables']=selector_count[0]
         if unused:
             out['unused_corroborated_provider_configurations'] = unused
+        if input_region:
+            out['provider_region_input'] = 'CORROBORATED_DECLARED_INPUT'
         return out,derived,plan
     except (ValueError,TypeError,KeyError,AttributeError,IndexError,RecursionError):
         out['restriction_stage']=stage

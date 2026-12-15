@@ -8,6 +8,23 @@ CloudPath는 로컬 단일 사용자 분석기입니다. 기본 입력은 원본
 
 독립 AWS Collector는 별도 승인·최소 권한·읽기 전용의 기존 예외이며 원격 Module 조회의 예외가 아닙니다. Analyzer에서 Terraform, Provider, 스크립트, 실제 패킷 및 외부 API를 실행하지 않습니다.
 
+## 로컬 앱 실행
+
+팀에서 같은 주소를 안내하려면 각자의 PC에서 `http://127.0.0.1:18080/`을 사용합니다. Native에서 실행 옵션을 생략하면 기존 기본 포트 8001을 사용합니다.
+
+```bash
+python scripts/serve_cloudpath.py --port 18080
+```
+
+Docker에서는 패키지의 `compose.yaml`과 로컬 이미지를 사용합니다. Compose 기본 포트는 18080입니다. 포트를 바꿀 때는 프로젝트의 `.env` 또는 쉘에 `CLOUDPATH_PORT=18110`처럼 지정한 뒤 Compose를 다시 올리고 중계기를 다시 시작합니다. 중계기는 실행 중인 컨테이너의 포트를 사용합니다.
+
+```bash
+docker compose -p cloudpath-local -f compose.yaml up -d
+python scripts/docker_loopback.py --compose compose.yaml --project cloudpath-local
+```
+
+포트가 이미 사용 중이면 오류가 표시됩니다. 지정 포트를 비우거나 팀에서 사용할 다른 고정 포트를 정해 실행합니다. Docker를 종료하려면 중계기 터미널에서 Ctrl+C를 누른 다음 `docker compose -p cloudpath-local -f compose.yaml down`을 실행합니다. 접속 범위는 이 앱을 실행한 PC의 loopback입니다.
+
 ## 프로젝트 사용 방법
 
 1. 분석할 .tf 및 필요한 .tfvars만 원본 폴더 구조 그대로 ZIP으로 압축합니다. State, 키, 자격증명, 비밀값, 환경 파일, .git, .terraform, 실행 파일, 불필요한 파일은 제외합니다. 파일 이름 필터는 모든 민감정보 탐지를 보장하지 않으므로 .tf/.tfvars 안의 비밀값도 사용자 측에서 제거해야 합니다.

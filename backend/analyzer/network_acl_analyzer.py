@@ -7,6 +7,7 @@ from ipaddress import ip_network, ip_address
 from backend.models.diagnostics import PolicyCheck, PolicyObservation
 
 ACL_TYPES = {'aws_network_acl', 'aws_default_network_acl'}
+ACL_ASSOCIATION_TYPES = ACL_TYPES | {'aws_network_acl_association'}
 
 def kind(r): return resource_kind(r.id)
 def dynamic(a): return any(k in a for k in ('count', 'for_each', 'dynamic'))
@@ -50,6 +51,10 @@ def endpoint(index, rid, address):
             vals=a[key]
             if not isinstance(vals,list) or address not in [addr(v) for v in vals]: return None
     return subnet, vpc
+
+def association_inputs(resources):
+    """Retain every ACL declaration and association, including unresolved ones."""
+    return tuple(resource for resource in resources if kind(resource) in ACL_ASSOCIATION_TYPES)
 
 def association(resources, subnet, vpc):
     """Return ACL, or implicit default marker, or reason for uncertainty."""

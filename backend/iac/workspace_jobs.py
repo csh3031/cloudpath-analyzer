@@ -2,14 +2,18 @@
 
 import json
 import multiprocessing
+from pickle import PickleError
 import secrets
+import sys
 from threading import Lock, Thread, Timer
 from time import monotonic
 
 from backend.iac.upload_snapshot import MAX_BODY
+from backend.iac.workspace_process import ScriptWorker
 
 TIME_LIMIT = 60
 RESULT_LIMIT = MAX_BODY
+USE_SCRIPT_WORKER = sys.platform == 'win32'
 
 
 def _calculate(sender, app, body, *, analysis=None, result_limit=RESULT_LIMIT):
@@ -30,6 +34,51 @@ def _calculate(sender, app, body, *, analysis=None, result_limit=RESULT_LIMIT):
         sender.send_bytes(data)
 
 
+def _receive_request(request, sender, calculate):
+    # The sending end is private to the parent. The browser only supplies JSON
+    # values, which the parent serializes along with its own app and function.
+    with sender:
+        try:
+            with request:
+                app, body, options = request.recv()
+        except (EOFError, OSError, PickleError):
+            return
+        calculate(sender, app, body, **options)
+
+
+def _start_spawn_worker(app, body, options, result_limit):
+    context = multiprocessing.get_context('spawn')
+    receiver, sender = context.Pipe(duplex=False)
+    try:
+        request, writer = context.Pipe(duplex=False)
+    except BaseException:
+        receiver.close()
+        sender.close()
+        raise
+
+    def close_channels():
+        receiver.close()
+        writer.close()
+
+    try:
+        process = context.Process(target=_receive_request, args=(request, sender, _calculate), daemon=True)
+        process.start()
+    except BaseException:
+        close_channels()
+        raise
+    finally:
+        request.close()
+        sender.close()
+
+    def read_result():
+        with receiver:
+            with writer:
+                writer.send((app, body, options))
+            return receiver.recv_bytes(result_limit)
+
+    return process, read_result, close_channels
+
+
 class WorkspaceJobs:
     def __init__(self, *, result_limit=RESULT_LIMIT):
         self.job = None
@@ -44,7 +93,7 @@ class WorkspaceJobs:
         """Use the same worker limit for a caller that expects a single response."""
         deadline = monotonic() + TIME_LIMIT
         with self.lock:
-            status, answer = self._start(app, body, analysis=analysis)
+            status, answer = self._start(app, body, analysis=analysis, deadline=deadline)
             if status != 202:
                 return status, answer
             reader = self.job[2]
@@ -71,44 +120,43 @@ class WorkspaceJobs:
                 return 504, {'error': message}
             return status, result
 
-    def _start(self, app, body, *, analysis=None):
+    def _start(self, app, body, *, analysis=None, deadline=None):
         if self.job is not None:
             return 409, {'error': '서버에서 처리 중인 분석이 있습니다.'}
         if analysis is None and body.get('input_identity') != app.identity:
             return 400, {'error': '현재 입력 지문을 확인하세요.'}
-        context = multiprocessing.get_context('spawn')
-        receiver, sender = context.Pipe(duplex=False)
+        if deadline is None:
+            deadline = monotonic() + TIME_LIMIT
         options = {} if analysis is None else {'analysis': analysis}
         if self.result_limit != RESULT_LIMIT:
             options['result_limit'] = self.result_limit
-        process = context.Process(target=_calculate, args=(sender, app, body), kwargs=options, daemon=True)
-        try:
-            process.start()
-        except BaseException:
-            receiver.close()
-            sender.close()
-            raise
-        sender.close()
+        if USE_SCRIPT_WORKER:
+            process = ScriptWorker()
+            close_channels = process.close
+
+            def read_result():
+                return process.exchange((_calculate, app, body, options), self.result_limit)
+        else:
+            process, read_result, close_channels = _start_spawn_worker(app, body, options, self.result_limit)
         token = secrets.token_hex(16)
         result = []
 
-        def receive():
-            with receiver:
-                try:
-                    result.append(json.loads(receiver.recv_bytes(self.result_limit)))
-                except (EOFError, OSError, ValueError):
-                    result.append({'state': 'failed'})
+        def exchange():
+            try:
+                result.append(json.loads(read_result()))
+            except (EOFError, OSError, ValueError, TypeError, AttributeError, PickleError):
+                result.append({'state': 'failed'})
 
-        reader = Thread(target=receive, daemon=True)
+        reader = Thread(target=exchange, daemon=True)
         try:
             reader.start()
         except BaseException:
-            receiver.close()
             process.kill()
             process.join()
+            close_channels()
             process.close()
             raise
-        expiry = Timer(TIME_LIMIT, self._expire, args=(token,))
+        expiry = Timer(max(0, deadline - monotonic()), self._expire, args=(token,))
         expiry.daemon = True
         self.job = (token, process, reader, result, expiry)
         try:

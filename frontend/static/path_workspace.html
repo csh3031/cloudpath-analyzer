@@ -141,7 +141,7 @@ function entry(value,label){const option=node('option',label);option.value=value
 function errorText(error){return error instanceof Error ? error.message : '처리 중 오류가 발생했습니다.';}
 function changeBusy(value){
   if(value)visibleInputCheck?.abort();
-  busy=value;get('run').disabled=busy||!context;
+  busy=value;get('run').disabled=busy||!context||!Object.hasOwn(context.modes,activeMode());
   if(!tracePanel)get('upload-run').disabled=busy||!context;
   get('mode').disabled=busy||!context;get('import-file').disabled=busy||!context;
   get('export-scenario').disabled=busy||!context||!exported;
@@ -833,7 +833,7 @@ function showResult(answer){
   exported=answer.scenario;
 }
 get('resource-evidence').addEventListener('change',showResource);
-get('mode').addEventListener('change',()=>{replay=null;get('reset-replay').hidden=true;clearResult();populateParams();say('scenario-import-status','');});
+get('mode').addEventListener('change',()=>{replay=null;get('reset-replay').hidden=true;clearResult();populateParams();get('run').disabled=busy||!Object.hasOwn(context.modes,activeMode());say('scenario-import-status','');});
 get('scenario').addEventListener('input',()=>{clearResult();say('analysis-status','');});
 get('reset-replay').addEventListener('click',()=>{replay=null;get('reset-replay').hidden=true;clearResult();populateParams();});
 get('upload')?.addEventListener('submit',async event=>{
@@ -984,6 +984,35 @@ window.addEventListener('pageshow',event=>{if(event.persisted)checkVisibleInput(
 window.addEventListener('focus',()=>{if(document.visibilityState==='visible')checkVisibleInput();});
 if(tracePanel){
   let initialized=false;
+  async function applyPathSelection(choice, token){
+    changeBusy(true);
+    try{
+      const next=await readContext();
+      if(next.input_identity!==choice.input_identity||next.token!==token){
+        discardContext('서버 입력이 변경됐습니다. 현재 구성을 다시 불러와 분석을 준비하세요.');
+        return;
+      }
+      applyContext(next);
+      if(choice.mode===null){
+        const placeholder=entry('','분석 종류 선택');
+        placeholder.disabled=true;
+        get('mode').prepend(placeholder);get('mode').value='';
+        get('scenario-fields').hidden=true;
+        say('analysis-status',choice.reason);
+      }else{
+        if(!Object.hasOwn(next.modes,choice.mode))throw Error('현재 입력에서 이 분석 종류를 선택할 수 없습니다.');
+        get('mode').value=choice.mode;populateParams(choice.params);
+        say('analysis-status',`구성 라우트 대상 · ${choice.target}. 양쪽 인벤토리와 연결 근거를 선택한 뒤 실행하세요.`);
+      }
+    }catch(error){discardContext(errorText(error));}
+    finally{changeBusy(false);if(context)get('mode').focus();}
+  }
+  tracePanel.addEventListener('path-selection',event=>{
+    if(busy){event.preventDefault();return;}
+    const {choice,token}=event.detail;
+    initialized=true;tracePanel.open=true;
+    void applyPathSelection(choice,token);
+  });
   function openTopologyBinding(){
     const fragment=new URLSearchParams(location.hash.slice(1));
     if(fragment.getAll('view').length!==1||fragment.get('view')!=='packet-trace'||

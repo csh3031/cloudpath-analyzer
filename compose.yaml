@@ -3,7 +3,7 @@ services:
     image: cloudpath-analyzer:rc72-trixie-qa
     pull_policy: never
     platform: linux/amd64
-    command: ["/opt/cloudpath-env/bin/python", "scripts/serve_cloudpath.py", "--port", "18080"]
+    command: ["/opt/cloudpath-env/bin/python", "scripts/serve_cloudpath.py", "--port", "${CLOUDPATH_PORT:-18080}"]
     network_mode: none
     user: "10001:10001"
     read_only: true

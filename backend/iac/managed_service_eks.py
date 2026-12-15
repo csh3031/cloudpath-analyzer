@@ -8,6 +8,7 @@ from backend.aws.eks_pod_evidence import name, obj, rows
 from backend.aws.eks_service_evidence import labels, target_port
 from backend.aws.eks_session_evidence import selector as matches_selector
 from backend.iac.iam_policy_evaluation import _bounded_json, MAX_REQUEST
+from backend.iac.managed_services import hcl_scope_restricted
 from backend.iac.resource_address import resource_kind
 from backend.models.service_config import valid_port
 from backend.iac.kubernetes_yaml import declaration_input
@@ -167,7 +168,19 @@ def _explicit_cluster_ip_supported(spec):
     return 'clusterIPs' not in spec or spec['clusterIPs'] == [value]
 
 
-def evaluate_hcl_eks_workload(resources, raw):
+def _selected_hcl_cluster(resources, address, closed_local_modules):
+    if len(resources) > 300 or len({r.id for r in resources}) != len(resources):
+        raise ValueError('Invalid resource scope')
+    if closed_local_modules is False:
+        return 'LOCAL_MODULE_CONTEXT_UNCONFIRMED'
+    cluster = next((row for row in resources if row.id == address and row.provider == 'aws'), None)
+    if (cluster is None or hcl_scope_restricted(cluster.attributes)
+            or (closed_local_modules is None and (address.count('.') != 1 or '[' in address))):
+        return 'EKS_CLUSTER_DECLARATION_UNAVAILABLE'
+    return None
+
+
+def evaluate_hcl_eks_workload(resources, raw, *, closed_local_modules=None):
     q=read_eks_request(raw)
     address=q['address']
     out={'schema':'cloudpath-iac-eks-workload-v1','kind':'EKS_WORKLOAD','layer':'HYPOTHETICAL','address':None,
@@ -176,9 +189,9 @@ def evaluate_hcl_eks_workload(resources, raw):
          'inventory_registration':'NOT_PERFORMED','complete':False,'association_basis':'EXPLICIT_HYPOTHESIS_NOT_OBSERVED',
          'endpoint_registration':'NOT_OBSERVED'}
     def stop(reason):return dict(out,reason=reason)
-    if len(resources)>300 or len({r.id for r in resources})!=len(resources):raise ValueError('Invalid resource scope')
-    selected=[r for r in resources if r.id==address and r.provider=='aws' and resource_kind(r.id)=='aws_eks_cluster' and r.id.count('.')==1 and '[' not in r.id]
-    if len(selected)!=1 or any(k in selected[0].attributes for k in ('provider','region','count','for_each','dynamic')):return out
+    missing = _selected_hcl_cluster(resources, address, closed_local_modules)
+    if missing:
+        return stop(missing)
     out['address']=address
     if not q['assume_cluster_association']:return stop('CLUSTER_ASSOCIATION_NOT_ASSERTED')
     service=q['service']; spec=service['spec']; namespace=service['metadata']['namespace']

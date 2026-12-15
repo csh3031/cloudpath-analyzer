@@ -28,7 +28,15 @@ LINKS = {
     'policy_arn': ('aws_iam_policy', ('arn',)),
     'permissions_boundary': ('aws_iam_policy', ('arn',)),
 }
+IAM_IDENTITY_FIELDS = {kind: attrs for kind, attrs in LINKS.values()}
 STATES = {'PLANNED_VALUE', 'NOT_PROVIDED', 'UNKNOWN_AFTER_APPLY', 'SENSITIVE', 'UNRESOLVED_REFERENCE_OR_VALUE'}
+
+
+def hcl_iam_relationship_slot(kind, path):
+    if len(path) == 1 and path[0] in FIELDS.get(kind, ()) and path[0] in LINKS:
+        target, attrs = LINKS[path[0]]
+        return (target,), attrs, False
+    return None
 
 
 def project_iam_declarations(resources, *, source, provenance):

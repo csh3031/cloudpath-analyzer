@@ -1,5 +1,6 @@
 """Connect a local browser to the offline Analyzer's fixed container loopback."""
 import argparse
+from errno import EADDRINUSE
 import json
 import os
 from pathlib import Path
@@ -8,15 +9,17 @@ from select import select
 import socket
 from socketserver import BaseRequestHandler, ThreadingTCPServer
 import subprocess
+import sys
 from threading import BoundedSemaphore, Thread
 
 
-ADDRESS = ('127.0.0.1', 18080)
+LOOPBACK = '127.0.0.1'
+PYTHON = '/opt/cloudpath-env/bin/python'
 BUFFER = 65536
 IDLE_TIMEOUT = 75
 MAX_CONNECTIONS = 8
 
-# Docker exec supplies only byte streams. This program has one fixed destination.
+# Docker exec supplies only byte streams. The destination host is always loopback.
 CONTAINER_RELAY = """
 import os
 import socket
@@ -32,7 +35,7 @@ def feed(connection):
         except OSError:
             pass
 
-with socket.create_connection(('127.0.0.1', 18080), timeout=75) as connection:
+with socket.create_connection(('127.0.0.1', int(sys.argv[1])), timeout=75) as connection:
     Thread(target=feed, args=(connection,), daemon=True).start()
     try:
         while data := connection.recv(65536):
@@ -43,7 +46,7 @@ with socket.create_connection(('127.0.0.1', 18080), timeout=75) as connection:
 """
 
 
-def container_id(project, compose):
+def analyzer_container(project, compose):
     command = ['docker', 'compose', '-p', project, '-f', str(compose), 'ps', '-q', 'analyzer']
     container = subprocess.check_output(command, text=True, timeout=15).strip()
     if not re.fullmatch(r'[a-f0-9]{64}', container):
@@ -59,7 +62,12 @@ def container_id(project, compose):
             and not host['PortBindings'] and not config['Mounts']
             and 'no-new-privileges:true' in host['SecurityOpt']):
         raise ValueError('Analyzer 컨테이너의 로컬 격리 설정이 일치하지 않습니다.')
-    return container
+    args = config.get('Args', [])
+    if (config.get('Path') != PYTHON or len(args) != 3
+            or args[:2] != ['scripts/serve_cloudpath.py', '--port']
+            or not re.fullmatch(r'[0-9]{1,5}', args[2]) or not 1 <= int(args[2]) <= 65535):
+        raise ValueError('Analyzer의 고정 포트 실행 인자를 확인할 수 없습니다. Compose의 CLOUDPATH_PORT를 1~65535로 설정하세요.')
+    return container, int(args[2])
 
 
 def feed(client, incoming):
@@ -74,13 +82,13 @@ def feed(client, incoming):
 
 class LocalRelay(ThreadingTCPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    allow_reuse_address = sys.platform != 'win32'
 
-    def __init__(self, container):
-        self.command = ['docker', 'exec', '-i', container, '/opt/cloudpath-env/bin/python',
-                        '-B', '-c', CONTAINER_RELAY]
+    def __init__(self, container, port):
+        self.command = ['docker', 'exec', '-i', container, PYTHON, '-B', '-c', CONTAINER_RELAY,
+                        str(port)]
         self.slots = BoundedSemaphore(MAX_CONNECTIONS)
-        super().__init__(ADDRESS, RelayConnection)
+        super().__init__((LOOPBACK, port), RelayConnection)
 
     def process_request(self, request, client_address):
         if not self.slots.acquire(blocking=False):
@@ -133,9 +141,16 @@ def main():
     if not re.fullmatch(r'[a-z0-9][a-z0-9_-]*', args.project):
         parser.error('Compose 프로젝트 이름이 올바르지 않습니다.')
     try:
-        container = container_id(args.project, args.compose.resolve(strict=True))
-        with LocalRelay(container) as server:
-            print('CloudPath Analyzer · http://127.0.0.1:18080/', flush=True)
+        container, port = analyzer_container(args.project, args.compose.resolve(strict=True))
+        try:
+            relay = LocalRelay(container, port)
+        except OSError as error:
+            if error.errno != EADDRINUSE and getattr(error, 'winerror', None) != 10048:
+                raise
+            raise ValueError(f'로컬 포트 {port}이(가) 이미 사용 중입니다. '
+                             '포트를 비우거나 CLOUDPATH_PORT를 변경한 뒤 Compose를 다시 실행하세요.') from error
+        with relay as server:
+            print(f'CloudPath Analyzer · http://{LOOPBACK}:{port}/', flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:

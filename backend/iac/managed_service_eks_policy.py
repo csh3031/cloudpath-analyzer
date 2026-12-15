@@ -9,7 +9,8 @@ from backend.aws.eks_pod_evidence import name, rows
 from backend.aws.eks_service_evidence import labels
 from backend.aws.eks_session_evidence import selector, policy_check
 from backend.iac.iam_policy_evaluation import _bounded_json, MAX_REQUEST
-from backend.iac.managed_service_eks import _shape, _meta, _pod_template, WORKLOAD_KINDS, declaration_rows, read_eks_request, evaluate_hcl_eks_workload
+from backend.iac.managed_service_eks import (_shape, _meta, _pod_template, _selected_hcl_cluster, WORKLOAD_KINDS,
+                                            declaration_rows, read_eks_request, evaluate_hcl_eks_workload)
 from backend.iac.resource_address import resource_kind
 from backend.models.service_config import valid_port
 from backend.iac.kubernetes_yaml import declaration_input
@@ -109,15 +110,15 @@ def read_eks_policy(raw):
     return q, namespaces, policies
 
 
-def evaluate_hcl_eks_policy(resources, raw):
+def evaluate_hcl_eks_policy(resources, raw, *, closed_local_modules=None):
     q, namespaces, policies = read_eks_policy(raw)
     out = {'schema':'cloudpath-iac-eks-policy-v1','kind':'EKS_POLICY','layer':'HYPOTHETICAL','address':None,
            'status':'UNKNOWN','reason':'EKS_CLUSTER_DECLARATION_UNAVAILABLE','policy_prediction':'UNKNOWN','directions':[],
            'authorization_status':'UNKNOWN','connectivity_status':'NOT_EVALUATED','runtime_state':'NOT_OBSERVED',
            'inventory_registration':'NOT_PERFORMED','complete':False,'enforcement':'NOT_OBSERVED'}
-    if len(resources)>300 or len({r.id for r in resources})!=len(resources): raise ValueError('Invalid resource scope')
-    selected=[r for r in resources if r.id==q['address'] and r.provider=='aws' and r.id.count('.')==1 and '[' not in r.id]
-    if len(selected)!=1 or set(selected[0].attributes)&{'provider','region','count','for_each','dynamic'}: return out
+    missing = _selected_hcl_cluster(resources, q['address'], closed_local_modules)
+    if missing:
+        return dict(out, reason=missing)
     out['address']=q['address']
     if not all(q['assumptions'].values()): return dict(out,reason='EXPLICIT_POLICY_HYPOTHESIS_REQUIRED')
     endpoints=[]
@@ -131,7 +132,7 @@ def evaluate_hcl_eks_policy(resources, raw):
     source,destination=endpoints
     if 'service_binding' in q:
         binding=q['service_binding']
-        result=evaluate_hcl_eks_workload(resources,_binding_request(q,binding))
+        result=evaluate_hcl_eks_workload(resources,_binding_request(q,binding),closed_local_modules=closed_local_modules)
         if result['status']!='WORKLOAD_BINDING_CANDIDATES' or len(result['candidates'])!=1:
             return dict(out,reason='SERVICE_BINDING_UNRESOLVED')
         port=result['candidates'][0]['target_port']

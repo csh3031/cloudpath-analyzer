@@ -1,9 +1,8 @@
 """Explicit hypothetical direct IPv4 service segments, never a live service path.
 
-Only an unexpanded, single-provider root HCL declaration model is accepted.
-Service IPs are assertions, not allocated addresses. Temporary model-only ENIs
-let the existing session engine evaluate the exact same network policy rules.
-No overlay is persisted or returned as inventory or a Terraform resource.
+Uses a direct root or a validated local module project. Service IPs are
+assertions. Temporary model-only ENIs let the existing session engine evaluate
+the same network policy rules without persisting an overlay.
 """
 from collections import Counter
 import json
@@ -13,9 +12,10 @@ from backend.analyzer.network_acl_analyzer import association
 from backend.analyzer.routing_analyzer import find_route_table
 from backend.analyzer.session_analyzer import analyze_session, compact_stop_evidence
 from backend.iac.iam_policy_evaluation import _bounded_json, MAX_REQUEST
+from backend.iac.iam_projection import FIELDS as IAM_DECLARATIONS
 from backend.iac.managed_service_request import read_request
 from backend.iac.managed_service_paths import _linked, _value, _TARGETS
-from backend.iac.managed_services import project_hcl_services, LB, LISTENER, RULE, TG, ATTACH
+from backend.iac.managed_services import hcl_scope_restricted, project_hcl_services, LB, LISTENER, RULE, TG, ATTACH
 from backend.iac.resource_address import resource_kind
 from backend.iac.upload_snapshot import _module_direct_eligible
 from backend.models.diagnostics import CommunicationScenario
@@ -136,26 +136,33 @@ def _evaluate_alb_backends(req, evaluate_one, bindings, shared_failure):
     }
 
 
-def evaluate_hcl_service_segment(resources, raw):
+def evaluate_hcl_service_segment(resources, raw, *, closed_local_modules=None):
     """Evaluate asserted service segments against one HCL configuration.
 
     Each prediction is conditional on explicit placement and coverage. A batch
     summarizes only its supplied hypotheses and preserves uninspected groups.
+    A module context decision comes from the local project loader.
     """
     req = read_segment(raw)
-    if not 1 <= len(resources) <= 300:
+    if len(resources) > 300 or not resources and closed_local_modules is None:
         raise ValueError('Invalid resource count')
     idx = {r.id: r for r in resources}
     shared_failure = None
     rows, bindings = {}, None
-    if len(idx) != len(resources) or any(
-            r.provider != 'aws' or resource_kind(r.id) not in _NETWORK | _SERVICES
-            or r.id.count('.') != 1 or '[' in r.id
-            or set(r.attributes) & {'count', 'for_each', 'dynamic', 'provider', 'region', 'lifecycle', 'provisioner', 'connection'}
+    module_context = closed_local_modules is True
+    allowed = _NETWORK | _SERVICES | IAM_DECLARATIONS.keys() if module_context else _NETWORK | _SERVICES
+    if closed_local_modules is False:
+        shared_failure = 'LOCAL_MODULE_CONTEXT_UNCONFIRMED'
+    elif len(idx) != len(resources) or any(
+            r.provider != 'aws' or len(r.id) > 1000 or resource_kind(r.id) not in allowed
+            or (not module_context and (r.id.count('.') != 1 or '[' in r.id))
+            or hcl_scope_restricted(r.attributes)
+            or set(r.attributes) & {'lifecycle', 'provisioner', 'connection'}
             for r in resources):
-        shared_failure = 'UNSUPPORTED_ROOT_CONTEXT'
+        shared_failure = 'UNSUPPORTED_MODULE_CONTEXT' if module_context else 'UNSUPPORTED_ROOT_CONTEXT'
     else:
-        projection = project_hcl_services(resources, request=req.get('alb_request'))
+        projection = project_hcl_services(resources, request=req.get('alb_request'),
+                                          flattened_module_references=module_context)
         if projection['work_limit_exceeded']:
             shared_failure = 'SERVICE_PROJECTION_LIMIT'
         else:

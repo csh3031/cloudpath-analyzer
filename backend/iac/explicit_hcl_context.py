@@ -6,10 +6,41 @@ no credentials, Provider calls, data lookups, or inferred remaps are involved.
 """
 from copy import deepcopy
 import re
-from backend.iac.terraform_parser import clean_value
+from backend.iac.terraform_parser import clean_value, resolve_root_documents
 
 _ALIAS = re.compile(r'[A-Za-z_][A-Za-z0-9_-]{0,127}', re.ASCII)
 _REGION = re.compile(r'[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+', re.ASCII)
+
+
+def project_declared_aws_region(documents, overrides):
+    """Resolve a single declared region from the submitted root inputs."""
+    if any(type(doc.get('provider', [])) is not list for doc in documents):
+        return documents, None, False
+    providers = [b for doc in documents for b in doc.get('provider', [])]
+    if len(providers) != 1 or type(providers[0]) is not dict:
+        return documents, None, False
+    fields = [(clean_value(k), v) for k, v in providers[0].items() if k != '__is_block__']
+    if len(fields) != 1 or fields[0][0] != 'aws' or type(fields[0][1]) is not dict:
+        return documents, None, False
+    config = fields[0][1]
+    if set(config) - {'alias', 'region', '__is_block__'} or 'region' not in config:
+        return documents, None, False
+    region = clean_value(config['region'])
+    if isinstance(region, str) and len(region) <= 64 and _REGION.fullmatch(region):
+        return documents, region, False
+    if not isinstance(region, str) or not region.startswith('${'):
+        return documents, None, True
+    scope = []
+    resolve_root_documents(documents, overrides, _scope_export=scope)
+    evaluated = scope[0](region)
+    if not isinstance(evaluated, str) or len(evaluated) > 64 or not _REGION.fullmatch(evaluated):
+        return documents, None, True
+    # Rewrite only the one provider declaration in the copy. The normal
+    # alias and provider checks still decide whether the project qualifies.
+    result = deepcopy(documents)
+    block, = [b for doc in result for b in doc.get('provider', [])]
+    next(v for k, v in block.items() if k != '__is_block__')['region'] = evaluated
+    return result, evaluated, False
 
 
 def project_single_root_alias(documents):

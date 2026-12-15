@@ -205,7 +205,9 @@ def _module_direct_eligible(resources, *, declared_egress=False):
     for r in resources:
         k,a = kinds[r.id],r.attributes
         expected = RESOURCE_CATEGORIES.get(k, ('unknown', k))
-        if r.provider != 'aws' or (r.type,r.resource_type) != expected or r.id.rsplit('.',1)[-1] != r.name:
+        local_address = f'{k}.{r.name}'
+        if (r.provider != 'aws' or (r.type,r.resource_type) != expected
+                or not (r.id == local_address or r.id.endswith('.' + local_address))):
             return False
         if any(x in a for x in ('provider','region','count','for_each','dynamic','lifecycle','depends_on','provisioner','connection')):
             return False
@@ -278,7 +280,8 @@ def load_snapshot(files, *, root=None, tfvars=None):
     return _load_items(items)
 
 
-def _load_items(items, *, allow_module_only=False, project_sources=None, project_root=None):
+def _load_items(items, *, allow_module_only=False, project_sources=None, project_root=None,
+                resolve_s3_policy_inputs=False):
     from backend.iac.common_model import project_common_model
     if items[0][0].endswith('.json'):
         from backend.iac.plan_adapter import load_plan, _read
@@ -312,21 +315,27 @@ def _load_items(items, *, allow_module_only=False, project_sources=None, project
             except Exception as exc:
                 raise ValueError('HCL parsing failed in local Module source') from exc
         context_evidence = {}
-        resources, resolved_count, warnings, calls = expand_project_modules(documents, overrides, project_sources, project_root, parse_child, context_evidence=context_evidence)
+        resources, resolved_count, warnings, calls = expand_project_modules(
+            documents, overrides, project_sources, project_root, parse_child, context_evidence=context_evidence,
+            resolve_s3_policy_inputs=resolve_s3_policy_inputs)
         if len({r.id for r in resources}) != len(resources):
             raise ValueError('Duplicate Terraform resource IDs')
         reasons = set(warnings)
         has_internet_gateway = any(r.resource_type == 'internet_gateway' for r in resources)
         if not _module_direct_eligible(resources, declared_egress=has_internet_gateway):
             reasons.add('Local Module configuration outside qualified direct IPv4 endpoint/policy scope')
-        if any(c['status'] != 'EXPANDED_TOPOLOGY_CANDIDATE' for c in calls):
+        unresolved_calls = any(c['status'] != 'EXPANDED_TOPOLOGY_CANDIDATE' for c in calls)
+        if unresolved_calls:
             reasons.add('Unresolved local Module call')
+        # Module expansion and packet-path qualification are distinct checks.
+        closed_local_modules = bool(calls) and not warnings and not unresolved_calls
         repeated = any('[' in c['address'] for c in calls)
         if context_evidence and reasons:
             context_evidence['status'] = 'RESTRICTED'
         return resources, '', {'files':[], 'resource_count':len(resources), 'analysis_restricted':bool(reasons),
-            'warnings':sorted(reasons), 'hcl_resolution':{'mode':'LOCAL_MODULE_TOPOLOGY_H2D1' if reasons else 'LOCAL_MODULE_DIRECT_H2D3A' if repeated else 'LOCAL_MODULE_DIRECT_H2D2', 'resolved_references':resolved_count, 'explicit_tfvars':overrides is not None},
-            'module_calls':calls, 'iac_common_model':project_common_model(resources, source='TERRAFORM_HCL'),
+            'warnings':sorted(reasons), 'hcl_resolution':{'mode':'LOCAL_MODULE_TOPOLOGY_H2D1' if reasons else 'LOCAL_MODULE_DIRECT_H2D3A' if repeated else 'LOCAL_MODULE_DIRECT_H2D2', 'resolved_references':resolved_count, 'explicit_tfvars':overrides is not None, 'closed_local_modules':closed_local_modules},
+            'module_calls':calls, 'iac_common_model':project_common_model(
+                resources, source='TERRAFORM_HCL', flattened_module_references=True),
             **({'hcl_context_evidence':context_evidence} if context_evidence else {})}
     return _load_root_documents(items, documents, overrides, allow_module_only=allow_module_only)
 
@@ -534,10 +543,11 @@ def select_project_root(sources, root=None, tfvars=None):
     return root, dirs, items
 
 
-def load_project_snapshot(entry, *, root=None, tfvars=None):
+def load_project_snapshot(entry, *, root=None, tfvars=None, resolve_s3_policy_inputs=False):
     sources, ignored = read_project_zip(entry)
     root, dirs, items = select_project_root(sources, root, tfvars)
-    resources, _, snapshot = _load_items(items, allow_module_only=True, project_sources=sources, project_root=root)
+    resources, _, snapshot = _load_items(items, allow_module_only=True, project_sources=sources, project_root=root,
+                                         resolve_s3_policy_inputs=resolve_s3_policy_inputs)
     # Path-bound identity includes child sources, explicit root and tfvars selection.
     import json
     binding = {'root': root, 'tfvars': tfvars, 'files': [(k, hashlib.sha256(v).hexdigest()) for k,v in sorted(sources.items())]}
@@ -553,6 +563,7 @@ def load_project_snapshot(entry, *, root=None, tfvars=None):
         if 'module_calls' in snapshot:
             snapshot['project']['module_expansion'] = 'LOCAL_TOPOLOGY_H2D1'
             snapshot['hcl_resolution']['mode'] = 'LOCAL_MODULE_TOPOLOGY_H2D1'
+            snapshot['hcl_resolution']['closed_local_modules'] = False
         snapshot['warnings'] = sorted(set(snapshot['warnings']) | {'Unselected automatically loaded Terraform variable files; session restricted'})
     if len(dirs) > 1:
         snapshot['warnings'] = sorted(set(snapshot['warnings']) | {'Only selected root and referenced supported local Modules evaluated'})
