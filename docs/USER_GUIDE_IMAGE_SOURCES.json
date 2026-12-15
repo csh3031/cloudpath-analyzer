@@ -1,0 +1,272 @@
+{
+  "schema": "cloudpath-user-guide-ui-images-v1",
+  "image_modifications": "NONE; the PDF clips selected parts without rewriting the original PNG files.",
+  "inputs": "synthetic examples only; no live AWS access or packet probes",
+  "images": [
+    {
+      "file": "images/user-guide/01-upload-input.png",
+      "bytes": 207887,
+      "sha256": "26ef8c2f5fc6c3a8e3a73a4145b4049650682c0a74ff83c0d365c5da465248e1",
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "file": "images/user-guide/topology-session-topology.zip.png",
+      "bytes": 148914,
+      "sha256": "cc8acbfb5b7b077939fc3359d4336bb927af572bc27e8d744c539d5325e8f40a",
+      "source_environment": "Windows 11 / WINDOWS_R6_CORE / 2026-12-14 archived run"
+    },
+    {
+      "file": "images/user-guide/02-topology-100pct.png",
+      "bytes": 70342,
+      "sha256": "86b466b300568779b7d7ba7ada20bb3edbef70049e85ad32a904ac2da3835f39",
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "file": "images/user-guide/10-trace-input-1100.png",
+      "bytes": 108489,
+      "sha256": "d2ee5bdd9e496b9e936b90be1e63386e6ff5be627f02ca7a7490ac9e075f8559",
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "file": "images/user-guide/trace-session-topology.zip.png",
+      "bytes": 292776,
+      "sha256": "5750f2cd478bcbd8947ac3897aff0992059469f0e84a8e9820dd4d3b656f445a",
+      "source_environment": "Windows 11 / WINDOWS_R6_CORE / 2026-12-14 archived run"
+    },
+    {
+      "file": "images/user-guide/03-peering-inputs.png",
+      "bytes": 88788,
+      "sha256": "6564335f4eee60b2618e93f6543bb09543f939ca945e5687c3dccdc93da2ec94",
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "file": "images/user-guide/05-peering-result.png",
+      "bytes": 247501,
+      "sha256": "0d4f2a574b30fc0a63ef1d342a6a6003df2b1b286f5fc4b627f4e15369ec1e0f",
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "file": "images/user-guide/06-eks-inputs.png",
+      "bytes": 152211,
+      "sha256": "d53c916e4fa938c058b6e2115931b9f97b7b71ecde1369db459c61dab0e3099d",
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "file": "images/user-guide/08-eks-result-summary.png",
+      "bytes": 143320,
+      "sha256": "e291c56b9c070502412a77c02d2aeb64c81a0815098d22374ff419f353fe6d0a",
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "file": "images/user-guide/09-eks-policy-path.png",
+      "bytes": 341257,
+      "sha256": "88c46a4a7f9bf7d32632b70b2802e0b7a4903d4e853bfab391bdea125ccf8512",
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "file": "images/user-guide/scenario-rejected.png",
+      "bytes": 13446,
+      "sha256": "d2f9d632cd66f67bf195a8258c7718f544f29756911eedb146a835f9d6085d31",
+      "source_environment": "Windows 11 / WINDOWS_R6_CORE / 2026-12-14 archived run"
+    },
+    {
+      "file": "images/user-guide/04-peering-file-roles.png",
+      "bytes": 31984,
+      "sha256": "dcbb1858e9d2fd6b1e93381930b29ca8d2e6067bf9e6119506bbbef5a9e7afe2",
+      "source_environment": "Linux GitHub Actions",
+      "role": "Additional original file-role close-up; optional reference"
+    },
+    {
+      "file": "images/user-guide/07-eks-file-roles.png",
+      "bytes": 47391,
+      "sha256": "396289a3d5aef42748920df5366e77a7059f1e7ddbbee94c50e58962e3f2409d",
+      "source_environment": "Linux GitHub Actions",
+      "role": "Additional original file-role close-up; optional reference"
+    }
+  ],
+  "figures": [
+    {
+      "number": 1,
+      "title": "내 구성 파일을 넣는 칸 찾기",
+      "file": "images/user-guide/01-upload-input.png",
+      "pdf_clip_pixels": [
+        45,
+        538,
+        1430,
+        843
+      ],
+      "pdf_detail_panels": [],
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "number": 2,
+      "title": "전체 구성 관계를 먼저 보고 필요한 부분으로 이동하기",
+      "file": "images/user-guide/topology-session-topology.zip.png",
+      "pdf_clip_pixels": [
+        185,
+        737,
+        980,
+        1288
+      ],
+      "pdf_detail_panels": [],
+      "source_environment": "Windows 11 / WINDOWS_R6_CORE / 2026-12-14 archived run"
+    },
+    {
+      "number": 3,
+      "title": "Subnet b와 SG b를 100%에서 읽기",
+      "file": "images/user-guide/02-topology-100pct.png",
+      "pdf_clip_pixels": [
+        448,
+        134,
+        1458,
+        716
+      ],
+      "pdf_detail_panels": [],
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "number": 4,
+      "title": "새 통신 요청의 주소·포트와 가정 확인하기",
+      "file": "images/user-guide/10-trace-input-1100.png",
+      "pdf_clip_pixels": [
+        15,
+        35,
+        1565,
+        605
+      ],
+      "pdf_detail_panels": [],
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "number": 5,
+      "title": "최초 차단과 이후 독립 검사를 구별하기",
+      "file": "images/user-guide/trace-session-topology.zip.png",
+      "pdf_clip_pixels": [
+        45,
+        1745,
+        740,
+        2090
+      ],
+      "pdf_detail_panels": [],
+      "source_environment": "Windows 11 / WINDOWS_R6_CORE / 2026-12-14 archived run"
+    },
+    {
+      "number": 6,
+      "title": "Peering에 필요한 세 파일을 서로 다른 칸에 넣기",
+      "file": "images/user-guide/03-peering-inputs.png",
+      "pdf_clip_pixels": [
+        15,
+        15,
+        1425,
+        615
+      ],
+      "pdf_detail_panels": [],
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "number": 7,
+      "title": "Peering의 요청·조건부 응답·전체 세션을 나누어 읽기",
+      "file": "images/user-guide/05-peering-result.png",
+      "pdf_clip_pixels": [
+        15,
+        10,
+        1425,
+        1125
+      ],
+      "pdf_detail_panels": [],
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "number": 8,
+      "title": "EKS Pod TCP 모드의 필수·선택 입력 구별하기",
+      "file": "images/user-guide/06-eks-inputs.png",
+      "pdf_clip_pixels": [
+        24,
+        186,
+        1418,
+        1068
+      ],
+      "pdf_detail_panels": [],
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "number": 9,
+      "title": "EKS의 정적 후보와 실제 관측 여부 구별하기",
+      "file": "images/user-guide/08-eks-result-summary.png",
+      "pdf_clip_pixels": [
+        20,
+        10,
+        1420,
+        700
+      ],
+      "pdf_detail_panels": [],
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "number": 10,
+      "title": "AWS 네트워크 정책과 Kubernetes 정책의 검사 위치 찾기",
+      "file": "images/user-guide/09-eks-policy-path.png",
+      "pdf_clip_pixels": null,
+      "pdf_detail_panels": [
+        {
+          "label": "출발지 Pod의 NetworkPolicy Egress",
+          "crop": [
+            135,
+            565,
+            1304,
+            833
+          ],
+          "max_height": 125
+        },
+        {
+          "label": "목적지 Pod의 NetworkPolicy Ingress",
+          "crop": [
+            135,
+            2270,
+            1304,
+            2545
+          ],
+          "max_height": 125
+        }
+      ],
+      "source_environment": "Linux GitHub Actions / Chrome 158.0.8127.88"
+    },
+    {
+      "number": 11,
+      "title": "다른 입력의 시나리오를 불러왔을 때",
+      "file": "images/user-guide/scenario-rejected.png",
+      "pdf_clip_pixels": null,
+      "pdf_detail_panels": [],
+      "source_environment": "Windows 11 / WINDOWS_R6_CORE / 2026-12-14 archived run"
+    }
+  ],
+  "new_capture_source": {
+    "workflow_url": "https://github.com/csh3031/cloudpath-analyzer/actions/runs/49467221033",
+    "browser": "158.0.8127.88",
+    "started_at_utc": "2026-12-15T04:58:48.186603+00:00",
+    "completed_at_utc": "2026-12-15T04:59:02.238081+00:00",
+    "runtime_files_verified_before": 173,
+    "runtime_files_verified_after": 173,
+    "product_runtime_changed": false,
+    "input_kind": "synthetic examples; no live AWS access or packet probes",
+    "scope": "illustrative local browser operation; not a full regression or independent OS security acceptance"
+  },
+  "archived_capture_source": {
+    "schema": "cloudpath-guide-archived-ui-source-v1",
+    "source_archive": "cloudpath-v1-r6-windows-native-report-10a92f761f39.zip",
+    "archive_sha256": "a193a459ee3d771f4ab85629412dc9b99ff0a6a1ed04d36b637b543a6516b8a6",
+    "harness_revision": "WINDOWS_R6_CORE",
+    "os": "Windows 11",
+    "architecture": "AMD64",
+    "python": "3.12.10",
+    "run_start_kst": "2026-12-14 18:56:06",
+    "run_end_kst": "2026-12-14 18:56:40",
+    "individual_capture_time": "not asserted; ZIP entry timestamp is distinct from run interval",
+    "actual_aws": "NOT_RUN",
+    "input_kind": "synthetic",
+    "used_files": [
+      "trace-session-topology.zip.png",
+      "scenario-rejected.png"
+    ]
+  }
+}

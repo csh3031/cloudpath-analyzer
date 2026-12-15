@@ -1,7 +1,5 @@
 name: Capture actual RC6 user guide screens
 on:
-  push:
-    branches: [docs/illustrated-guide-rc6]
   workflow_dispatch:
 permissions:
   contents: read
