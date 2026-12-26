@@ -186,7 +186,7 @@ setImmediate(() => {{
   console.log(JSON.stringify(lines(get('result'))));
 }});
 '''
-    observed = subprocess.run(['node', '-e', HARNESS+SCRIPT+javascript], capture_output=True, text=True,
+    observed = subprocess.run(['node', '-'], input=HARNESS+SCRIPT+javascript, capture_output=True, text=True,
                               check=True, timeout=10)
     texts = json.loads(observed.stdout)
     assert '중간장비 주소·포트 변환 · 독립 검사' in texts
