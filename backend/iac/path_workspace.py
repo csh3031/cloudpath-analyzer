@@ -1,6 +1,7 @@
 """Local H3/H4 path workspace. Reuse existing validated offline adapters."""
 
 from hashlib import sha256
+from backend.iac.workspace_exports import KINDS, analyze_exports
 
 from backend.analyzer.path_contract import STAGE_KO, STATUS_KO, compose_ecs_rds_path, describe_path
 from backend.aws.cross_vpc_web import OPTIONAL_FILES as CROSS_VPC_OPTIONAL_FILES
@@ -334,7 +335,7 @@ def workspace_context(app):
         'resources': common.get('resources', ()), 'relationships_incomplete': common.get('incomplete', True),
         'address_constraints': common.get('address_constraints', ()),
         'analysis_restricted': app.snapshot['analysis_restricted'],
-        'endpoints': app.endpoints, 'modes': allowed, 'labels': TEXT_KO, 'field_labels': _FIELD_LABELS,
+        'endpoints': app.endpoints, 'modes': allowed, 'local_exports': KINDS, 'labels': TEXT_KO, 'field_labels': _FIELD_LABELS,
         'directional_policy_template': {
             'source_excluded_ipv4': [], 'destination_excluded_ipv4': [],
             'request_layers': {k: {'complete_assertion': False, 'rules': []} for k in REQUEST_LAYERS},
@@ -512,6 +513,21 @@ def _evaluate(app, mode, values, files, raw):
 
 def analyze_workspace(app, body):
     context = workspace_context(app)
+    if isinstance(body,dict) and isinstance(body.get('mode'),str) and body['mode'] in KINDS:
+        return analyze_exports(app,body)
+    submitted = isinstance(body, dict) and 'declaration' in body
+    if submitted:
+        body = body.copy()
+        declaration = body.pop('declaration')
+        if body.get('mode') not in ('joint_policy','eks_service_session','tgw','aws_egress','s3_policy','s3_ec2','s3_ecs','s3_eks'):
+            raise ValueError('직접 입력을 지원하지 않는 모드입니다.')
+    provenance=None
+    if isinstance(body,dict) and 'originals' in body:
+        from backend.iac.workspace_originals import prepare
+        body,provenance=prepare(context,body)
+    if submitted:
+        from backend.iac.workspace_declarations import bind_declaration
+        body = bind_declaration(context, body, declaration)
     mode, values, files, raw, bindings = _inputs(context, body)
     if mode == 'collector_mock_audit':
         source = '제출한 Collector 모의 감사 ZIP'
@@ -525,6 +541,12 @@ def analyze_workspace(app, body):
         source = '첨부 S3 정책 증거'
     else:
         source = '첨부 AWS 인벤토리 및 증거'
+    if submitted or mode.startswith('s3_') or mode in ('policy','joint_policy') or 'private_nat' in raw or 'nat_return' in raw:
+        source = '사용자 가정 · 실제 상태·권한·완전성 미검증'
+        if provenance:
+            source += ' / 원본 변환 · 범위와 시점은 사용자 진술'
+    elif provenance:
+        source = '원본 변환 · 범위와 시점은 사용자 진술, 독립 검증 안 됨'
     original = None
     if mode == 'collector_mock_audit':
         digest = bindings['audit_archive']
@@ -560,6 +582,7 @@ def analyze_workspace(app, body):
     return {
         'schema': 'cloudpath-path-workspace-result-v1', 'input_identity': app.identity,
         'mode': mode, 'evidence_source_label': source, 'view': view,
+        **({'original_provenance':provenance} if provenance else {}),
         'result': result, 'component_evidence': original,
         'scenario': {'schema': PRESET_SCHEMA, 'input_identity': app.identity, 'mode': mode,
                      'params': {k: False if k == 'approved' else v for k, v in values.items() if k not in reenter},

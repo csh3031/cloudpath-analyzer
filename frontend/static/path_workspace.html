@@ -33,6 +33,12 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:7px;tex
 
 @media(max-width:800px){body{padding:14px}.path-workspace-grid{display:block}}
 @media(max-width:440px){.fields{grid-template-columns:minmax(0,1fr)}}
+.export-group{border-top:1px solid var(--edge);padding:4px 0}
+.export-group ul{padding-left:18px;margin:4px 0 12px;overflow-wrap:anywhere}
+#scenario select{width:100%}
+#files .check{align-items:flex-start}
+#result p{overflow-wrap:anywhere}
+#input-help pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text} #params fieldset,#files fieldset{min-width:0} #files fieldset[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -69,12 +75,13 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:7px;tex
 <section>
 <h2>분석 시나리오</h2>
 <form id="scenario">
+<p class="small">AWS 응답 파일이 있다면 분석 종류에서 ‘AWS 원본 JSON’ 그룹을 선택하세요. ELB · ECS · RDS · Peering · IAM을 지원합니다.</p>
 <label>분석 종류<select id="mode" disabled></select></label>
 <div id="scenario-fields">
 <div id="params" class="fields"></div>
 <fieldset id="file-panel" hidden><legend>오프라인 증거 파일</legend><div id="files"></div></fieldset>
-<p id="scenario-help" class="small"></p>
-<button id="directional-policy-template" type="button" class="secondary" hidden>방향별 정책 JSON 양식 저장</button>
+<p id="scenario-help" class="small"></p><details id="input-help" class="small"></details>
+<button id="directional-policy-template" type="button" class="secondary" hidden>기존 방향별 정책 양식 저장 (선택)</button>
 <div class="actions"><button id="run" type="submit" disabled>정적 분석 실행</button><button id="cancel-analysis" type="button" class="secondary" hidden>분석 결과 대기 취소</button><button id="reset-replay" type="button" class="secondary" hidden>새 시나리오</button></div>
 </div>
 </form>
@@ -141,7 +148,7 @@ function entry(value,label){const option=node('option',label);option.value=value
 function errorText(error){return error instanceof Error ? error.message : '처리 중 오류가 발생했습니다.';}
 function changeBusy(value){
   if(value)visibleInputCheck?.abort();
-  busy=value;get('run').disabled=busy||!context||!Object.hasOwn(context.modes,activeMode());
+  busy=value;get('run').disabled=busy||!context||!availableMode();
   if(!tracePanel)get('upload-run').disabled=busy||!context;
   get('mode').disabled=busy||!context;get('import-file').disabled=busy||!context;
   get('export-scenario').disabled=busy||!context||!exported;
@@ -220,9 +227,406 @@ function clearAnalysisTools(){
   activeTool.host.remove();
   activeTool=null;
 }
+// LOCAL_EXPORTS_START
+const exportDescriptions={
+ inventory:'EC2 9종 · VPC 범위와 경로·인터페이스 확인',
+ source_file:'출발 EC2 9종 · 출발 VPC와 경로',destination_file:'도착 EC2 9종 · 도착 VPC와 경로',
+ ecs:'tasks + failures와 참조한 taskDefinition별 응답 · 태스크와 ENI',
+ rds:'DBInstances, DBClusters, DBSubnetGroups · DB 소속과 서브넷',
+ endpoints:'VpcEndpoints · VPC와 연결 대상',peering_file:'VpcPeeringConnections · 양쪽 소유자와 연결 상태'
+};
+function originalGroups(spec,files){
+  const roles=spec.required_files.filter(k=>Object.hasOwn(exportDescriptions,k)&&!(k==='ecs'&&spec.required_files.includes('elbv2')));
+  if(!roles.length)return;
+  const box=node('details');box.append(node('summary','기존 파일 대신 공식 JSON 원본 선택'));
+  box.append(node('p','원본으로 바꿀 역할만 선택하세요. 서비스 원본은 같은 EC2 원본이 필요합니다. Peering은 양쪽 모두 필요합니다. 나머지 역할에는 기존 파일이 필요합니다. 인증 정보·비밀이 포함된 파일은 넣지 마세요. 계정·리전·시각·페이지 완전성은 사용자 진술이며 검증되지 않습니다.','small'));
+  for(const role of roles){
+    const network=['inventory','source_file','destination_file'].includes(role);
+    const row=node('fieldset'), toggle=node('input'),label=node('label',exportDescriptions[role]);
+    toggle.type='checkbox';label.prepend(toggle);row.append(label);
+    const panel=node('div');panel.hidden=true;row.append(panel);row.dataset.original=role;
+    if(network)panel.append(node('p',networkReasons.map(x=>x.join(' · ')).join(' / '),'small'));
+    const pick=node('input');pick.type='file';pick.accept='.json';pick.multiple=true;panel.append(pick);
+    for(const key of network?['account','region','vpc','inventory_time']:['at']){
+      const l=node('label',({account:'계정 ID',region:'리전',vpc:'VPC ID',inventory_time:'EC2 수집 시각 (시간대 포함)',at:'서비스 수집 시각 (시간대 포함)'})[key]);
+      const field=node('input');field.dataset.originalField=key;field.maxLength=128;l.append(field);panel.append(l);
+    }
+    if(network){
+      const l=node('label','해당 범위의 모든 페이지·시각을 확인했습니다 (사용자 진술)');
+      const ack=node('input');ack.type='checkbox';ack.dataset.originalField='complete';l.prepend(ack);panel.append(l);
+    }
+    toggle.onchange=()=>{
+      panel.hidden=!toggle.checked;
+      if(panel.hidden)for(const input of panel.querySelectorAll('input')){input.value='';input.checked=false;}
+      for(const el of panel.querySelectorAll('input'))el.required=toggle.checked;
+      const old=get('role-'+role);old.disabled=toggle.checked;old.required=!toggle.checked;
+      if(toggle.checked)old.value='';
+    };
+    box.append(row);
+  }
+  files.append(box);
+}
+async function readOriginals(signal){
+  const originals={};
+  for(const row of get('files').querySelectorAll('[data-original]')){
+    if(!row.querySelector('input').checked)continue;
+    const fields={};
+    for(const el of row.querySelectorAll('[data-original-field]'))fields[el.dataset.originalField]=el.type==='checkbox'?el.checked:el.value.trim();
+    const chosen=Array.from(row.querySelector('input[type=file]').files);
+    if(!chosen.length||chosen.length>41||chosen.some(f=>!f.name.toLowerCase().endsWith('.json')))throw Error('공식 JSON 파일 구성을 확인하세요.');
+    const files=await encodeEntries(chosen.map((file,i)=>({file,name:'source-'+i+'.json'})),signal);
+    originals[row.dataset.original]=Object.hasOwn(fields,'at')?{files,at:fields.at}:{files,scope:fields};
+  }
+  return originals;
+}
+function localMode(mode){
+  return !!context?.local_exports&&Object.hasOwn(context.local_exports,mode);
+}
+function availableMode(){
+  return !!context&&(Object.hasOwn(context.modes,activeMode())||localMode(activeMode()));
+}
+const networkReasons=[
+ ['Vpcs','VPC 소유 계정과 기본 주소 대역'],
+ ['Subnets','서브넷과 가용 영역'],
+ ['RouteTables','경로와 서브넷 연결'],
+ ['InternetGateways','인터넷 게이트웨이의 VPC 연결'],
+ ['NatGateways','NAT 주소와 ENI 중복 여부'],
+ ['SecurityGroups','보안 그룹 ID와 규칙'],
+ ['NetworkAcls','서브넷 연결과 ACL 규칙'],
+ ['Reservations','EC2 인스턴스와 ENI 소유 관계'],
+ ['NetworkInterfaces','사설 IP·ENI·보안 그룹 연결']
+];
+const dbReasons=[['DBInstances','인스턴스의 ARN·주소·포트·가용 영역'],['DBClusters','클러스터 소속과 작성자·리더 구성'],['DBSubnetGroups','내장 서브넷 목록과 VPC·가용 영역 교차 확인']];
+const serviceReasons={
+ elb:[['LoadBalancers','LB 한 개의 유형·VPC·서브넷'],['Listeners','요청 포트의 기본 전달 동작과 부모 LB'],['TargetGroups','대상 그룹의 프로토콜·포트·LB 연결']],
+ ecs:[['tasks + failures','태스크 상태와 연결 ENI, 부분 실패 확인'],['taskDefinition','태스크가 참조한 리비전마다 한 파일로 awsvpc 확인']],
+ instance:dbReasons,cluster:dbReasons,
+ peering:[['VpcPeeringConnections','양쪽 소유자·리전·CIDR·연결 상태와 경로 대상 대조']],
+ iam:[['Users 또는 User','사용자 이름·ARN·고유 ID'],['Groups','그룹 이름·ARN·고유 ID'],['Roles 또는 Role','역할 이름·ARN·고유 ID']]
+};
+const localLimits={
+ elb:'기본 전달 구성만 확인합니다. 규칙 선택·대상 상태·실제 전달은 확인하지 않습니다.',
+ ecs:'태스크와 ENI의 정적 연결만 확인합니다. 서비스 전체 대상과 포트 수신은 미확정입니다.',
+ instance:'논리 주소만 확인합니다. 실제 DNS·IP·DB 인증·연결은 미확정입니다.',
+ cluster:'멤버와 논리 주소만 확인합니다. 실제 전환·DNS·DB 인증·연결은 미확정입니다.',
+ peering:'같은 리전의 양방향 경로만 확인합니다. SG·ACL 및 실제 세션은 미평가입니다.',
+ iam:'목록에 나온 주체만 셉니다. 정책·소속·조직·세션·실효 권한은 확인하지 않습니다.'
+};
+function localFields(kind){
+  const params=get('params'), files=get('files');
+  params.replaceChildren();files.replaceChildren();
+  get('directional-policy-template').hidden=true;
+  get('file-panel').hidden=false;
+  get('scenario-help').textContent=localLimits[kind]+' EKS의 CNI 관측, TGW의 경로표별 조회 근거, S3 인가 자료는 이 경로에서 만들지 않습니다.';
+  function field(key,title,hint,type='text'){
+    const label=node('label',title), input=node('input');
+    input.name=key;input.type=type;input.required=true;input.autocomplete='off';
+    if(type==='number'){input.min='1';input.max='65535';input.step='1';}
+    else{input.maxLength=128;input.placeholder=hint;}
+    label.append(input);params.append(label);
+  }
+  function area(key,title,desc,min,max){
+    const box=node('div',undefined,'export-group'),label=node('label',title);
+    const input=node('input');input.type='file';input.name=key;input.accept='.json,application/json';input.multiple=max>1;input.required=true;
+    input.dataset.min=String(min);input.dataset.max=String(max);
+    const ul=node('ul',undefined,'small');
+    for(const [name,reason] of desc)ul.append(node('li',name+' · '+reason));
+    label.append(input);box.append(label,ul);files.append(box);
+  }
+  const time='YYYY-MM-DDThh:mm:ss+09:00';
+  field('account',kind==='peering'?'출발 계정 ID':'계정 ID','12자리');
+  field('at',kind==='iam'?'목록 등록 시각':'서비스 자료 수집 시각',time);
+  if(kind!=='iam'){
+    field('region','리전','ap-northeast-2');field('vpc',kind==='peering'?'출발 VPC ID':'VPC ID','vpc-…');
+    field('inventory_time',kind==='peering'?'출발 EC2 수집 시각':'EC2 수집 시각',time);
+    if(kind==='peering'){
+      field('source','출발 사설 IPv4','10.1.0.9');field('destination','도착 사설 IPv4','10.2.0.9');
+      field('peer_account','도착 계정 ID','12자리');field('peer_region','도착 리전','같은 리전');
+      field('peer_vpc','도착 VPC ID','vpc-…');field('peer_inventory_time','도착 EC2 수집 시각',time);
+    }else{
+      const target={elb:['LB ID','ARN 마지막 16자리'],ecs:['태스크 ID','32자리 소문자 16진수'],instance:['DB 인스턴스 식별자','DBInstanceIdentifier'],cluster:['DB 클러스터 식별자','DBClusterIdentifier']};
+      field('target',...target[kind]);
+      if(kind==='elb')field('port','리스너 포트','','number');
+    }
+  }
+  files.append(node('p','선택한 로컬 파일만 분석합니다. 현재 토폴로지는 교체되지 않습니다. 배열 이름을 기준으로 구분하므로 순서는 자유입니다. 총 5 MiB 이내이며 인증 정보나 비밀이 포함된 자료는 선택하지 마세요.','small'));
+  const limits={elb:[3,3],instance:[3,3],cluster:[3,3],ecs:[2,41],peering:[1,1],iam:[1,3]};
+  area('service',{iam:'IAM 목록 · 종류별 한 파일, 1~3개',ecs:'태스크 1개 파일과 정의 파일들',peering:'Peering 응답 1개'}[kind]||'서비스 응답 3개',serviceReasons[kind],...limits[kind]);
+  if(kind!=='iam'){
+    files.append(node('p','기존 EC2 인벤토리를 구성하는 9종입니다. 해당 분석에서 규칙 전부를 평가하는 것은 아닙니다. 조회 결과가 비었어도 원래 배열이 담긴 파일이 필요합니다.','small'));
+    area('ec2',kind==='peering'?'출발 VPC · EC2 원본 9개':'EC2 원본 9개',networkReasons,9,9);
+    if(kind==='peering')area('peer','도착 VPC · EC2 원본 9개',networkReasons,9,9);
+  }
+  const declaration=node('label',undefined,'check'),box=node('input');box.type='checkbox';box.required=true;box.id='declared-export';
+  declaration.append(box,'선택한 범위의 페이지와 시각을 확인했습니다. 이 진술은 독립 검증이 아닙니다.');
+  files.append(node('p','시각은 기록된 시간대까지 입력하세요. 자료가 다른 작업에서 왔거나 누락 여부를 모르면 완료로 표시하지 마세요.','small'),declaration);
+  if(kind==='iam'){
+    const manual=assumption(files,'기존 목록 대신 IAM 주체 가정 입력');
+    const field=node('textarea');field.rows=4;field.id='manual-arns';field.hidden=true;
+    field.placeholder='arn:aws:iam::<계정>:role/<이름> · 한 줄에 하나';
+    field.ariaLabel='가정할 사용자·역할·그룹 ARN';
+    files.append(field);
+    const upload=files.querySelectorAll('input[type=file]')[0];
+    manual.onchange=()=>{
+      upload.disabled=manual.checked;upload.required=!manual.checked;upload.value='';
+      field.hidden=!manual.checked;field.required=manual.checked;field.value='';
+      declaration.hidden=manual.checked;box.required=!manual.checked;box.checked=false;
+      get('scenario-help').textContent=manual.checked?'등록 시각은 가정의 기록 시각입니다. 실제 IAM 등록·정책과 권한은 확인하지 않습니다.':localLimits.iam;
+      clearResult();
+    };
+  }
+}
+async function localRequest(ctx,mode,signal){
+  const params={};
+  for(const input of get('params').querySelectorAll('input')){
+    const value=input.value.trim();
+    if(!value)throw Error('대상과 기록된 자료 범위를 입력하세요.');
+    params[input.name]=input.type==='number'?Number(value):value;
+  }
+  if(mode==='local_iam'&&!get('manual-arns').hidden){
+    params.arns=get('manual-arns').value.trim().split(/\s+/);
+    return {input_identity:ctx.input_identity,mode,params,files:{}};
+  }
+  params.declared=get('declared-export').checked;
+  if(!params.declared)throw Error('페이지와 시각 확인이 필요합니다.');
+  const files={},items=[],roles=[];
+  for(const input of get('files').querySelectorAll('input[type=file]')){
+    if(input.files.length<Number(input.dataset.min)||input.files.length>Number(input.dataset.max))throw Error('그룹별 필수 파일 개수를 확인하세요.');
+    files[input.name]=[];
+    for(const file of input.files){
+      if(!file.name.toLowerCase().endsWith('.json'))throw Error('JSON만 선택하세요.');
+      roles.push(input.name);items.push({file,name:'export-'+items.length+'.json'});
+    }
+  }
+  const encoded=await encodeEntries(items,signal);
+  encoded.forEach((item,i)=>files[roles[i]].push(item));
+  return {input_identity:ctx.input_identity,mode,files,params};
+}
+function showLocal(answer){
+  const root=get('result'), r=answer.result, kind=answer.component_evidence.mode;
+  const verdict=r.status||r.registration_status;
+  const msg={DEFAULT_FORWARD_CONFIG_CANDIDATE:'기본 전달 구성 일치 후보',TASK_ENDPOINT_CANDIDATE:'태스크와 ENI 연결 후보',RDS_CONFIGURATION_CANDIDATE:'DB 논리 구성 일치 후보',BIDIRECTIONAL_ROUTE_CANDIDATE:'양방향 경로 후보',BLOCKED:'선택 경로의 구성상 차단',UNRESOLVED_REFERENCES_OR_EVIDENCE:'IAM 주체 부분 등록 · 권한 미평가'};
+  root.replaceChildren(node('h3',msg[verdict]||'근거 부족 · 미확정'),node('p',verdict+' · '+(r.reason||'NOT_EVALUATED'),'code'));
+  if(r.counts)root.append(node('p','제출한 주체 '+r.counts.identities+'개 · 정책과 연결 관계는 미수집'));
+  if(r.listener)root.append(node('p',r.listener.protocol+' '+r.listener.port+' · 기본 대상 그룹 후보 '+r.default_target_groups.length+'개'));
+  if(r.endpoint)root.append(node('p',r.endpoint.eni_id+' · '+r.endpoint.private_ip));
+  for(const x of r.endpoints||[])root.append(node('p',x.kind+' · '+x.hostname+' / '+x.port));
+  if(kind==='peering')root.append(node('p','요청 '+r.request_status+' · 응답 '+r.response_status));
+  root.append(node('p',localLimits[kind]),node('p','계정·리전·기록 시각·전체 페이지 · 독립 검증 UNKNOWN','unknown'),
+      node('p',answer.component_evidence.source==='MANUAL'?'사용자 가정입니다. 실제 주체의 존재·권한은 미확인입니다.':'선택한 파일의 구성 근거입니다. 자동 수집 또는 실제 통신 성공을 뜻하지 않습니다.','small'));
+  get('raw-panel').hidden=false;
+  get('raw').textContent=JSON.stringify({result:r,evidence:answer.component_evidence},null,2);
+  exported=null;
+}
+// LOCAL_EXPORTS_END
+// Only user assertions are editable. Evidence files retain their original validators.
+function choice(parent,title,values,initial){
+  const label=node('label',title), field=node('select');
+  for(const v of values)field.append(entry(v,v||'선택'));
+  field.value=initial??values[0];field.required=true;
+  label.append(field);parent.append(label);return field;
+}
+function field11(parent,title,hint='',initial='',min=null,max=65535){
+  const label=node('label',title),field=node('input');
+  if(min!==null){field.type='number';field.min=min;field.max=max;field.step=1;}
+  else{field.maxLength=1024;field.placeholder=hint;}
+  field.value=initial;field.required=true;label.append(field);parent.append(label);return field;
+}
+function assumption(parent,title,initial=false){
+  const label=node('label',title,'check'),field=node('input');
+  field.type='checkbox';field.checked=initial;label.prepend(field);parent.append(label);return field;
+}
+function ruleEditor(parent,title,kind,initial){
+  const group=node('fieldset');group.append(node('legend',title));parent.append(group);
+  const complete=assumption(group,'이 범위의 규칙이 모두 포함됐다고 가정',initial?.complete_assertion===true);
+  const list=node('div'),add=node('button','규칙 추가','secondary');
+  add.type='button';group.append(list,add);
+  function append(rule={}){
+    if(list.childElementCount>=256)return;
+    const row=node('fieldset');list.append(row);
+    const cidr=field11(row,'IPv4 CIDR','10.0.0.0/24',rule.cidr);
+    let read;
+    if(kind==='route'){
+      const state=choice(row,'경로 상태',['UNKNOWN','ACTIVE','BLACKHOLE'],rule.state);
+      read=()=>({state:state.value});
+    }else{
+      const protocol=choice(row,'프로토콜',['TCP','UDP','ALL'],rule.protocol);
+      const low=field11(row,'시작 포트','',rule.ports?.[0],0);
+      const high=field11(row,'끝 포트','',rule.ports?.[1],0);
+      protocol.onchange=()=>{low.disabled=high.disabled=protocol.value==='ALL';};
+      protocol.onchange();
+      const number=kind==='nacl'?field11(row,'규칙 번호','',rule.number,1,32766):null;
+      const action=number?choice(row,'동작',['','ALLOW','DENY'],rule.action):null;
+      read=()=>({protocol:protocol.value,ports:low.disabled?null:[Number(low.value),Number(high.value)],
+        ...(number?{number:Number(number.value),action:action.value}:{})});
+    }
+    row.valueOfRule=()=>({cidr:cidr.value.trim(),...read()});
+    const remove=node('button','규칙 삭제','secondary');remove.type='button';
+    remove.onclick=()=>{row.remove();clearResult();};row.append(remove);
+  }
+  add.onclick=()=>{append();clearResult();};
+  for(const rule of initial?.rules||[])append(rule);
+  return ()=>({complete_assertion:complete.checked,rules:Array.from(list.children,row=>row.valueOfRule())});
+}
+function jointEditor(parent){
+  const exclusions={},layers={};
+  for(const side of ['source','destination']){
+    const el=field11(parent,(side==='source'?'출발':'도착')+' 제외 IPv4 (선택)','공백 또는 쉼표로 구분');el.required=false;
+    exclusions[side+'_excluded_ipv4']=el;
+  }
+  const labels={source_sg_egress:'출발 SG 송신',source_nacl_egress:'출발 ACL 송신',source_route:'출발 경로',
+    destination_nacl_ingress:'도착 ACL 수신',destination_sg_ingress:'도착 SG 수신',
+    destination_nacl_egress:'도착 ACL 송신',destination_route:'도착 경로',source_nacl_ingress:'출발 ACL 수신'};
+  for(const side of ['request_layers','response_layers']){
+    parent.append(node('h4',side==='request_layers'?'요청 방향':'응답 방향'));
+    layers[side]={};
+    for(const k of Object.keys(context.directional_policy_template[side])){
+      layers[side][k]=ruleEditor(parent,labels[k],k.includes('nacl')?'nacl':k.includes('sg')?'sg':'route');
+    }
+  }
+  return ()=>{
+    const data={};
+    for(const [k,v] of Object.entries(exclusions))data[k]=v.value.trim().split(/[,\s]+/).filter(Boolean);
+    for(const [k,v] of Object.entries(layers))data[k]=Object.fromEntries(Object.entries(v).map(([name,read])=>[name,read()]));
+    return data;
+  };
+}
+function s3Editor(parent){
+  parent.append(node('p','가상 요청입니다. 정책 원본은 선택입니다. 첨부되지 않은 정책·조직·세션·KMS 조건을 허용으로 간주하지 않습니다.','small'));
+  const fields={
+    principal_arn:field11(parent,'IAM 사용자 또는 역할 ARN','arn:aws:iam::<계정>:role/<이름>'),
+    bucket_account:field11(parent,'버킷 소유 계정','12자리'),
+    action:choice(parent,'가정할 읽기 동작',['s3:ListBucket','s3:GetObject']),
+    resource:field11(parent,'대상 ARN','arn:aws:s3:::버킷 또는 버킷/키'),
+    endpoint_id:field11(parent,'Endpoint ID','vpce-…'),endpoint_type:choice(parent,'유형',['Gateway','Interface']),
+    vpc_id:field11(parent,'VPC ID','vpc-…'),secure_transport:choice(parent,'TLS 사용 가정',['미확인','예','아니요'])
+  };
+  const docs={};
+  for(const [k,title] of Object.entries({identity:'IAM 정책 문서 (최대 16개)',bucket:'버킷 정책 또는 GetBucketPolicy 응답',endpoint:'Endpoint 정책 문서'})){
+    const label=node('label',title),input=node('input');input.type='file';input.multiple=k==='identity';input.accept='.json';
+    label.append(input);parent.append(label);docs[k]=input;
+  }
+  return async signal=>{
+    const request=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value.trim()]));
+    request.secure_transport=({'미확인':null,'예':true,'아니요':false})[request.secure_transport];
+    const documents={};
+    for(const [k,v] of Object.entries(docs)){
+      if(v.files.length>16)throw Error('정책 파일 개수를 확인하세요.');
+      documents[k]=await encodeEntries(Array.from(v.files,(file,i)=>({file,name:k+i+'.json'})),signal);
+    }
+    return {request,documents};
+  };
+}
+function natEditor(parent,mode){
+  const isPublic=mode==='aws_egress';
+  const id=field11(parent,'NAT 게이트웨이 ID','nat-…'),ip=field11(parent,'NAT 사설 IPv4','10.0.0.5');
+  const mapped=isPublic?field11(parent,'NAT 공인 IPv4','203.0.113.5'):null;
+  const port=field11(parent,'가정한 변환 출발 포트 (1024–65535)','','',1024);
+  const labels=isPublic?{REQUEST_DELIVERY_ASSUMED:'요청 도달',IGW_RETURN_TO_NAT_ASSUMED:'IGW에서 NAT로 반환',
+    NAT_MAPPING_AND_TRACKED_SG_REPLY_ASSUMED:'NAT 매핑과 SG 응답 추적'}:
+    {PRIVATE_NAT_SNAT_PORT_ASSUMED:'사설 NAT 포트 변환',PRIVATE_NAT_REPLY_STATE_ASSUMED:'사설 NAT 반환 상태'};
+  const flags=Object.entries(labels).map(([k,v])=>[k,assumption(parent,v+' 가정')]);
+  return ()=>({nat_gateway_id:id.value.trim(),nat_private_ip:ip.value.trim(),translated_source_port:Number(port.value),
+    ...(mapped?{nat_public_ip:mapped.value.trim()}:{}),assumptions:Object.fromEntries(flags.map(([k,x])=>[k,x.checked]))});
+}
+function translationEditor(parent){
+  parent.append(node('p','ClusterIP v1 가정입니다. EKS·서비스·정책 원본 증거는 여전히 필요합니다. 미선택은 미확인으로 처리합니다. 실제 CNI·헤어핀 관측을 대신하지 않습니다.','small'));
+  const at=field11(parent,'가정의 기준 시각 (시간대 포함)','YYYY-MM-DDThh:mm:ss+09:00');
+  const proxy=choice(parent,'프록시 모드',['미확인','iptables']);
+  const labels={cluster_internal_ipv4:'클러스터 내부 IPv4',proxy_rules_assumed_current:'프록시 규칙이 최신',
+    no_alternate_proxy_or_mesh:'대체 프록시와 메시 없음',cross_node_source_ip_and_port_preserved:'다른 노드에서 출발 IP·포트 보존',
+    policy_backend_tuple_assumed:'정책을 백엔드 주소·포트에 적용',reverse_conntrack_assumed:'반환 상태 추적'};
+  const flags=Object.entries(labels).map(([k,v])=>[k,assumption(parent,v+' 가정')]);
+  const local=assumption(parent,'동일 노드 가정도 포함');
+  const extra=node('fieldset');extra.hidden=true;parent.append(extra);
+  const addr=assumption(extra,'동일 노드에서 출발 IP·포트 보존 가정'),veth=assumption(extra,'동일 노드 veth 경로 가정');
+  local.onchange=()=>{extra.hidden=!local.checked;addr.checked=veth.checked=false;};
+  return ()=>({at:at.value.trim(),profile:{proxy_mode:proxy.value==='iptables'?'iptables':'unknown',
+    ...Object.fromEntries(flags.map(([k,v])=>[k,v.checked])),
+    ...(local.checked?{same_node_source_ip_and_port_preserved:addr.checked,same_node_veth_path_assumed:veth.checked}:{})}});
+}
+function declareInstead(files,mode){
+  const role=mode==='eks_service_session'?'translation':mode==='joint_policy'?'directional_policy':mode.startsWith('s3_')?'authorization':
+    mode==='aws_egress'?'nat_return':mode==='tgw'?'private_nat':null;
+  if(!role)return;
+  const old=get('role-'+role),required=old.required,box=node('fieldset'),panel=node('fieldset');
+  const toggle=assumption(box,({translation:'EKS ClusterIP 변환 가정',directional_policy:'방향별 규칙',authorization:'S3 요청과 정책',nat_return:'공인 NAT 반환 가정',private_nat:'사설 NAT 반환 가정'})[role]+' 직접 입력');
+  panel.hidden=panel.disabled=true;
+  box.append(node('p','선택하면 해당 파일만 대체합니다. 직접 입력은 사용자 가정이며 실제 관측·권한을 증명하지 않습니다.','small'),panel);
+  files.append(box);
+  toggle.onchange=()=>{
+    old.disabled=toggle.checked;old.required=!toggle.checked&&required;old.value='';
+    panel.hidden=panel.disabled=!toggle.checked;panel.replaceChildren();files.readDeclaration=null;
+    if(toggle.checked)files.readDeclaration=role==='translation'?translationEditor(panel):role==='directional_policy'?jointEditor(panel):role==='authorization'?s3Editor(panel):natEditor(panel,mode);
+    clearResult();
+  };
+}
+
+const inputGuides={
+ plan:['Terraform · 현재 배포 계획','기존 승인된 저장 Plan이 있을 때만 민감값을 확인하고 보안 경로에 내보냅니다. provider schema는 계획을 대신하지 않습니다.','terraform show -json "$SAVED_PLAN" > plan.json'],
+ ec2:['EC2 · VPC 네트워크 9종','동일 VPC·리전의 기존 자료를 우선 이용합니다. Reservations는 같은 VPC의 인스턴스만 있어야 합니다. 목록 일부나 다음 페이지가 있으면 제출하지 마세요.',
+ ['vpcs','subnets','route-tables','internet-gateways','nat-gateways','security-groups','network-acls','instances','network-interfaces'].map(k=>'aws ec2 describe-'+k+' --region "$REGION" --filters "Name='+(k==='internet-gateways'?'attachment.vpc-id':'vpc-id')+',Values=$VPC" --output json > '+k+'.json').join('\n')],
+ peering:['Peering · 두 VPC의 소유자와 연결','양쪽 EC2 자료도 각 계정에서 따로 확보합니다.','aws ec2 describe-vpc-peering-connections --vpc-peering-connection-ids "$PCX" --region "$REGION" --output json > peering.json'],
+ tgw:['TGW · 연결과 테이블','각 테이블의 조회 ID·필터·추가 결과 여부가 필요합니다. 양쪽 EC2만 원본 대체 가능하며 검색 응답 한 개는 전체 경로 증거가 아닙니다.',
+ 'aws ec2 describe-transit-gateway-attachments --transit-gateway-attachment-ids "$ATTACHMENT" --region "$REGION" --output json > attachment.json\naws ec2 search-transit-gateway-routes --transit-gateway-route-table-id "$TABLE" --filters "Name=route-search.longest-prefix-match,Values=$IP" --region "$REGION" --output json > routes.json'],
+ ecs:['ECS · 태스크와 ENI','참조한 리비전별로 정의가 필요합니다. 비밀 환경변수를 제외하세요. 복합 경로에는 별도 컨테이너 포트와 서비스·실행 증거도 필요합니다.',
+ 'aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --region "$REGION" --output json > tasks.json\naws ecs describe-task-definition --task-definition "$REVISION" --query "{taskDefinition:taskDefinition.{taskDefinitionArn:taskDefinitionArn,networkMode:networkMode}}" --region "$REGION" --output json > definition.json'],
+ elb:['ELB · 리스너와 기본 전달','기본 구성 메뉴에서만 원본 3개를 사용합니다. 실제 노드와 요청 선택은 확인되지 않습니다.',
+ 'aws elbv2 describe-load-balancers --load-balancer-arns "$LB" --region "$REGION" --output json > lb.json\naws elbv2 describe-listeners --load-balancer-arn "$LB" --region "$REGION" --output json > listeners.json\naws elbv2 describe-target-groups --load-balancer-arn "$LB" --region "$REGION" --output json > targets.json'],
+ rds:['RDS · DB와 서브넷','해당 DB 또는 클러스터의 멤버 전체와 같은 VPC 서브넷 그룹이 필요합니다. 미사용 그룹은 원래 빈 응답이 필요합니다. DNS·전환 관측은 추정하지 않습니다.',
+ 'aws rds describe-db-instances --db-instance-identifier "$DB" --region "$REGION" --output json > instances-db.json\naws rds describe-db-clusters --db-cluster-identifier "$DB_CLUSTER" --region "$REGION" --output json > clusters.json\naws rds describe-db-subnet-groups --db-subnet-group-name "$GROUP" --region "$REGION" --output json > db-subnets.json'],
+ vpce:['Endpoint · 서비스와 VPC 연결','대상 ID만 요청해도 IAM 읽기 권한 자체는 리전 전체에 미칠 수 있습니다. DNS·세션은 별도입니다.',
+ 'aws ec2 describe-vpc-endpoints --vpc-endpoint-ids "$VPCE" --region "$REGION" --output json > endpoints.json'],
+ iam:['IAM · 주체와 정책 문서','단건 주체는 IAM 등록 메뉴용입니다. S3 폼에는 기본 버전을 확인한 정책 문서를 선택합니다. 연결·세션·조직 상속은 확인되지 않습니다.',
+ 'aws iam get-role --role-name "$ROLE" --output json > role.json\naws iam get-user --user-name "$IAM_USER" --output json > user.json\naws iam get-policy-version --policy-arn "$POLICY" --version-id "$VERSION" --query PolicyVersion.Document --output json > policy.json'],
+ s3:['S3 · 가상 요청','버킷 정책과 Endpoint 문서만으로 실효 권한이나 실제 세션을 확인할 수 없습니다. 응답 오류나 null을 빈 정책으로 바꾸지 마세요.',
+ 'aws s3api get-bucket-policy --bucket "$BUCKET" --expected-bucket-owner "$OWNER" --output json > bucket.json\naws ec2 describe-vpc-endpoints --vpc-endpoint-ids "$VPCE" --region "$REGION" --query "VpcEndpoints[0].PolicyDocument" --output text > endpoint-policy.json'],
+ eks:['EKS · 별도 Kubernetes 읽기 권한','참고 자료입니다. 이 응답을 전용 증거 칸에 직접 넣을 수 없습니다. 동일 컨텍스트·UID·namespace·목록 버전과 시각을 대조합니다. Pod 사양의 비밀값을 보호하세요. 실제 CNI 적용·DNAT는 별도 관측이 필요합니다.',
+ 'aws eks describe-cluster --name "$CLUSTER" --region "$REGION" --query "cluster.{arn:arn,name:name,status:status,resourcesVpcConfig:resourcesVpcConfig}" --output json > cluster-info.json\nkubectl --context "$CTX" get namespace "$NS" -o json > namespace.json\nkubectl --context "$CTX" get node "$NODE" -o json > node.json\nfor k in pods services endpointslices.discovery.k8s.io networkpolicies.networking.k8s.io; do kubectl --context "$CTX" -n "$NS" get "$k" -o json > "$k.json"; done']
+};
+function inputHelp(mode){
+  const panel=get('input-help');panel.replaceChildren();panel.open=false;
+  panel.append(node('summary','어디에서 자료를 구하나요?'));
+  panel.append(node('p','기존 Terraform 선언과 이미 확보한 자료를 우선 사용하세요. 아래는 자동 실행되지 않는 Bash 예시입니다. 별도 읽기 승인과 비용 확인 후에만 변수를 지정하고 새 비공개 폴더에서 umask 077 및 set -C를 사용하세요. 성공한 응답만 사용하고 비밀·토큰·키는 제출하지 마세요.','small'));
+  const keys=new Set();
+  if(/plan/.test(mode))keys.add('plan');
+  if(!/^(iac_|domain|policy|joint_|hypothetical|collector_|local_iam|s3_policy)/.test(mode))keys.add('ec2');
+  for(const k of ['peering','tgw','ecs','eks','rds','iam','s3'])if(mode.includes(k))keys.add(k);
+  if(/alb|nlb|elb/.test(mode))keys.add('elb');
+  if(/instance|cluster/.test(mode))keys.add('rds');
+  if(/interface|gateway|s3_/.test(mode))keys.add('vpce');
+  if(mode.startsWith('s3_'))keys.add('iam');
+  if(!keys.size)panel.append(node('p',mode==='collector_mock_audit'?'기존 고정 모의 감사 ZIP만 허용합니다.':'명시적으로 선택한 .tf와 선택적 .tfvars를 사용합니다. CIDR과 규칙은 가정이며 누락된 설정을 허용으로 간주하지 않습니다.'));
+  for(const k of keys){
+    const [title,description,example]=inputGuides[k];
+    panel.append(node('h4',title),node('p',description),node('pre',example));
+  }
+  const extra=[];
+  if(/peering|tgw|egress|session|^s3_(ec2|ecs|eks)|^ecs_path/.test(mode)){
+    extra.push(['Prefix List · 버전과 CIDR','경로 또는 규칙이 참조하는 목록만 조회합니다. 소유자와 버전이 달라지면 결합하지 마세요.',
+      'aws ec2 describe-managed-prefix-lists --prefix-list-ids "$PL" --region "$REGION" --output json > prefix.json\naws ec2 get-managed-prefix-list-entries --prefix-list-id "$PL" --target-version "$VERSION" --region "$REGION" --output json > entries.json']);
+  }
+  if(mode==='tgw')extra.push(['TGW · 경로표와 VPC 연결','연결 상태와 가용 영역·서브넷·경로표 소유자 및 전달 경로가 필요합니다. 검색은 각 테이블과 방향마다 별개입니다.',
+    'aws ec2 describe-transit-gateways --transit-gateway-ids "$TGW" --region "$REGION" --output json > tgw.json\naws ec2 describe-transit-gateway-vpc-attachments --transit-gateway-attachment-ids "$ATTACHMENT" --region "$REGION" --output json > vpc-attachment.json\naws ec2 describe-transit-gateway-route-tables --transit-gateway-route-table-ids "$TABLE" --region "$REGION" --output json > tables.json']);
+  if(/alb|nlb/.test(mode))extra.push(['복합 경로 · 등록 대상과 서비스','기본 태스크 원본에서 생략한 실행 컨테이너와 포트 매핑도 필요합니다. 이상 유무만으로 실제 요청 대상을 결정하지 않습니다.',
+    'aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --region "$REGION" --output json > services.json\naws elbv2 describe-target-health --target-group-arn "$TG" --region "$REGION" --output json > health.json\n'+
+    (mode.endsWith('alb')?'aws elbv2 describe-rules --listener-arn "$LISTENER" --region "$REGION" --output json > rules.json':'aws elbv2 describe-load-balancer-attributes --load-balancer-arn "$LB" --region "$REGION" --output json > attributes.json')]);
+  if(mode.startsWith('s3_'))extra.push(['인가 · 별도 승인 근거','관련 주체의 권한 경계·정책 기본 버전, 조직 상속과 실제 세션 조건은 별도입니다. 버킷의 현재 기본값으로 특정 객체의 ACL·암호화나 KMS 권한을 추론하지 않습니다.',
+    'aws s3api get-bucket-ownership-controls --bucket "$BUCKET" --expected-bucket-owner "$OWNER" --output json > ownership.json\naws s3api get-public-access-block --bucket "$BUCKET" --expected-bucket-owner "$OWNER" --output json > block.json']);
+  if(mode==='aws_direct')extra.push(['기존 Reachability와 Flow Logs','전용 비교 도구에서 기존 경로·분석 JSON 쌍 또는 기본 14열 로그 텍스트를 사용합니다. 새 분석이나 로그 조회를 시작하지 마세요.',
+    'aws ec2 describe-network-insights-paths --network-insights-path-ids "$PATH_ID" --region "$REGION" --output json > paths.json\naws ec2 describe-network-insights-analyses --network-insights-analysis-ids "$ANALYSIS" --region "$REGION" --output json > analyses.json']);
+  if(extra.length)panel.append(node('p','아래는 참고용 자료입니다. 전용 증거 파일을 그대로 대체하지 않습니다.','small'));
+  for(const [title,description,example] of extra)panel.append(node('h4',title),node('p',description),node('pre',example));
+}
+
 function populateParams(values={}){
+  get('files').readDeclaration=null;
+  inputHelp(activeMode());
   const mode=activeMode(), spec=context.modes[mode];
   if(tracePanel)showAnalysisTool(spec?null:mode.startsWith('tool:')?mode.slice(5):null);
+  const local=localMode(mode);
+  get('scenario-replay-panel').hidden=local||!!(tracePanel&&mode.startsWith('tool:'));
+  if(local){localFields(mode.slice(6));return;}
   if(!spec)return;
   const fields=get('params');fields.replaceChildren();
   for(const key of spec.params){
@@ -262,7 +666,12 @@ function populateParams(values={}){
     if(key==='approved'&&mode==='joint_hcl_policy')fieldLabel='직접 로컬 경로와 관련 정책의 완전성을 가정';
     let display=node('label',fieldLabel,booleanNames.has(key)?'check':'');
     if(policyFields.has(key))display.dataset.wrap='wide';
-    display.append(input);fields.append(display);
+    if(policyFields.has(key)){
+      input.hidden=true;input.required=false;
+      const wrapper=node('div');wrapper.dataset.wrap='wide';wrapper.append(input);
+      input.readRules=ruleEditor(wrapper,fieldLabel,key,values[key]);
+      fields.append(wrapper);
+    }else{display.append(input);fields.append(display);}
   }
   const files=get('files');files.replaceChildren();
   for(const role of [...spec.required_files,...spec.optional_files]){
@@ -271,24 +680,26 @@ function populateParams(values={}){
     item.required=required;
     const wrapper=node('label',(evidenceLabels[role]||role) + (required?' · 필수':' · 선택'));wrapper.append(item);files.append(wrapper);
   }
+  originalGroups(spec,files);
+  declareInstead(files,mode);
   get('file-panel').hidden=!files.childElementCount;
   get('directional-policy-template').hidden=mode!=='joint_policy';
   get('scenario-help').textContent=mode==='collector_mock_audit'
     ?'독립 Collector가 내보낸 고정 모의 감사 ZIP을 선택하세요. 기준 ZIP과 SHA-256을 대조합니다.'
     : mode==='joint_policy'
-    ?'미할당 출발지와 목적지를 선택하고, 요청과 응답의 규칙을 방향별 JSON으로 제출하세요. 규칙이 완전한 방향에만 complete_assertion을 true로 지정하세요.'
+    ?'미할당 출발지와 목적지를 선택한 뒤 방향별 규칙을 직접 입력하거나 기존 파일을 첨부하세요. 전체 규칙을 알고 있는 방향만 완전하다고 가정하세요.'
     : mode==='joint_plan_policy'
     ?'등록한 Plan을 다시 선택하세요. 같은 VPC의 신규 EC2 두 개에 연결된 SG·서브넷 ACL 정책을 모든 후보 주소 쌍에 적용합니다. 검증된 독립 규칙도 적용합니다.'
     : mode==='joint_hcl_policy'
     ?'등록한 HCL에서 같은 VPC의 EC2 후보 두 개를 선택하세요. 보안 그룹·서브넷 ACL 연결을 분석에 사용합니다.'
     : mode==='tgw'
-    ?'두 VPC 인벤토리와 TGW 증거를 선택하세요. 사설 NAT 또는 EC2 중간장비 변환을 검토하려면 해당 근거 JSON을 함께 제출하세요.'
+    ?'양쪽 EC2와 TGW 전용 증거가 필요합니다. 사설 NAT는 가정을 직접 입력할 수 있습니다. 중간 장비는 별도 증거가 필요합니다.'
     : mode==='eks_service_session'
-    ?'동일 노드의 다른 Pod나 같은 Pod로 돌아오는 Service 경로는 선택한 백엔드의 변환 가정을 각각 제출하세요.'
+    ?'ClusterIP 변환 조건은 가정으로 입력할 수 있습니다. 같은 Pod로 돌아오는 헤어핀은 별도 근거가 필요합니다.'
     : mode==='iac_egress'
     ?'현재 Terraform 구성에서 외부 공인 IPv4를 지정하세요. 통과 가능한 요청도 실제 인터넷 응답은 미확정입니다.'
     : mode==='aws_egress'
-    ?'Public NAT의 변환 포트를 확인하려면 이 인벤토리와 요청에 연결된 반환 가정 JSON을 선택하세요.'
+    ?'공인 NAT 변환 포트와 반환 조건을 직접 가정하거나 기존 가정 파일을 첨부하세요. 실제 매핑은 미확인입니다.'
     : mode==='aws_direct'
     ?'같은 요청과 ENI에 연결한 DNS·TLS·호스트 근거를 첨부하면 정적 네트워크 판정과 함께 볼 수 있습니다.'
     : mode.startsWith('ecs_rds_targets_')
@@ -356,7 +767,7 @@ const scenarioGroups=[
   ['Endpoint·S3', /^(interface_|gateway_|s3_)/],
   ['수집 근거 확인', /^collector_mock_audit$/],
 ];
-function populateModes(modes){
+function populateModes(modes,localExports){
   const items=Object.entries(modes);
   const groups=new Map();
   for(const [key,spec] of items){
@@ -367,6 +778,11 @@ function populateModes(modes){
     groups.get(label).append(entry(key,spec.label));
   }
   const select=get('mode');
+  if(localExports){
+    const originals=node('optgroup');originals.label='AWS 원본 JSON · 오프라인 구성';
+    for(const [id,title] of Object.entries(localExports))originals.append(entry(id,title));
+    groups.set(originals.label,originals);
+  }
   select.replaceChildren(...groups.values());
   if(tracePanel){
     const group=node('optgroup');group.label='추가 근거 검사';
@@ -383,7 +799,7 @@ function applyContext(next,message='',fromTopology=false){
   if(context&&!sameInput(context,next))clearAnalysisTools();
   context=next;replay=null;clearResult();
   const selection=fromTopology?boundTopologySelection(context):null;
-  populateModes(context.modes);
+  populateModes(context.modes,context.local_exports);
   const mode=selection?.mode||(fromTopology?boundEgressMode(context):null)||(tracePanel?'peering':null);
   if(mode)get('mode').value=mode;
   if(!tracePanel)get('topology-return').href=selection?topologyResourceHref(selection.resource):'/';
@@ -404,7 +820,7 @@ function discardContext(message){
   if(!tracePanel)get('topology-return').href='/';
   for(const id of ['mode','params','files','resource-evidence'])get(id).replaceChildren();
   for(const id of ['file-panel','directional-policy-template','reset-replay'])get(id).hidden=true;
-  get('scenario-help').textContent='';get('import-file').value='';
+  get('input-help').replaceChildren();get('scenario-help').textContent='';get('import-file').value='';
   get('reload-context').hidden=false;
   say('analysis-status','');
   say('scenario-import-status','');
@@ -506,7 +922,8 @@ function requestValues(form){
   const params={};
   for(const input of form.querySelectorAll('#params [name]')){
     const typ=input.dataset.type;
-    if(typ==='boolean')params[input.name]=input.checked;
+    if(input.readRules)params[input.name]=input.readRules();
+    else if(typ==='boolean')params[input.name]=input.checked;
     else if(typ==='integer'||typ==='index'){
       if(input.value===''||!Number.isInteger(Number(input.value)))throw Error('선택 항목과 포트를 확인하세요.');
       params[input.name]=Number(input.value);
@@ -829,12 +1246,15 @@ function showResult(answer){
   original.addEventListener('click',()=>{get('raw-panel').open=true;get('raw-summary').focus();});
   output.append(original);
   get('raw-panel').hidden=false;
-  get('raw').textContent=JSON.stringify(answer.component_evidence?{result:r,evidence:answer.component_evidence}:r,null,2);
+  get('raw').textContent=JSON.stringify(answer.original_provenance?{result:r,evidence:answer.component_evidence,originals:answer.original_provenance}:answer.component_evidence?{result:r,evidence:answer.component_evidence}:r,null,2);
   exported=answer.scenario;
 }
 get('resource-evidence').addEventListener('change',showResource);
-get('mode').addEventListener('change',()=>{replay=null;get('reset-replay').hidden=true;clearResult();populateParams();get('run').disabled=busy||!Object.hasOwn(context.modes,activeMode());say('scenario-import-status','');});
-get('scenario').addEventListener('input',()=>{clearResult();say('analysis-status','');});
+get('mode').addEventListener('change',()=>{replay=null;get('reset-replay').hidden=true;clearResult();populateParams();get('run').disabled=busy||!availableMode();say('scenario-import-status','');});
+get('scenario').addEventListener('input',event=>{
+  const confirmExport=get('declared-export');
+  if(confirmExport&&localMode(activeMode())&&event.target!==confirmExport)confirmExport.checked=false;
+  clearResult();say('analysis-status','');});
 get('reset-replay').addEventListener('click',()=>{replay=null;get('reset-replay').hidden=true;clearResult();populateParams();});
 get('upload')?.addEventListener('submit',async event=>{
   event.preventDefault();if(!context||busy)return;
@@ -865,7 +1285,7 @@ get('cancel-analysis').addEventListener('click',()=>{
     '결과 대기를 취소했습니다. 이미 시작한 서버 계산은 계속될 수 있습니다.');
 });
 get('scenario').addEventListener('submit',async event=>{
-  event.preventDefault();if(!context||busy||!Object.hasOwn(context.modes,activeMode()))return;
+  event.preventDefault();if(!context||busy||!availableMode())return;
   clearResult();
   const ctx=context, requestEpoch=epoch, mode=activeMode(), bound=replay?.evidence_sha256;
   const operation=new AbortController(), signal=operation.signal;activeAnalysis=operation;
@@ -873,13 +1293,26 @@ get('scenario').addEventListener('submit',async event=>{
   say('analysis-status','오프라인 증거를 검사하는 중입니다.');
   let jobId=null,starting=false;
   try{
+    let body;
+    if(localMode(mode)){
+      body=await localRequest(ctx,mode,signal);
+      if(epoch!==requestEpoch||ctx!==context)return;
+    }else{
     const params=requestValues(event.currentTarget);
-    const selected=Array.from(get('files').querySelectorAll('input')).filter(input=>input.files.length);
+    const allFiles=Array.from(get('files').querySelectorAll('input[type=file]')).filter(el=>!el.disabled).flatMap(el=>Array.from(el.files));
+    if(allFiles.reduce((size,f)=>size+f.size,0)>MAX_FILE_BYTES)throw Error('선택 파일 합계는 5 MiB까지입니다.');
+    const originals=context.modes[mode].required_files.some(role=>Object.hasOwn(exportDescriptions,role))
+      ?await readOriginals(signal):{};
+    const selected=Array.from(get('files').querySelectorAll('input[type=file][name]')).filter(input=>!input.disabled&&input.files.length);
     const encoded=await encodeEntries(selected.map(input=>({file:input.files[0],name:input.files[0].name})),signal);
     if(epoch!==requestEpoch||ctx!==context)return;
-    const body={input_identity:ctx.input_identity,mode,params,
+    body={input_identity:ctx.input_identity,mode,params,
       files:Object.fromEntries(selected.map((input,i)=>[input.name,encoded[i]])),
+      ...(Object.keys(originals).length?{originals}:{}),
+      ...(get('files').readDeclaration?{declaration:await get('files').readDeclaration(signal)}:{}),
       ...(bound===undefined?{}:{replay_evidence:bound})};
+    }
+    if(epoch!==requestEpoch||ctx!==context)return;
     let data;
     if(ctx.server_jobs){
       starting=true;
@@ -897,7 +1330,10 @@ get('scenario').addEventListener('submit',async event=>{
     }
     if(!data||!await checkInput(ctx,signal)||epoch!==requestEpoch||signal.aborted)return;
     if(data.input_identity!==ctx.input_identity)throw Error('현재 입력과 응답의 지문이 다릅니다.');
-    showResult(data);say('analysis-status','분석이 완료됐습니다.');
+    if(localMode(mode)){
+      if(data.mode!==mode)throw Error('원본 분석 대상이 바뀌었습니다.');
+      showLocal(data);say('analysis-status',data.component_evidence.source==='MANUAL'?'주체 가정 등록 · 실제 IAM 권한 미평가':'선택한 원본 분석 종료 · 실제 환경 미검증');
+    }else{showResult(data);say('analysis-status','분석이 완료됐습니다.');}
   }catch(error){if(!signal.aborted&&epoch===requestEpoch&&ctx===context)say('analysis-status',errorText(error),true);}
   finally{
     if(jobId){
